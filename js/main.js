@@ -6,7 +6,7 @@
     var VILLAGE_SAFE_R = 22;
     var TREE_COUNT = 84;
     var NODE_COUNT = 24;
-    var MONSTER_COUNT = 56;
+    var MONSTER_COUNT = 84;
     var PICKUP_RANGE = 5.0;
     var MAX_HERO_LEVEL = 200;
 
@@ -98,6 +98,7 @@
       { id: 'griffin',        label: 'Stormwing Griffin',      baseHex: '#a3824c', hp: 1.65, atk: 1.42, speed: 5.5, scale: 1.28, fightStyle: 'charge' },
       { id: 'cerberus',       label: 'Three-Headed Cerberus',  baseHex: '#6e2824', hp: 2.10, atk: 1.62, speed: 5.4, scale: 1.34, fightStyle: 'charge' },
       { id: 'manticore',      label: 'Venomtail Manticore',    baseHex: '#8a4c2a', hp: 1.90, atk: 1.54, speed: 5.0, scale: 1.32, fightStyle: 'venom' },
+      { id: 'mimic',          label: 'Treasure Mimic',         baseHex: '#c88a28', hp: 2.55, atk: 1.48, speed: 4.9, scale: 1.18, fightStyle: 'charge' },
       { id: 'dragon_emerald', label: 'Emerald Meadow Drake',   baseHex: '#259656', hp: 1.75, atk: 1.35, speed: 4.7, scale: 1.25, fightStyle: 'dragon', breathHex: '#34d399' },
       { id: 'dragon_crimson', label: 'Crimson Ember Dragon',   baseHex: '#c02626', hp: 2.35, atk: 1.65, speed: 4.8, scale: 1.42, fightStyle: 'dragon', breathHex: '#ff4500' },
       { id: 'dragon_frost',   label: 'Glacial Frost Dragon',   baseHex: '#2482c2', hp: 2.30, atk: 1.60, speed: 4.7, scale: 1.40, fightStyle: 'dragon', breathHex: '#38bdf8' },
@@ -337,6 +338,9 @@
       worldTime: 0.16,
       daily: null,
       namedBossKills: {},
+      clueScrolls: {},
+      activeClue: null,
+      cluesCompleted: 0,
       inventory: makeStarterItems(),
       equipped: { weapon: 'start_sword', shield: 'start_shield', helmet: 'start_helm', armor: 'start_armor', gloves: null, boots: 'start_boots', ring: null, amulet: null },
       talents: {},
@@ -474,6 +478,7 @@
       if (playerPos && worldGroup) spawnPainterlyBurst(playerPos.x, playerPos.y - 0.8, playerPos.z, '#7dd3fc', 10, 1.8);
       showToast('Buried ' + amt + 'x ' + (def ? def.name : 'Soul') + ' (+' + (xpEach * amt) + ' Prayer XP)', 2100);
       advanceDailyTrial('bury', amt);
+      advanceClueScroll('bury', amt);
       saveGame();
       updateHUD();
       return true;
@@ -548,11 +553,13 @@
     }
 
     function advanceQuest(key, amt, optRealm) {
-      // Forward matching gameplay actions to today's randomized Daily Hunter Trials
+      // Forward matching gameplay actions to today's randomized Daily Hunter Trials & active Clue Scroll
       if (key === 'mine' || key === 'chop' || key === 'fish' || key === 'cook' || key === 'harvest' || key === 'forge' || key === 'gate') {
         advanceDailyTrial(key, amt);
+        advanceClueScroll(key, amt);
       } else if (key === 'upgrade') {
         advanceDailyTrial('forge', amt);
+        advanceClueScroll('forge', amt);
       }
       var RS = window.RpgSystems;
       if (!RS || state.questIdx >= RS.QUEST_CHAPTERS.length) return;
@@ -736,6 +743,215 @@
       return true;
     }
 
+    /* ==================== 5-TIER CLUE SCROLLS & RARE GATHERING MIMICS ==================== */
+    var lastMimicSpawnAt = -999;
+
+    function getTotalClueScrollCount() {
+      var tot = 0;
+      if (!state.clueScrolls) return 0;
+      Object.keys(state.clueScrolls).forEach(function (k) { tot += (state.clueScrolls[k] || 0); });
+      return tot;
+    }
+
+    function grantClueScroll(tierId, sourceLabel) {
+      var RS = window.RpgSystems;
+      if (!RS || !RS.getClueTierDef) return;
+      var def = RS.getClueTierDef(tierId);
+      if (!state.clueScrolls) state.clueScrolls = {};
+      state.clueScrolls[def.id] = (state.clueScrolls[def.id] || 0) + 1;
+      playTone(740, 0.16, 'triangle', 0.08);
+      setTimeout(function () { playTone(987, 0.22, 'triangle', 0.08); }, 110);
+      showToast(def.icon + ' FOUND ' + def.name.toUpperCase() + (sourceLabel ? (' (' + sourceLabel + ')') : '') + '! Open Quests -> Clues or Bag!', 3800);
+      spawnFloatText(def.icon + ' ' + def.short.toUpperCase() + ' CLUE!', def.color);
+      saveGame();
+      updateHUD();
+    }
+
+    function startClueScroll(tierId) {
+      var RS = window.RpgSystems;
+      if (!RS || !RS.generateClueTrail) return false;
+      if (!state.clueScrolls || (state.clueScrolls[tierId] || 0) <= 0) return false;
+      if (state.activeClue) {
+        showToast('Finish or abandon your active ' + state.activeClue.name + ' first!', 2400);
+        return false;
+      }
+      state.clueScrolls[tierId] -= 1;
+      if (state.clueScrolls[tierId] <= 0) delete state.clueScrolls[tierId];
+      state.activeClue = RS.generateClueTrail(tierId, state.level, state.realm);
+      var st0 = state.activeClue.steps[0];
+      playTone(620, 0.14, 'triangle', 0.07);
+      showToast(state.activeClue.icon + ' Started ' + state.activeClue.name + ' — Step 1/' + state.activeClue.steps.length + ': ' + (st0 ? st0.desc : ''), 3800);
+      saveGame();
+      updateHUD();
+      return true;
+    }
+
+    function getActiveClueStep() {
+      if (!state.activeClue || !Array.isArray(state.activeClue.steps)) return null;
+      return state.activeClue.steps[state.activeClue.stepIdx] || null;
+    }
+
+    function isNearActiveClueDig() {
+      var st = getActiveClueStep();
+      if (!st || st.key !== 'dig' || st.realm !== state.realm) return false;
+      return Math.hypot(playerPos.x - st.x, playerPos.z - st.z) <= 15.5;
+    }
+
+    function performClueDig() {
+      if (!isNearActiveClueDig()) return false;
+      var st = getActiveClueStep();
+      if (worldGroup) spawnPainterlyBurst(playerPos.x, playerPos.y - 0.6, playerPos.z, '#fde047', 18, 2.8);
+      playTone(587, 0.14, 'triangle', 0.08);
+      setTimeout(function () { playTone(880, 0.20, 'triangle', 0.08); }, 110);
+      advanceClueScroll('dig', 1);
+      return true;
+    }
+
+    function rollClueTierGear(clueDef) {
+      var lv = Math.min(MAX_HERO_LEVEL, Math.max(state.level + clueDef.tier, REALMS[state.realm].minLv + clueDef.tier * 2));
+      var item = rollLootDrop({ boss: true, level: lv }, { forceGear: true });
+      if (!item) return null;
+      // Enforce high-end rarity floor + elevated high-tier / Cosmic odds!
+      var minIdx = RARITY_ORDER.indexOf(clueDef.minRarity || 'rare');
+      var highIdx = RARITY_ORDER.indexOf(clueDef.highRarity || 'epic');
+      var curIdx = RARITY_ORDER.indexOf(item.rarity || 'rare');
+      var targetIdx = Math.max(curIdx, minIdx);
+      if (Math.random() < (clueDef.cosmicChance || 0)) {
+        targetIdx = RARITY_ORDER.indexOf('cosmic');
+      } else if (Math.random() < 0.52) {
+        targetIdx = Math.max(targetIdx, highIdx);
+      }
+      var finalRarity = RARITY_ORDER[clamp(targetIdx, 0, RARITY_ORDER.length - 1)];
+      if (finalRarity !== item.rarity) {
+        var oldM = RARITY_MULT[item.rarity] || 1;
+        var newM = RARITY_MULT[finalRarity] || 1;
+        var ratio = newM / oldM;
+        item.rarity = finalRarity;
+        var adjs = GEAR_ADJS[finalRarity] || ['Runed'];
+        var baseParts = String(item.name || 'Relic').split(' ');
+        baseParts[0] = adjs[Math.floor(Math.random() * adjs.length)];
+        item.name = baseParts.join(' ');
+        if (item.stats) {
+          Object.keys(item.stats).forEach(function (k) {
+            item.stats[k] = Math.max(1, Math.round(item.stats[k] * ratio));
+          });
+        }
+      }
+      return item;
+    }
+
+    function completeActiveClueScroll() {
+      var RS = window.RpgSystems;
+      var ac = state.activeClue;
+      if (!ac || !RS) return;
+      var def = RS.getClueTierDef ? RS.getClueTierDef(ac.tierId) : { tier: 1, name: ac.name, gearCount: 1, tp: 1, goldMult: 1.5, xpMult: 1.4, orbChance: 0.1, minRarity: 'rare', highRarity: 'epic', cosmicChance: 0.03 };
+      state.activeClue = null;
+      state.cluesCompleted = (state.cluesCompleted || 0) + 1;
+
+      var baseXp = Math.round((240 + Math.pow(state.level, 1.45) * 32) * (def.xpMult || 1.5));
+      var baseGold = Math.round((220 + state.level * 28) * (def.goldMult || 1.5));
+      var prXp = Math.round(70 * def.tier + state.level * 2.5);
+      state.xp += baseXp;
+      state.gold += baseGold;
+      state.tp += (def.tp || 1);
+      grantPrayerXp(prXp, 'Clue Casket');
+
+      // High-tier upgrade materials + optional Talent Orb
+      var matOrder = ['mat_fang', 'mat_shard', 'mat_core', 'mat_bone', 'mat_essence'];
+      var matId = matOrder[clamp(def.tier - 1, 0, matOrder.length - 1)];
+      state.upgradeMats[matId] = (state.upgradeMats[matId] || 0) + (2 + def.tier);
+      var gotOrb = Math.random() < (def.orbChance || 0);
+      if (gotOrb) {
+        if (!state.lootBag) state.lootBag = {};
+        state.lootBag.ml_talent_orb = (state.lootBag.ml_talent_orb || 0) + 1;
+      }
+
+      var lootNames = [];
+      var gCount = def.gearCount || 1;
+      for (var gi = 0; gi < gCount; gi++) {
+        var gItem = rollClueTierGear(def);
+        if (gItem) {
+          state.inventory.push(gItem);
+          lootNames.push('[' + gItem.rarity.toUpperCase() + '] ' + gItem.name);
+        }
+      }
+
+      if (worldGroup) spawnPainterlyBurst(playerPos.x, playerPos.y + 0.3, playerPos.z, def.color || '#fde047', 24, 3.4);
+      playTone(523, 0.15, 'triangle', 0.09);
+      setTimeout(function () { playTone(659, 0.16, 'triangle', 0.09); }, 110);
+      setTimeout(function () { playTone(784, 0.18, 'triangle', 0.09); }, 220);
+      setTimeout(function () { playTone(1046, 0.30, 'triangle', 0.10); }, 340);
+      showToast('🎁 ' + def.short.toUpperCase() + ' TREASURE CASKET! ' + lootNames.join(', ') + ' · +' + baseGold + 'g · +' + baseXp + ' XP · +' + (def.tp || 1) + ' TP' + (gotOrb ? ' · +1 Talent Orb!' : '!'), 5200);
+      spawnFloatText('🎁 CASKET OPENED!', def.color || '#fde047');
+      checkLevelUp();
+      recomputeBuffs();
+      saveGame();
+      updateHUD();
+    }
+
+    function advanceClueScroll(key, amt) {
+      var st = getActiveClueStep();
+      if (!st || st.key !== key) return;
+      st.prog = Math.min(st.goal, (st.prog || 0) + Math.max(1, amt || 1));
+      if (st.prog >= st.goal) {
+        state.activeClue.stepIdx += 1;
+        if (state.activeClue.stepIdx >= state.activeClue.steps.length) {
+          completeActiveClueScroll();
+        } else {
+          var nextSt = state.activeClue.steps[state.activeClue.stepIdx];
+          playTone(720, 0.14, 'triangle', 0.07);
+          showToast(state.activeClue.icon + ' Clue Step ' + state.activeClue.stepIdx + '/' + state.activeClue.steps.length + ' Complete! Next: ' + (nextSt ? nextSt.desc : ''), 3800);
+          saveGame();
+          updateHUD();
+        }
+      } else {
+        saveGame();
+      }
+    }
+
+    function maybeSpawnGatheringMimic(sourceLabel, gx, gz) {
+      if (!state.running || !worldGroup) return false;
+      // Rare ambush: ~5.5% chance, max 1 living Mimic at a time, 45s cooldown
+      if ((animTime - lastMimicSpawnAt) < 45) return false;
+      var hasLivingMimic = monsters.some(function (m) { return !m.dead && m.def && m.def.isMimic; });
+      if (hasLivingMimic) return false;
+      if (Math.random() > 0.055) return false;
+
+      lastMimicSpawnAt = animTime;
+      var lv = Math.min(MAX_HERO_LEVEL, Math.max(state.level, REALMS[state.realm].minLv + 3));
+      var mimicDef = {
+        id: 'mimic_ambush_' + state.realm,
+        name: 'Frenzied Treasure Mimic',
+        title: 'Ambush Fiend',
+        realm: state.realm,
+        archetype: 'mimic',
+        level: lv,
+        maxHp: Math.round((95 + lv * 42 + Math.pow(lv, 1.32) * 4.5) * 2.55),
+        atk: Math.round((10 + lv * 3.8 + Math.pow(lv, 1.15) * 0.65) * 1.48),
+        xp: Math.round((44 + lv * 14) * 3.2),
+        gold: Math.round((38 + lv * 12) * 3.5),
+        speed: 5.0,
+        scale: 1.18,
+        boss: true,
+        isMimic: true,
+        temperament: 'hostile',
+        fightStyle: 'charge',
+        color: '#c88a28'
+      };
+      var ang = Math.random() * Math.PI * 2;
+      var sx = (typeof gx === 'number' ? gx : playerPos.x) + Math.cos(ang) * 4.2;
+      var sz = (typeof gz === 'number' ? gz : playerPos.z) + Math.sin(ang) * 4.2;
+      var spawned = spawnMonsterInstance(mimicDef, sx, sz, { provoked: true, boss: true, raidGateId: 'mimic_temp' });
+      if (spawned && spawned.group) {
+        spawnPainterlyBurst(spawned.group.position.x, spawned.group.position.y + 1.0, spawned.group.position.z, '#f59e0b', 20, 3.2);
+      }
+      playTone(146, 0.22, 'sawtooth', 0.09);
+      setTimeout(function () { playTone(220, 0.25, 'sawtooth', 0.09); }, 140);
+      showToast('🪙 MIMIC AMBUSH! A Frenzied Treasure Mimic bursts from the ' + (sourceLabel || 'wilds') + '!', 3800);
+      spawnFloatText('🪙 MIMIC AMBUSH!', '#f59e0b');
+      return true;
+    }
+
     function playTone(freq, dur, type, vol) {
       try {
         if (!audioCtx) {
@@ -818,6 +1034,7 @@
           capturedSouls: state.capturedSouls,
           cameraMode: state.cameraMode, discoveredWaystones: state.discoveredWaystones,
           worldTime: state.worldTime, daily: state.daily, namedBossKills: state.namedBossKills,
+          clueScrolls: state.clueScrolls, activeClue: state.activeClue, cluesCompleted: state.cluesCompleted,
           inventory: state.inventory, equipped: state.equipped,
           talents: state.talents, bestiaryKills: state.bestiaryKills,
           uidCounter: state.uidCounter
@@ -832,7 +1049,7 @@
         if (!raw) return;
         var d = JSON.parse(raw);
         if (!d || typeof d !== 'object') return;
-        ['realm','maxRealmUnlocked','level','xp','xpToNext','gold','wood','ore','potions','tp','uidCounter','questIdx','shadowCharges','prayer','worldTime'].forEach(function (k) {
+        ['realm','maxRealmUnlocked','level','xp','xpToNext','gold','wood','ore','potions','tp','uidCounter','questIdx','shadowCharges','prayer','worldTime','cluesCompleted'].forEach(function (k) {
           if (typeof d[k] === 'number' && isFinite(d[k])) state[k] = d[k];
         });
         state.level = clamp(Math.floor(state.level || 1), 1, MAX_HERO_LEVEL);
@@ -845,6 +1062,8 @@
         if (d.questProg && typeof d.questProg === 'object') state.questProg = d.questProg;
         if (d.daily && typeof d.daily === 'object') state.daily = d.daily;
         if (d.namedBossKills && typeof d.namedBossKills === 'object') state.namedBossKills = d.namedBossKills;
+        if (d.clueScrolls && typeof d.clueScrolls === 'object') state.clueScrolls = d.clueScrolls;
+        if (d.activeClue && typeof d.activeClue === 'object') state.activeClue = d.activeClue;
         if (d.activePrayers && typeof d.activePrayers === 'object') state.activePrayers = d.activePrayers;
         if (d.skills && typeof d.skills === 'object') {
           state.skills = Object.assign(makeDefaultSkills(), d.skills);
@@ -1459,14 +1678,28 @@
       advanceQuest('kill', 1, state.realm);
       advanceQuest('realmKill', 1, state.realm);
       advanceDailyTrial('kill', 1);
-      if (nightOn) advanceDailyTrial('nightKill', 1);
-      if (m.def.isDragon || m.def.archetype === 'wyvern') advanceDailyTrial('dragon', 1);
+      advanceClueScroll('kill', 1);
+      if (nightOn) { advanceDailyTrial('nightKill', 1); advanceClueScroll('nightKill', 1); }
+      if (m.def.isDragon || m.def.archetype === 'wyvern') { advanceDailyTrial('dragon', 1); advanceClueScroll('dragon', 1); }
       if (m.def.namedBoss) {
         if (!state.namedBossKills) state.namedBossKills = {};
         state.namedBossKills[m.def.id] = (state.namedBossKills[m.def.id] || 0) + 1;
         advanceDailyTrial('namedBoss', 1);
+        advanceClueScroll('namedBoss', 1);
         showToast('👑 NAMED BOSS SLAIN: ' + m.def.name + (m.def.title ? (' — ' + m.def.title) : '') + '!', 3800);
         spawnFloatText('👑 BOSS SLAIN!', '#f59e0b');
+      }
+      if (m.def.isMimic) {
+        showToast('🪙 TREASURE MIMIC DEFEATED! Plundered its hidden hoard!', 3400);
+        spawnFloatText('🪙 MIMIC HOARD!', '#fde047');
+      }
+      // Tiered Clue Scroll Drops: Mimics (75%), Named Bosses (32%), Dragons (9%), Monsters (3.5%)
+      if (window.RpgSystems && window.RpgSystems.rollClueScrollTier) {
+        var clueChance = m.def.isMimic ? 0.75 : (m.def.namedBoss ? 0.32 : (m.def.isDragon ? 0.09 : 0.035));
+        if (Math.random() < clueChance) {
+          var rolledTier = window.RpgSystems.rollClueScrollTier(state.level, state.realm, !!m.def.isMimic);
+          grantClueScroll(rolledTier, m.def.isMimic ? 'Mimic Hoard' : m.def.name);
+        }
       }
       if (m.def.boss) {
         advanceQuest('bossKill', 1, state.realm);
@@ -2386,7 +2619,7 @@
         }
       }
 
-      // Spawn MONSTER_COUNT (56) diverse biome monsters distributed cleanly outside cities/villages
+      // Spawn MONSTER_COUNT (84) diverse biome monsters distributed ALL OVER the entire 2,880m x 2,880m map!
       var pool = BESTIARY.filter(function (b) { return b.realm === state.realm && !b.namedBoss; });
       if (!pool.length) pool = BESTIARY.filter(function (b) { return !b.namedBoss; }).slice(0, 20);
       var archTypes = realm.archPool || [];
@@ -2395,7 +2628,7 @@
 
       for (var mIdx = 0; mIdx < MONSTER_COUNT; mIdx++) {
         var def;
-        if (mIdx === 0 || mIdx === 18 || mIdx === 36 || mIdx === 50) {
+        if (mIdx === 0 || mIdx === 18 || mIdx === 36 || mIdx === 54 || mIdx === 72) {
           def = bossPool[mIdx % Math.max(1, bossPool.length)] || primaryBoss;
         } else {
           var targetArch = archTypes.length ? archTypes[mIdx % archTypes.length] : null;
@@ -2404,14 +2637,19 @@
           def = pickPool[(mIdx * 3) % pickPool.length];
         }
         var ma = (mIdx * 2.39996) + state.realm * 0.7;
-        var mr = mIdx === 0 ? 46 : (mIdx < 24 ? (30 + ((mIdx * 11) % 115)) : (155 + ((mIdx * 37) % 510)));
-        var mx = Math.cos(ma) * mr, mz = Math.sin(ma) * mr;
+        var mr;
+        if (mIdx === 0) mr = 46;
+        else if (mIdx < 22) mr = 32 + ((mIdx * 13) % 150);        // Near wilds (32..182m)
+        else if (mIdx < 52) mr = 185 + ((mIdx * 41) % 480);       // Mid wilds (185..665m)
+        else mr = 670 + ((mIdx * 73) % 640);                      // Far frontier (670..1310m)
+        var mx = clamp(Math.cos(ma) * mr, -WORLD_HALF + 32, WORLD_HALF - 32);
+        var mz = clamp(Math.sin(ma) * mr, -WORLD_HALF + 32, WORLD_HALF - 32);
         for (var pi = 0; pi < pois.length; pi++) {
           var pd = Math.hypot(mx - pois[pi].x, mz - pois[pi].z);
-          if (pd < pois[pi].r + 14) {
+          if (pd < pois[pi].r + 16) {
             var pAng = Math.atan2(mz - pois[pi].z, mx - pois[pi].x) || 0.7;
-            mx = pois[pi].x + Math.cos(pAng) * (pois[pi].r + 16);
-            mz = pois[pi].z + Math.sin(pAng) * (pois[pi].r + 16);
+            mx = pois[pi].x + Math.cos(pAng) * (pois[pi].r + 18);
+            mz = pois[pi].z + Math.sin(pAng) * (pois[pi].r + 18);
           }
         }
         spawnMonsterInstance(def, mx, mz, {});
@@ -2937,6 +3175,10 @@
       playTone(760, 0.14, 'triangle', 0.07);
       spawnFloatText('+' + amt + ' ' + (ore.tierName || 'Iron') + ' Ore', '#38bdf8');
       advanceQuest('mine', 1, state.realm);
+      maybeSpawnGatheringMimic('Ore Vein', ore.x, ore.z);
+      if (window.RpgSystems && window.RpgSystems.rollClueScrollTier && Math.random() < 0.025) {
+        grantClueScroll(window.RpgSystems.rollClueScrollTier(state.level, state.realm, false), 'Geode');
+      }
       checkLevelUp();
       saveGame();
       updateHUD();
@@ -2980,20 +3222,134 @@
         }
         advanceQuest('chop', 1, state.realm);
         showToast(tr.treeName + ' felled! +' + bonusLogs + ' ' + logSpec.name + 's');
+        maybeSpawnGatheringMimic('Tree', tr.x, tr.z);
+        if (RS && RS.rollClueScrollTier && Math.random() < 0.025) {
+          grantClueScroll(RS.rollClueScrollTier(state.level, state.realm, false), 'Tree Nest');
+        }
       }
       saveGame();
       updateHUD();
     }
 
+    /* ==================== INTERACTIVE FISHING CATCH BAR MINIGAME ==================== */
+    var fishingMini = {
+      active: false,
+      reeling: false,
+      spot: null,
+      fish: null,
+      method: null,
+      zonePos: 0.36,    // 0..1 left edge of catch zone
+      zoneVel: 0,
+      zoneW: 0.28,      // width of green catch zone (scales with fish tier & Fishing Lv)
+      fishPos: 0.50,    // 0..1 fish marker center
+      fishTarget: 0.65,
+      fishTimer: 0.8,
+      progress: 34,     // 0..100 catch meter
+      grace: 0.9        // short start grace before drain
+    };
+
+    function cancelFishingMinigame(msg) {
+      fishingMini.active = false;
+      fishingMini.reeling = false;
+      var box = document.getElementById('fishing-minigame');
+      if (box) box.classList.remove('active');
+      var rb = document.getElementById('fish-reel-btn');
+      if (rb) rb.classList.remove('reeling');
+      if (msg) showToast(msg, 2200);
+    }
+
+    function finishFishingCatch(spot, caught, mSpec) {
+      var RS = window.RpgSystems;
+      cancelFishingMinigame(null);
+      if (!RS || !caught) return;
+      state.rawFish[caught.id] = (state.rawFish[caught.id] || 0) + 1;
+      var xpAmt = Math.round(caught.xp * (mSpec ? mSpec.xpMult : 1) * (1 + (buffs.fishBonus || 0) / 100));
+      state.xp += Math.round(xpAmt * 0.45);
+      if (RS.grantSkillXp(state.skills, 'fishing', xpAmt)) {
+        showToast('Fishing Level Up -> Lv ' + state.skills.fishing.level + '!', 2400);
+      }
+      if (spot) spawnPainterlyBurst(spot.x, spot.y + 0.35, spot.z, '#67e8f9', 14, 2.0);
+      playTone(587, 0.14, 'sine', 0.08);
+      setTimeout(function () { playTone(880, 0.18, 'triangle', 0.08); }, 100);
+      spawnFloatText('🎣 Caught ' + caught.name + '!', '#67e8f9');
+      showToast('Reeled in ' + caught.name + '! (+' + xpAmt + ' Fishing XP)', 2400);
+      advanceQuest('fish', 1, state.realm);
+      maybeSpawnGatheringMimic('Fishing Waters', playerPos.x, playerPos.z);
+      if (RS.rollClueScrollTier && Math.random() < 0.035) {
+        grantClueScroll(RS.rollClueScrollTier(state.level, state.realm, false), 'Sunken Bottle');
+      }
+      checkLevelUp(); saveGame(); updateHUD();
+    }
+
+    function updateFishingMinigame(dt) {
+      if (!fishingMini.active) return;
+      if (!state.running || activeModal) { cancelFishingMinigame(null); return; }
+      if (fishingMini.spot && Math.hypot(fishingMini.spot.x - playerPos.x, fishingMini.spot.z - playerPos.z) > 10.5) {
+        cancelFishingMinigame('Moved away from water — line snapped!');
+        return;
+      }
+      var tier = Math.max(1, (fishingMini.fish && fishingMini.fish.reqLv) ? Math.ceil(fishingMini.fish.reqLv / 16) : 1);
+      // Smooth springy catch-bar physics: holding REEL pushes right, releasing drifts left
+      var accel = fishingMini.reeling ? 2.85 : -2.25;
+      fishingMini.zoneVel = clamp(fishingMini.zoneVel + accel * dt, -1.05, 1.05);
+      fishingMini.zonePos += fishingMini.zoneVel * dt;
+      var maxZ = 1 - fishingMini.zoneW;
+      if (fishingMini.zonePos < 0) { fishingMini.zonePos = 0; fishingMini.zoneVel = Math.max(0, -fishingMini.zoneVel * 0.25); }
+      if (fishingMini.zonePos > maxZ) { fishingMini.zonePos = maxZ; fishingMini.zoneVel = Math.min(0, -fishingMini.zoneVel * 0.25); }
+
+      // Fish darting AI scaled by fish level tier
+      fishingMini.fishTimer -= dt;
+      if (fishingMini.fishTimer <= 0) {
+        fishingMini.fishTimer = Math.max(0.45, 1.35 - tier * 0.12) + Math.random() * 0.55;
+        fishingMini.fishTarget = clamp(0.08 + Math.random() * 0.84, 0.06, 0.94);
+      }
+      var fishSpd = 0.42 + tier * 0.11;
+      var fDiff = fishingMini.fishTarget - fishingMini.fishPos;
+      fishingMini.fishPos = clamp(fishingMini.fishPos + clamp(fDiff * 3.0, -fishSpd, fishSpd) * dt, 0.04, 0.96);
+
+      var inZone = fishingMini.fishPos >= fishingMini.zonePos && fishingMini.fishPos <= (fishingMini.zonePos + fishingMini.zoneW);
+      if (fishingMini.grace > 0) fishingMini.grace = Math.max(0, fishingMini.grace - dt);
+      if (inZone) {
+        fishingMini.progress = Math.min(100, fishingMini.progress + (30 + Math.min(12, (buffs.fishBonus || 0) * 0.15)) * dt);
+      } else if (fishingMini.grace <= 0) {
+        fishingMini.progress = Math.max(0, fishingMini.progress - (16 + tier * 2.2) * dt);
+      }
+
+      // Update Fishing Catch Bar DOM
+      var zEl = document.getElementById('fish-zone');
+      var mEl = document.getElementById('fish-marker');
+      var fEl = document.getElementById('fish-prog-fill');
+      var tEl = document.getElementById('fish-prog-txt');
+      if (zEl) {
+        zEl.style.left = (fishingMini.zonePos * 100).toFixed(1) + '%';
+        zEl.style.width = (fishingMini.zoneW * 100).toFixed(1) + '%';
+        zEl.classList.toggle('locked', inZone);
+      }
+      if (mEl) mEl.style.left = (fishingMini.fishPos * 100).toFixed(1) + '%';
+      if (fEl) fEl.style.width = Math.round(fishingMini.progress) + '%';
+      if (tEl) tEl.textContent = (inZone ? 'Reeling! ' : 'Keep 🐟 in green zone! ') + Math.round(fishingMini.progress) + '%';
+
+      if (fishingMini.progress >= 100) {
+        finishFishingCatch(fishingMini.spot, fishingMini.fish, fishingMini.method);
+      } else if (fishingMini.progress <= 0) {
+        playTone(190, 0.18, 'sawtooth', 0.06);
+        cancelFishingMinigame('The ' + (fishingMini.fish ? fishingMini.fish.name : 'fish') + ' slipped off the hook!');
+      }
+    }
+
     function catchFishAtSpot(spot) {
       var RS = window.RpgSystems;
       if (!RS || !RS.FISH_SPECIES) return;
+      if (fishingMini.active) {
+        // Tapping GATHER/E while already fishing gives a helpful reel nudge!
+        fishingMini.zoneVel = Math.min(1.05, fishingMini.zoneVel + 0.55);
+        return;
+      }
       var fLv = (state.skills && state.skills.fishing) ? state.skills.fishing.level : 1;
       var desiredMethod = state.fishingMethod || spot.methodId || 'net';
       var methods = RS.FISHING_METHODS || [];
       var mSpec = methods.find(function (m) { return m.id === desiredMethod; }) || methods[0];
       if (fLv < (mSpec ? mSpec.reqLv : 1)) {
-        // Fallback to spot method if unlocked, else prompt level requirement
         var spotSpec = methods.find(function (m) { return m.id === spot.methodId; });
         if (spotSpec && fLv >= spotSpec.reqLv) {
           mSpec = spotSpec;
@@ -3005,20 +3361,30 @@
       var eligible = RS.FISH_SPECIES.filter(function (f) { return f.method === mSpec.id && f.reqLv <= fLv + 1; });
       if (!eligible.length) eligible = RS.FISH_SPECIES.filter(function (f) { return f.method === 'net' && f.reqLv <= fLv + 1; });
       if (!eligible.length) eligible = [RS.FISH_SPECIES[0]];
-      // Bias slightly toward higher-tier fish unlocked near player level
       var idxRoll = Math.floor(Math.pow(Math.random(), 0.72) * eligible.length);
-      var caught = eligible[Math.min(eligible.length - 1, idxRoll)];
-      state.rawFish[caught.id] = (state.rawFish[caught.id] || 0) + 1;
-      var xpAmt = Math.round(caught.xp * (mSpec ? mSpec.xpMult : 1) * (1 + (buffs.fishBonus || 0) / 100));
-      state.xp += Math.round(xpAmt * 0.45);
-      if (RS.grantSkillXp(state.skills, 'fishing', xpAmt)) {
-        showToast('Fishing Level Up -> Lv ' + state.skills.fishing.level + '!', 2400);
-      }
-      spawnPainterlyBurst(spot.x, spot.y + 0.35, spot.z, '#67e8f9', 10, 1.8);
-      playTone(540, 0.14, 'sine', 0.06);
-      spawnFloatText('Caught ' + caught.name + '!', '#67e8f9');
-      advanceQuest('fish', 1, state.realm);
-      checkLevelUp(); saveGame(); updateHUD();
+      var hooked = eligible[Math.min(eligible.length - 1, idxRoll)];
+
+      var diffTier = Math.max(1, Math.ceil((hooked.reqLv || 1) / 16));
+      fishingMini.active = true;
+      fishingMini.reeling = false;
+      fishingMini.spot = spot;
+      fishingMini.fish = hooked;
+      fishingMini.method = mSpec;
+      fishingMini.zoneW = clamp(0.32 - diffTier * 0.02 + Math.min(0.08, fLv * 0.0012), 0.19, 0.36);
+      fishingMini.zonePos = 0.5 - fishingMini.zoneW * 0.5;
+      fishingMini.zoneVel = 0;
+      fishingMini.fishPos = 0.5;
+      fishingMini.fishTarget = 0.25 + Math.random() * 0.5;
+      fishingMini.fishTimer = 0.55;
+      fishingMini.progress = 34;
+      fishingMini.grace = 0.85;
+
+      var hdr = document.getElementById('fish-mg-title');
+      if (hdr) hdr.textContent = '🎣 Hooked: ' + hooked.name + ' (Lv ' + hooked.reqLv + ')!';
+      var box = document.getElementById('fishing-minigame');
+      if (box) box.classList.add('active');
+      if (spot) spawnPainterlyBurst(spot.x, spot.y + 0.35, spot.z, '#67e8f9', 8, 1.4);
+      playTone(460, 0.12, 'sine', 0.07);
     }
 
     function cookRawFish(fishId) {
@@ -3241,6 +3607,7 @@
 
     function performGatherOrInteract() {
       if (!state.running) return;
+      if (isNearActiveClueDig()) { performClueDig(); return; }
       if (nearestLoot) { collectLootDrop(nearestLoot); return; }
       if (nearestInteract === 'buyer') { openModal('buyer'); return; }
       if (nearestInteract === 'blacksmith') { openModal('forge'); return; }
@@ -3335,12 +3702,60 @@
       showToast('Nothing in range to interact or gather');
     }
 
+    /* Dynamic Map-Wide Monster Ecology: recycles distant unprovoked roaming monsters ahead of the player so EVERY corner of all 10 maps stays populated! */
+    var ecologyTimer = 0;
+    function maintainNearbyMonsters(dt) {
+      if (!state.running || !monsters.length) return;
+      ecologyTimer -= dt;
+      if (ecologyTimer > 0) return;
+      ecologyTimer = 2.0;
+
+      // Skip relocating monsters right into safe settlement centers
+      var pois = (window.WorldEngine && window.WorldEngine.getPoiSpecs) ? window.WorldEngine.getPoiSpecs(state.realm) : [];
+      var nearCount = 0;
+      var farPool = [];
+      for (var i = 0; i < monsters.length; i++) {
+        var m = monsters[i];
+        if (!m || !m.group || !m.def) continue;
+        var d = Math.hypot(m.group.position.x - playerPos.x, m.group.position.z - playerPos.z);
+        if (!m.dead && d < 125) nearCount++;
+        else if (!m.dead && !m.provoked && !m.def.namedBoss && !m.def.isMimic && !m.raidGateId && d > 260) {
+          farPool.push(m);
+        }
+      }
+      var targetNear = 9;
+      var need = Math.min(farPool.length, Math.max(0, targetNear - nearCount));
+      for (var k = 0; k < need; k++) {
+        var rm = farPool[Math.floor(Math.random() * farPool.length)];
+        var idxRm = farPool.indexOf(rm);
+        if (idxRm >= 0) farPool.splice(idxRm, 1);
+        var ang = Math.random() * Math.PI * 2;
+        var dist = 48 + Math.random() * 68;
+        var tx = clamp(playerPos.x + Math.cos(ang) * dist, -WORLD_HALF + 28, WORLD_HALF - 28);
+        var tz = clamp(playerPos.z + Math.sin(ang) * dist, -WORLD_HALF + 28, WORLD_HALF - 28);
+        var inTown = false;
+        for (var p = 0; p < pois.length; p++) {
+          if (Math.hypot(tx - pois[p].x, tz - pois[p].z) < (pois[p].r || 24) + 18) { inTown = true; break; }
+        }
+        if (inTown) continue;
+        var dry = findNearestDryMonsterPos(tx, tz, 64);
+        if (!isDryMonsterPos(dry.x, dry.z)) continue;
+        rm.homeX = dry.x; rm.homeZ = dry.z;
+        rm.wanderX = dry.x; rm.wanderZ = dry.z;
+        rm.group.position.set(dry.x, getTerrainHeight(dry.x, dry.z), dry.z);
+      }
+    }
+
     /* ==================== GAME LOOP ==================== */
     function updateGame(dt) {
       if (!scene || !camera) return;
       animTime += dt;
       grassUniforms.uTime.value = animTime;
       var RS = window.RpgSystems;
+      if (state.running) {
+        updateFishingMinigame(dt);
+        maintainNearbyMonsters(dt);
+      }
 
       function applyPlayerIncomingHit(rawAtk, attackerM, canParry, atkKind) {
         if (state.dashTimer > 0 || Math.random() * 100 < (buffs.dodge || 0)) {
@@ -4544,6 +4959,13 @@
           var claimable = dailyObj.tasks.some(function (t) { return !t.claimed && (t.prog || 0) >= t.goal; }) || (doneCnt === dailyObj.tasks.length && !dailyObj.grandClaimed);
           dailySuffix = claimable ? ' · 🎁 Claim Daily!' : (' · 📋 Daily ' + doneCnt + '/' + dailyObj.tasks.length);
         }
+        var clueSuffix = '';
+        if (state.activeClue && Array.isArray(state.activeClue.steps)) {
+          clueSuffix = ' · 🗺️ ' + (state.activeClue.short || 'Clue') + ' ' + (state.activeClue.stepIdx + 1) + '/' + state.activeClue.steps.length;
+        } else {
+          var clueBagCnt = getTotalClueScrollCount();
+          if (clueBagCnt > 0) clueSuffix = ' · 🗺️ ' + clueBagCnt + ' Clue' + (clueBagCnt > 1 ? 's' : '');
+        }
         if (state.questIdx < RS.QUEST_CHAPTERS.length) {
           var q = RS.QUEST_CHAPTERS[state.questIdx];
           var parts = [];
@@ -4551,9 +4973,9 @@
             if (gk === 'realm') return;
             parts.push(gk + ' ' + (state.questProg[gk] || 0) + '/' + q.goals[gk]);
           });
-          qPill.textContent = '📜 ' + q.title.replace(/^[IVX]+\.\s*/, '') + ' · ' + parts.join(', ') + dailySuffix;
+          qPill.textContent = '📜 ' + q.title.replace(/^[IVX]+\.\s*/, '') + ' · ' + parts.join(', ') + dailySuffix + clueSuffix;
         } else {
-          qPill.textContent = '👑 Sovereign Architect' + dailySuffix;
+          qPill.textContent = '👑 Sovereign Architect' + dailySuffix + clueSuffix;
         }
       }
 
@@ -4601,7 +5023,10 @@
           if (!trees[ti2].felled && Math.hypot(trees[ti2].x - playerPos.x, trees[ti2].z - playerPos.z) < 5.2) { nearTree = true; break; }
         }
       }
-      if (nearestLoot) {
+      if (isNearActiveClueDig()) {
+        gBtn.textContent = 'DIG CLUE (E)';
+        gBtn.classList.add('loot-ready');
+      } else if (nearestLoot) {
         gBtn.textContent = 'LOOT (E)';
         gBtn.classList.add('loot-ready');
       } else if (nearestInteract === 'buyer') {
@@ -5588,6 +6013,23 @@
         // Build unified list of ALL non-equipment items in the Bag
         var bagEntries = [];
 
+        // 0. Tiered Clue Scrolls (Easy -> Master)
+        (RS && RS.CLUE_TIERS ? RS.CLUE_TIERS : []).forEach(function (ct) {
+          var q = (state.clueScrolls && state.clueScrolls[ct.id]) || 0;
+          if (q <= 0) return;
+          bagEntries.push({
+            key: 'clue_' + ct.id, cat: 'scrolls', clueId: ct.id,
+            icon: ct.icon, name: ct.name, qty: q, color: ct.color || '#fde68a', unitGold: ct.tier * 220,
+            short: ct.steps + '-step Treasure Trail · High-end ' + ct.minRarity.toUpperCase() + '–' + ct.highRarity.toUpperCase() + ' Casket!',
+            desc: ct.desc + ' Rewards ' + ct.gearCount + '× high-end gear (' + Math.round(ct.cosmicChance * 100) + '% Cosmic odds), +' + ct.tp + ' TP, gold & Talent Orbs! Also accessible in Quests -> Clues.',
+            actionLabel: state.activeClue ? '🗺️ View Active' : '🗺️ Start Trail',
+            onAction: function () {
+              if (!state.activeClue) startClueScroll(ct.id);
+              openModal('quests', 'clues');
+            }
+          });
+        });
+
         // 1. Rich Monster Loot Catalog (Oils, Gems, Scrolls, Coin Pouches, Dragon Scales, Parts, Treasures)
         (RS && RS.MONSTER_LOOT_CATALOG ? RS.MONSTER_LOOT_CATALOG : []).forEach(function (ml) {
           var q = (state.lootBag && state.lootBag[ml.id]) || 0;
@@ -5865,22 +6307,135 @@
         var dailyObj = ensureDailyTrials();
         var dTasks = (dailyObj && dailyObj.tasks) ? dailyObj.tasks : [];
         var dDone = dTasks.filter(function (t) { return (t.prog || 0) >= t.goal; }).length;
-        var qTab = subTab === 'story' ? 'story' : (subTab === 'daily' ? 'daily' : (activeModalTab === 'quests_story' ? 'story' : 'daily'));
-        activeModalTab = qTab === 'story' ? 'quests_story' : 'quests_daily';
-        title.textContent = qTab === 'daily' ? ('Daily Hunter Trials (' + dDone + '/' + dTasks.length + ')') : 'Quest Journal & Rank Mastery';
+        var totalClues = getTotalClueScrollCount();
+        var qTab = (subTab === 'story' || subTab === 'daily' || subTab === 'clues')
+          ? subTab
+          : (activeModalTab === 'quests_story' ? 'story' : (activeModalTab === 'quests_clues' ? 'clues' : 'daily'));
+        activeModalTab = 'quests_' + qTab;
+        title.textContent = qTab === 'daily'
+          ? ('Daily Hunter Trials (' + dDone + '/' + dTasks.length + ')')
+          : (qTab === 'clues'
+            ? ('Clue Scrolls & Treasure Trails (' + (state.cluesCompleted || 0) + ' Done)')
+            : 'Quest Journal & Rank Mastery');
 
         var qtBar = document.createElement('div'); qtBar.className = 'pill-bar';
         [
           ['daily', '📋 Daily Trials (' + dDone + '/' + dTasks.length + ')'],
+          ['clues', '🗺️ Clues (' + (state.activeClue ? 'Active' : totalClues) + ')'],
           ['story', '📜 Story Quests & Rank']
         ].forEach(function (pair) {
           var tb = document.createElement('button'); tb.type = 'button';
           tb.className = 'pill-btn' + (qTab === pair[0] ? ' active' : '');
           tb.textContent = pair[1];
-          tb.onclick = function () { activeModalTab = pair[0] === 'story' ? 'quests_story' : 'quests_daily'; openModal('quests', pair[0]); };
+          tb.onclick = function () { activeModalTab = 'quests_' + pair[0]; openModal('quests', pair[0]); };
           qtBar.appendChild(tb);
         });
         body.appendChild(qtBar);
+
+        if (qTab === 'clues') {
+          var clueInfo = document.createElement('div');
+          clueInfo.style.cssText = 'padding:10px 12px;border-radius:10px;border:1px solid rgba(251,191,36,0.42);background:linear-gradient(135deg,rgba(46,24,84,0.82),rgba(24,20,42,0.88));margin-bottom:10px;font-size:11px;color:#e2e8f0;';
+          clueInfo.innerHTML = '<strong style="color:#fde68a;font-size:13px;">🗺️ Tiered Clue Scrolls (Completed: ' + (state.cluesCompleted || 0) + ')</strong><br>'
+            + 'Drop from <b>Gathering Mimics (75%!)</b> while Chopping, Mining, or Fishing, as well as Named World Bosses, Dragons, and monsters. Finish every clue step to open a <b>Treasure Casket</b> packed with high-end Rare–Cosmic gear, Talent Orbs & gold!';
+          body.appendChild(clueInfo);
+
+          if (state.activeClue && Array.isArray(state.activeClue.steps)) {
+            var ac = state.activeClue;
+            var st = getActiveClueStep();
+            var acCard = document.createElement('div');
+            acCard.className = 'card equipped';
+            acCard.style.marginBottom = '12px';
+            var acTitle = document.createElement('strong');
+            acTitle.style.color = ac.color || '#fde68a';
+            acTitle.textContent = (ac.icon || '🗺️') + ' Active Trail: ' + ac.name + ' (Step ' + (ac.stepIdx + 1) + ' / ' + ac.steps.length + ')';
+            acCard.appendChild(acTitle);
+
+            if (st) {
+              var progVal = Math.min(st.goal || 1, st.prog || 0);
+              var goalVal = Math.max(1, st.goal || 1);
+              var stDesc = document.createElement('div');
+              stDesc.style.cssText = 'font-size:12px;color:#f8fafc;margin-top:4px;font-weight:600;';
+              stDesc.textContent = (st.icon || '🧭') + ' ' + st.desc + ' (' + progVal + '/' + goalVal + ')';
+              acCard.appendChild(stDesc);
+
+              var cBarWrap = document.createElement('div');
+              cBarWrap.style.cssText = 'height:7px;border-radius:5px;background:rgba(15,23,42,0.85);overflow:hidden;border:1px solid rgba(148,163,184,0.25);margin:5px 0;';
+              var cBarFill = document.createElement('div');
+              cBarFill.style.cssText = 'height:100%;width:' + Math.round((progVal / goalVal) * 100) + '%;background:linear-gradient(90deg,#fbbf24,#f472b6);';
+              cBarWrap.appendChild(cBarFill);
+              acCard.appendChild(cBarWrap);
+
+              if (st.key === 'dig') {
+                var digRealmName = REALMS[st.realm] ? REALMS[st.realm].name : ('Realm ' + (st.realm + 1));
+                var distNote = document.createElement('div');
+                distNote.style.cssText = 'font-size:11px;color:#fde68a;margin-bottom:6px;';
+                if (st.realm === state.realm) {
+                  var dMeters = Math.round(Math.hypot(playerPos.x - st.x, playerPos.z - st.z));
+                  distNote.textContent = '📍 Site in ' + digRealmName + ' at (' + st.x + ', ' + st.z + ') — ' + dMeters + 'm away' + (dMeters <= 15 ? ' (READY! Press DIG CLUE!)' : '');
+                } else {
+                  distNote.textContent = '📍 Site is in ' + digRealmName + ' at (' + st.x + ', ' + st.z + '). Travel there via Realms!';
+                }
+                acCard.appendChild(distNote);
+              }
+            }
+
+            var acRow = document.createElement('div');
+            acRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;';
+            if (st && st.key === 'dig' && st.realm === state.realm) {
+              var mapBtn = document.createElement('button'); mapBtn.type = 'button';
+              mapBtn.textContent = '🗺️ Show X on Map';
+              mapBtn.onclick = function () {
+                mapUiState.cx = st.x; mapUiState.cz = st.z; mapUiState.halfSpan = 360;
+                openModal('map');
+              };
+              acRow.appendChild(mapBtn);
+              if (isNearActiveClueDig()) {
+                var digNowBtn = document.createElement('button'); digNowBtn.type = 'button';
+                digNowBtn.textContent = '⛏️ Dig Here Now!';
+                digNowBtn.onclick = function () { closeModal(); performClueDig(); };
+                acRow.appendChild(digNowBtn);
+              }
+            }
+            var abBtn = document.createElement('button'); abBtn.type = 'button';
+            abBtn.textContent = 'Abandon Clue';
+            abBtn.style.background = 'rgba(185,28,28,0.55)';
+            abBtn.onclick = function () {
+              state.activeClue = null;
+              saveGame(); updateHUD();
+              showToast('Abandoned active Clue Scroll.', 1800);
+              openModal('quests', 'clues');
+            };
+            acRow.appendChild(abBtn);
+            acCard.appendChild(acRow);
+            body.appendChild(acCard);
+          }
+
+          var cGrid = document.createElement('div'); cGrid.className = 'grid-cards';
+          (RS && RS.CLUE_TIERS ? RS.CLUE_TIERS : []).forEach(function (ct) {
+            var owned = (state.clueScrolls && state.clueScrolls[ct.id]) || 0;
+            var card = document.createElement('div');
+            card.className = 'card' + (owned > 0 ? ' equipped' : '');
+            var ch = document.createElement('strong');
+            ch.style.color = ct.color;
+            ch.textContent = ct.icon + ' ' + ct.name + ' (Owned: ' + owned + ')';
+            var cd = document.createElement('div');
+            cd.style.cssText = 'font-size:11px;color:#cbd5e1;margin-top:2px;';
+            cd.textContent = ct.desc;
+            var cr = document.createElement('div');
+            cr.style.cssText = 'font-size:11px;color:#7ef7a5;margin:4px 0;';
+            cr.textContent = ct.steps + ' Steps · ' + ct.gearCount + '× High-End Gear (' + ct.minRarity.toUpperCase() + '–' + ct.highRarity.toUpperCase() + ', ' + Math.round(ct.cosmicChance * 100) + '% Cosmic) · +' + ct.tp + ' TP';
+            var btn = document.createElement('button'); btn.type = 'button';
+            btn.textContent = owned > 0 ? (state.activeClue ? 'Finish Active Trail First' : '🗺️ Begin ' + ct.short + ' Trail') : 'None Owned';
+            btn.disabled = owned <= 0 || !!state.activeClue;
+            btn.onclick = function () {
+              if (startClueScroll(ct.id)) openModal('quests', 'clues');
+            };
+            card.appendChild(ch); card.appendChild(cd); card.appendChild(cr); card.appendChild(btn);
+            cGrid.appendChild(card);
+          });
+          body.appendChild(cGrid);
+          return;
+        }
 
         if (qTab === 'daily' && dailyObj) {
           var mod = dailyObj.modifier || { icon: '⚔️', name: 'Daily Mandate', desc: 'Complete all 4 randomized challenges today for the Grand Trial Chest!' };
@@ -6693,6 +7248,10 @@
         var lastMapMeta = null;
         function redrawMap() {
           if (window.WorldEngine && window.WorldEngine.renderWorldMapCanvas) {
+            var actClueStep = getActiveClueStep();
+            mapUiState.clueDig = (actClueStep && actClueStep.key === 'dig' && state.activeClue)
+              ? { realm: actClueStep.realm, x: actClueStep.x, z: actClueStep.z, label: (state.activeClue.short || 'Clue') + ' Clue X' }
+              : null;
             lastMapMeta = window.WorldEngine.renderWorldMapCanvas(canvasMap, state.realm, playerPos.x, playerPos.z, camYaw, mapUiState);
             if (lastMapMeta) {
               mapUiState.cx = lastMapMeta.cx;
@@ -6769,7 +7328,7 @@
         }, { passive: false });
 
         var legend = document.createElement('div'); legend.className = 'map-legend-bar';
-        ['🏰 Castle City', '🏠 Village / Waystone', '🌉 Bridge', '👑 Named Boss', '🌀 Raid Gate', '🟢 You (Drag to pan · Tap town to travel)'].forEach(function (lbl) {
+        ['🏰 Castle City', '🏠 Village / Waystone', '🌉 Bridge', '👑 Named Boss', '🗺️ Clue X', '🌀 Raid Gate', '🟢 You (Drag to pan · Tap town to travel)'].forEach(function (lbl) {
           var sp = document.createElement('span'); sp.className = 'map-legend-pill'; sp.textContent = lbl; legend.appendChild(sp);
         });
         body.appendChild(legend);
@@ -7666,6 +8225,23 @@
       var buryBtn = document.getElementById('btn-bury');
       if (buryBtn) buryBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); buryBestSoulRemains(); });
 
+      var fishReelBtn = document.getElementById('fish-reel-btn');
+      if (fishReelBtn) {
+        var setFishReeling = function (on) {
+          fishingMini.reeling = !!on;
+          fishReelBtn.classList.toggle('reeling', !!on);
+          if (on && fishingMini.active) fishingMini.zoneVel = Math.min(1.5, fishingMini.zoneVel + 0.16);
+        };
+        fishReelBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); setFishReeling(true); });
+        fishReelBtn.addEventListener('pointerup', function (e) { e.preventDefault(); e.stopPropagation(); setFishReeling(false); });
+        fishReelBtn.addEventListener('pointercancel', function () { setFishReeling(false); });
+        fishReelBtn.addEventListener('pointerleave', function () { setFishReeling(false); });
+      }
+      var fishCancelBtn = document.getElementById('fish-mg-cancel');
+      if (fishCancelBtn) {
+        fishCancelBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cancelFishingMinigame('Reeling cancelled.'); });
+      }
+
       document.querySelectorAll('.spell-btn').forEach(function (sb) {
         sb.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); castSpell(Number(sb.getAttribute('data-spell'))); });
       });
@@ -7704,6 +8280,16 @@
         if (activeModal && e.code === 'Escape') { closeModal(); return; }
         if (!state.running) return;
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+        if (fishingMini.active) {
+          if (e.code === 'Escape') { cancelFishingMinigame('Reeling cancelled.'); return; }
+          if (e.code === 'Space' || e.code === 'KeyE') {
+            e.preventDefault();
+            fishingMini.reeling = true;
+            var rb = document.getElementById('fish-reel-btn');
+            if (rb) rb.classList.add('reeling');
+            return;
+          }
+        }
         if (e.code === 'Space' && grounded) { playerVel.y = 10.2 * (1 + (buffs.jumpBoost || 0) / 100); grounded = false; }
         else if (e.code === 'KeyE') performGatherOrInteract();
         else if (e.code === 'KeyF' || e.code === 'KeyJ') performSlash();
@@ -7741,6 +8327,11 @@
       window.addEventListener('keyup', function (e) {
         keys[e.code] = false;
         if (e.code === 'KeyC') { state.blocking = false; blockBtn.classList.remove('active'); }
+        if (e.code === 'Space' || e.code === 'KeyE') {
+          fishingMini.reeling = false;
+          var rb = document.getElementById('fish-reel-btn');
+          if (rb) rb.classList.remove('reeling');
+        }
       });
 
       window.addEventListener('resize', function () { if (renderer && camera) initRendererAndCameraSafe(); });

@@ -1201,27 +1201,7 @@
   /* ==================== BIOME-SPECIFIC MACRO LANDMARKS (VOLCANOS, SPIRES, MONOLITHS) ==================== */
   function buildMacroRealmLandmarks(group, realm, OM, PA) {
     var r = realm.id;
-    // 360 distant horizon ridge
-    var mtnGeo = new THREE.CylinderGeometry(1180, 1340, 150, 64, 3, true);
-    var mPos = mtnGeo.attributes.position;
-    for (var mi = 0; mi < mPos.count; mi++) {
-      var mx = mPos.getX(mi), my = mPos.getY(mi), mz = mPos.getZ(mi);
-      if (my > -30) {
-        var ang = Math.atan2(mz, mx);
-        var peak = Math.sin(ang * 6 + r) * 58 + Math.cos(ang * 13 - r * 2) * 32 + Math.sin(ang * 27) * 16;
-        mPos.setY(mi, my + peak * ((my + 75) / 150));
-      }
-    }
-    mtnGeo.computeVertexNormals();
-    var mtnMat = OM.makePainterlyMat({
-      color: new THREE.Color(realm.fog).lerp(new THREE.Color(realm.groundAlt || realm.ground), 0.35),
-      roughness: 0.96, side: THREE.DoubleSide
-    });
-    var mtn = new THREE.Mesh(mtnGeo, mtnMat);
-    mtn.position.y = 34;
-    group.add(mtn);
-
-    // Realm-matched fantastical landmarks representing each realm name
+    // Realm-matched fantastical landmarks representing each realm name (clean 360 HDRI horizon — no cylinder wall!)
     if (r === 4) { // Ashen Caldera: glowing magma pools atop volcanic calderas!
       var vols = getVolcanoSpecs(r);
       var lavaGlowMat = new THREE.MeshBasicMaterial({ color: 0xff4d00, side: THREE.DoubleSide });
@@ -1494,6 +1474,26 @@
       ctx.fillStyle = '#fde047'; ctx.fillText('👑', nbp[0], nbp[1] + 0.5);
       ctx.restore();
       drawMapLabel('👑 ' + nb.name.split(',')[0] + ' (Lv ' + nb.level + ')', nbp[0], nbp[1] - 18, '#fde047');
+    }
+
+    // 6c. Active Clue Scroll Dig Marker (when active clue step is a dig site in this realm)
+    if (viewOpts && viewOpts.clueDig && viewOpts.clueDig.realm === realmIdx) {
+      var cd = viewOpts.clueDig;
+      var cdp = toMap(cd.x, cd.z);
+      if (cdp[0] >= -24 && cdp[0] <= w + 24 && cdp[1] >= -24 && cdp[1] <= h + 24) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cdp[0], cdp[1], 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.34)'; ctx.fill();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2; ctx.setLineDash([4, 3]); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(cdp[0] - 6, cdp[1] - 6); ctx.lineTo(cdp[0] + 6, cdp[1] + 6);
+        ctx.moveTo(cdp[0] + 6, cdp[1] - 6); ctx.lineTo(cdp[0] - 6, cdp[1] + 6);
+        ctx.stroke();
+        ctx.restore();
+        drawMapLabel('🗺️ ' + (cd.label || 'Clue Dig X'), cdp[0], cdp[1] - 19, '#fde047');
+      }
     }
 
     // 7. Villages, Hamlets & Walled Castle Cities

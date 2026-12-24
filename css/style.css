@@ -1175,3 +1175,123 @@
       border-radius: 999px;
       padding: 2px 8px;
     }
+
+    /* Interactive Fishing Catch Bar Minigame */
+    #fishing-minigame {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: calc(215px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      width: min(350px, calc(100vw - 24px));
+      background: rgba(12, 20, 34, 0.92);
+      border: 2px solid rgba(56, 189, 248, 0.72);
+      border-radius: 14px;
+      padding: 10px 12px;
+      z-index: 42;
+      pointer-events: auto;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+    }
+    #fishing-minigame.active { display: block; }
+    .fish-mg-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #bae6fd;
+    }
+    #fish-mg-cancel {
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .fish-track {
+      position: relative;
+      height: 30px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #0b1c36, #113a66, #0b1c36);
+      border: 1.5px solid rgba(125, 211, 252, 0.45);
+      overflow: hidden;
+      margin-bottom: 7px;
+    }
+    .fish-zone {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 35%;
+      width: 26%;
+      border-radius: 7px;
+      background: rgba(34, 197, 94, 0.42);
+      border: 2px solid #4ade80;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.55);
+      transition: background 0.1s;
+    }
+    .fish-zone.locked {
+      background: rgba(74, 222, 128, 0.68);
+      border-color: #fde047;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.75);
+    }
+    .fish-marker {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 18px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
+      pointer-events: none;
+    }
+    .fish-prog-wrap {
+      position: relative;
+      height: 15px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(232, 198, 128, 0.35);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .fish-prog-fill {
+      height: 100%;
+      width: 35%;
+      background: linear-gradient(90deg, #22c55e, #facc15);
+      transition: width 0.05s linear;
+    }
+    .fish-prog-txt {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 2px #000;
+    }
+    #fish-reel-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #fde047;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #fish-reel-btn:active, #fish-reel-btn.reeling {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      transform: scale(0.98);
+    }

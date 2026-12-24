@@ -34,10 +34,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=16" defer></script>
+  <script src="js/GLTFLoader.js?v=17" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=16">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -126,6 +126,22 @@
     <div id="target-bar">
       <div id="target-name"></div>
       <div id="target-hp-wrap"><div id="target-hp-fill"></div></div>
+    </div>
+
+    <div id="fishing-minigame" aria-label="Fishing Catch Bar">
+      <div class="fish-mg-hdr">
+        <span id="fish-mg-title">🎣 Bite Hooked! Keep 🐟 inside the green zone!</span>
+        <button id="fish-mg-cancel" type="button">✕</button>
+      </div>
+      <div class="fish-track" id="fish-track">
+        <div class="fish-zone" id="fish-zone"></div>
+        <div class="fish-marker" id="fish-marker">🐟</div>
+      </div>
+      <div class="fish-prog-wrap">
+        <div class="fish-prog-fill" id="fish-prog-fill"></div>
+        <span class="fish-prog-txt" id="fish-prog-txt">Catch: 35%</span>
+      </div>
+      <button id="fish-reel-btn" type="button">🎣 HOLD / TAP TO REEL!</button>
     </div>
 
     <div id="bottom-hud">
@@ -560,10 +576,10 @@
   </script>
 
   <!-- World Streaming, RPG Progression, Painterly PBR & 3D Models + Main Game Script (ZERO top-level THREE. calls!) -->
-  <script src="js/painterly-textures.js?v=16" defer></script>
-  <script src="js/organic-models.js?v=16" defer></script>
-  <script src="js/world-engine.js?v=16" defer></script>
-  <script src="js/rpg-systems.js?v=16" defer></script>
-  <script src="js/main.js?v=16" defer></script>
+  <script src="js/painterly-textures.js?v=17" defer></script>
+  <script src="js/organic-models.js?v=17" defer></script>
+  <script src="js/world-engine.js?v=17" defer></script>
+  <script src="js/rpg-systems.js?v=17" defer></script>
+  <script src="js/main.js?v=17" defer></script>
 </body>
 </html>

@@ -657,6 +657,7 @@
     griffin:   { family: 'Beast', biome: 'Emerald Meadows, Frostfang Peaks, Stormspire & Sanctum', lore: 'Winged eagle-lion apex predators diving from high cliffs onto travelers.', weaknesses: ['Frost Nova', 'Pierce'], resists: ['Wind'], counterPrayer: 'Aegis of Steel', mechanics: 'Lightning-fast aerial dive charges across 9m telegraph lanes.', drops: ['Tempered Shard (60%)', 'Runic Core (42%)', 'Feral Spirit Essence', 'Swift Boots & Blades'] },
     cerberus:  { family: 'Beast', biome: 'Ashen Caldera, Stormspire, Voidrift & Sanctum', lore: 'Three-headed volcanic war-hounds guarding the gates of deep realms.', weaknesses: ['Frost Nova', 'Vow of Valor'], resists: ['Fire'], counterPrayer: 'Aegis of Steel', mechanics: 'Relentless triple-jaw lunge charges and blistering sprint speed.', drops: ['Wyrmbone Plate (64%)', 'Abyssal Soul Core', 'Ashmoss Seeds (45%)', 'Epic & Legendary Helms'] },
     manticore: { family: 'Beast', biome: 'Sunscorch Dunes, Ashen Caldera, Caverns & Voidrift', lore: 'Winged leonine hunters armed with venomous barbed scorpion tails.', weaknesses: ['Frost Nova', 'Slash'], resists: ['Poison'], counterPrayer: 'Veil of Wards', mechanics: 'Fires venomous tail-spine volleys from mid-range before swooping in.', drops: ['Runic Core (65%)', 'Wyrmbone Plate (48%)', 'Abyssal Soul Core', 'Venom-Tempered Weapons'] },
+    mimic:     { family: 'Boss', biome: 'Ambush Event (Tree Chopping, Mining & Fishing)', lore: 'Covetous fanged treasure chests that ambush unwary woodcutters, miners, and anglers.', weaknesses: ['Fireball', 'Slash'], resists: ['Knockback'], counterPrayer: 'Aegis of Steel', mechanics: 'Sudden ambush beside gathering nodes! Defeating one yields rich gold, high-tier gear, and Tiered Clue Scrolls!', drops: ['Tiered Clue Scroll (75%)', 'Huge Gold Hoard (3.5x)', 'Rare–Cosmic Gear', 'Upgrade Materials'] },
 
     /* 9 True Quadruped Winged Dragon Variants */
     dragon_emerald: { family: 'Dragon', biome: 'Emerald Meadows & Whispering Pines', lore: 'Forest-scaled verdant dragons with sweeping antler horns and jade wings that guard ancient glades.', weaknesses: ['Fireball', 'Frost Nova'], resists: ['Poison', 'Nature'], counterPrayer: 'Veil of Wards', mechanics: 'Quadruped prowler firing emerald venom-flame breath & tail sweeps.', drops: ['Wyrmbone Plate (70%)', 'Draconic Soul & Bones (100%)', 'Meadowleaf & Sunsage Seeds', 'Rare Dragonbane Arms'] },
@@ -896,6 +897,117 @@
     };
   }
 
+  /* ==================== 5-TIER CLUE SCROLLS & TREASURE TRAILS ==================== */
+  var CLUE_TIERS = [
+    { id: 'clue_easy',   tier: 1, name: 'Easy Clue Scroll',   short: 'Easy',   icon: '📜', color: '#4ade80', steps: 2, minRarity: 'rare',      highRarity: 'epic',      cosmicChance: 0.02, gearCount: 1, tp: 1, goldMult: 1.4, xpMult: 1.2, orbChance: 0.08, desc: 'A weathered parchment with 2 quick clues. Rewards Rare–Epic gear, gold, and materials.' },
+    { id: 'clue_medium', tier: 2, name: 'Medium Clue Scroll', short: 'Medium', icon: '🗺️', color: '#38bdf8', steps: 3, minRarity: 'rare',      highRarity: 'legendary', cosmicChance: 0.06, gearCount: 2, tp: 1, goldMult: 2.2, xpMult: 1.8, orbChance: 0.18, desc: 'A wax-sealed trail map with 3 clues. Strong chance at Epic & Legendary weapons or armor.' },
+    { id: 'clue_hard',   tier: 3, name: 'Hard Clue Scroll',   short: 'Hard',   icon: '🧭', color: '#c084fc', steps: 4, minRarity: 'epic',      highRarity: 'mythic',    cosmicChance: 0.14, gearCount: 2, tp: 2, goldMult: 3.4, xpMult: 2.6, orbChance: 0.35, desc: 'A ciphered ledger with 4 demanding tasks. High chance at Legendary & Mythic gear!' },
+    { id: 'clue_elite',  tier: 4, name: 'Elite Clue Scroll',  short: 'Elite',  icon: '⚜️', color: '#fbbf24', steps: 5, minRarity: 'legendary', highRarity: 'mythic',    cosmicChance: 0.30, gearCount: 2, tp: 2, goldMult: 5.0, xpMult: 3.8, orbChance: 0.65, desc: 'A gilded royal mandate with 5 perilous clues. Strong odds at Mythic & Cosmic relics!' },
+    { id: 'clue_master', tier: 5, name: 'Master Clue Scroll', short: 'Master', icon: '👑', color: '#ff2bd6', steps: 6, minRarity: 'mythic',    highRarity: 'cosmic',    cosmicChance: 0.55, gearCount: 3, tp: 3, goldMult: 7.5, xpMult: 5.5, orbChance: 1.00, desc: 'An astral sovereign cipher with 6 grand trials. Guarantees Mythic/Cosmic high-end loot + Talent Orb!' }
+  ];
+
+  function getClueTierDef(tierId) {
+    for (var i = 0; i < CLUE_TIERS.length; i++) {
+      if (CLUE_TIERS[i].id === tierId) return CLUE_TIERS[i];
+    }
+    return CLUE_TIERS[0];
+  }
+
+  function rollClueScrollTier(heroLevel, realmIdx, fromMimic) {
+    var lv = Math.max(1, heroLevel || 1);
+    var r = Math.max(0, realmIdx || 0);
+    var score = Math.random() * 100 + Math.min(28, r * 3.2) + Math.min(18, lv * 0.12) + (fromMimic ? 12 : 0);
+    if (score >= 106) return 'clue_master';
+    if (score >= 86)  return 'clue_elite';
+    if (score >= 62)  return 'clue_hard';
+    if (score >= 34)  return 'clue_medium';
+    return 'clue_easy';
+  }
+
+  function pickDryDigPoint(realmIdx) {
+    var WE = global.WorldEngine;
+    var wl = (WE && WE.getWaterLevel) ? WE.getWaterLevel(realmIdx) : -0.35;
+    var pois = (WE && WE.getPoiSpecs) ? WE.getPoiSpecs(realmIdx) : [];
+    for (var tries = 0; tries < 40; tries++) {
+      var ang = Math.random() * Math.PI * 2;
+      var dist = 95 + Math.random() * 520;
+      var cx = Math.round(Math.cos(ang) * dist);
+      var cz = Math.round(Math.sin(ang) * dist);
+      var tooClose = false;
+      for (var p = 0; p < pois.length; p++) {
+        if (Math.hypot(cx - pois[p].x, cz - pois[p].z) < (pois[p].r || 24) + 24) { tooClose = true; break; }
+      }
+      if (tooClose) continue;
+      var gh = (WE && WE.getGroundHeight) ? WE.getGroundHeight(cx, cz, realmIdx) : 1.0;
+      if (gh >= wl + 0.65) return { x: cx, z: cz };
+    }
+    return { x: 145, z: -110 };
+  }
+
+  function generateClueTrail(tierId, heroLevel, currentRealm) {
+    var def = getClueTierDef(tierId);
+    var lv = Math.max(1, Math.min(200, heroLevel || 1));
+    var rIdx = Math.max(0, Math.min(9, currentRealm || 0));
+    var t = def.tier;
+
+    var pool = [
+      { key: 'kill',      icon: '⚔️', make: function () { var g = 4 + t * 3; return { key: 'kill', icon: '⚔️', goal: g, desc: 'Slay ' + g + ' monsters in any realm' }; } },
+      { key: 'mine',      icon: '⛏️', make: function () { var g = 2 + t * 2; return { key: 'mine', icon: '⛏️', goal: g, desc: 'Mine ' + g + ' ore veins' }; } },
+      { key: 'chop',      icon: '🪓', make: function () { var g = 2 + t * 2; return { key: 'chop', icon: '🪓', goal: g, desc: 'Chop ' + g + ' trees for logs' }; } },
+      { key: 'fish',      icon: '🎣', make: function () { var g = 2 + t;     return { key: 'fish', icon: '🎣', goal: g, desc: 'Reel in ' + g + ' fish via the Catch Bar' }; } },
+      { key: 'cook',      icon: '🔥', make: function () { var g = 2 + t;     return { key: 'cook', icon: '🔥', goal: g, desc: 'Cook ' + g + ' fish at a Hearth or Campfire' }; } },
+      { key: 'bury',      icon: '🙏', make: function () { var g = 2 + t;     return { key: 'bury', icon: '🙏', goal: g, desc: 'Bury ' + g + ' Soul Remains' }; } }
+    ];
+    if (t >= 2) {
+      pool.push({ key: 'dragon',    icon: '🐉', make: function () { var g = Math.min(4, t - 1); return { key: 'dragon', icon: '🐉', goal: g, desc: 'Slay ' + g + ' Dragon' + (g > 1 ? 's' : '') + ' or Wyvern' + (g > 1 ? 's' : '') }; } });
+      pool.push({ key: 'nightKill', icon: '🌙', make: function () { var g = 2 + t; return { key: 'nightKill', icon: '🌙', goal: g, desc: 'Slay ' + g + ' night-empowered monsters after dark' }; } });
+    }
+    if (t >= 3) {
+      pool.push({ key: 'namedBoss', icon: '👑', make: function () { var g = t >= 5 ? 2 : 1; return { key: 'namedBoss', icon: '👑', goal: g, desc: 'Defeat ' + g + ' Named World Boss' + (g > 1 ? 'es' : '') }; } });
+      pool.push({ key: 'forge',     icon: '🔨', make: function () { return { key: 'forge', icon: '🔨', goal: 1, desc: 'Craft or Temper 1 item at a Town Forge' }; } });
+    }
+
+    var steps = [];
+    var usedKeys = {};
+    for (var s = 0; s < def.steps; s++) {
+      // Final step (and step 1 on Hard+) is always a classic X-Marks-The-Spot Map Dig!
+      if (s === def.steps - 1 || (t >= 3 && s === 1)) {
+        var pt = pickDryDigPoint(rIdx);
+        steps.push({
+          key: 'dig',
+          icon: '🗺️',
+          goal: 1,
+          prog: 0,
+          realm: rIdx,
+          x: pt.x,
+          z: pt.z,
+          desc: 'Travel to X (' + pt.x + ', ' + pt.z + ') marked on the World Map and tap DIG CLUE (E)'
+        });
+      } else {
+        var avail = pool.filter(function (p) { return !usedKeys[p.key]; });
+        if (!avail.length) avail = pool;
+        var chosen = avail[Math.floor(Math.random() * avail.length)];
+        usedKeys[chosen.key] = true;
+        var stObj = chosen.make();
+        stObj.prog = 0;
+        steps.push(stObj);
+      }
+    }
+
+    return {
+      id: 'clue_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+      tierId: def.id,
+      tier: def.tier,
+      name: def.name,
+      short: def.short,
+      color: def.color,
+      icon: def.icon,
+      stepIdx: 0,
+      steps: steps,
+      heroLevel: lv
+    };
+  }
+
   global.RpgSystems = {
     HUNTER_RANKS: HUNTER_RANKS,
     SOUL_REMAINS: SOUL_REMAINS,
@@ -913,6 +1025,10 @@
     NAMED_WORLD_BOSSES: NAMED_WORLD_BOSSES,
     DAILY_MODIFIERS: DAILY_MODIFIERS,
     generateDailyChallenges: generateDailyChallenges,
+    CLUE_TIERS: CLUE_TIERS,
+    getClueTierDef: getClueTierDef,
+    rollClueScrollTier: rollClueScrollTier,
+    generateClueTrail: generateClueTrail,
     getUpgradeCost: getUpgradeCost,
     PRAYERS: PRAYERS,
     SKILL_DOMAINS: SKILL_DOMAINS,

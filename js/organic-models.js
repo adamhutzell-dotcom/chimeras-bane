@@ -1591,6 +1591,7 @@
     griffin:        { url: 'assets/cc0/monsters/griffin.glb?v=16',        height: 2.15, rotY: 0 },
     cerberus:       { url: 'assets/cc0/monsters/cerberus.glb?v=16',       height: 1.65, rotY: 0 },
     manticore:      { url: 'assets/cc0/monsters/manticore.glb?v=16',      height: 2.18, rotY: 0 },
+    mimic:          { url: 'assets/cc0/monsters/mimic.glb?v=17',          height: 1.52, rotY: 0 },
     dragon_emerald: { url: 'assets/cc0/monsters/dragon_emerald.glb?v=16', height: 2.38, rotY: 0, isDragon: true },
     dragon_crimson: { url: 'assets/cc0/monsters/dragon_crimson.glb?v=16', height: 2.52, rotY: 0, isDragon: true },
     dragon_frost:   { url: 'assets/cc0/monsters/dragon_frost.glb?v=16',   height: 2.48, rotY: 0, isDragon: true },
