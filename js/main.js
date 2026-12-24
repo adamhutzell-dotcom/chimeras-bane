@@ -253,8 +253,9 @@
     /* Three.js globals initialized only inside initScene() */
     var scene = null, camera = null, renderer = null, toonGrad = null, inkMat = null;
     var worldGroup = null, weaponRig = null, swordMesh = null, swordBladeMat = null, shieldGroup = null, shieldMat = null;
-    var trees = [], gatherNodes = [], monsters = [], groundDrops = [], projectiles = [], particles = [];
-    var portalMesh = null, buyerNpc = null, groundMesh = null, hemiLight = null, sunLight = null;
+    var slashArcMesh = null, slashArcMat = null;
+    var trees = [], gatherNodes = [], monsters = [], groundDrops = [], projectiles = [], particles = [], vfxEffects = [];
+    var portalMesh = null, buyerNpc = null, groundMesh = null, hemiLight = null, sunLight = null, rimLight = null;
     var galaxyTex = null;
     var remoteAvatars = new Map();
     var targetMonster = null;
@@ -609,17 +610,22 @@
 
     function addToonOutlinedMesh(parent, geo, color, opts) {
       opts = opts || {};
-      var mat = new THREE.MeshToonMaterial({
-        color: color,
-        gradientMap: toonGrad,
-        emissive: opts.emissive || 0x000000,
-        emissiveIntensity: opts.emissiveIntensity || 0
-      });
+      var mat = (window.OrganicModels && window.OrganicModels.makePainterlyMat)
+        ? window.OrganicModels.makePainterlyMat({
+            color: color,
+            emissive: opts.emissive || 0x000000,
+            emissiveIntensity: opts.emissiveIntensity || 0,
+            roughness: 0.85
+          })
+        : new THREE.MeshToonMaterial({
+            color: color,
+            gradientMap: toonGrad,
+            emissive: opts.emissive || 0x000000,
+            emissiveIntensity: opts.emissiveIntensity || 0
+          });
       var m = new THREE.Mesh(geo, mat);
-      if (opts.outline !== false) {
-        var out = new THREE.Mesh(geo, inkMat);
-        out.scale.multiplyScalar(opts.outlineScale || 1.07);
-        m.add(out);
+      if (opts.outline !== false && window.OrganicModels) {
+        window.OrganicModels.addSoftContour(m, opts.outlineScale || 1.055);
       }
       parent.add(m);
       return m;
@@ -635,6 +641,11 @@
       if (!renderer) {
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+        if (THREE.ACESFilmicToneMapping) {
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.06;
+        }
         canvas.addEventListener('webglcontextlost', function (e) {
           e.preventDefault();
           if (window.__cbReportError) window.__cbReportError('WebGL context lost — waiting to restore…');
@@ -670,39 +681,23 @@
     }
 
     function buildWeaponRig() {
+      if (window.OrganicModels && window.OrganicModels.buildOrganicWeaponRig) {
+        var built = window.OrganicModels.buildOrganicWeaponRig(camera, scene);
+        weaponRig = built.weaponRig;
+        swordMesh = built.swordMesh;
+        swordBladeMat = built.swordBladeMat;
+        shieldGroup = built.shieldGroup;
+        shieldMat = built.shieldMat;
+        slashArcMesh = built.slashArcMesh;
+        slashArcMat = built.slashArcMat;
+        frameWeaponRig();
+        syncEquippedRigColors();
+        return;
+      }
       weaponRig = new THREE.Group();
-      // Right-hand weapon
-      var swGroup = new THREE.Group();
-      swGroup.position.set(0.46, -0.34, -0.72);
-      swGroup.rotation.set(0.18, -0.28, -0.18);
-      var hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.24, 6), new THREE.MeshToonMaterial({ color: 0x5c3c24, gradientMap: toonGrad }));
-      var guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.06), new THREE.MeshToonMaterial({ color: 0xf5c84c, gradientMap: toonGrad }));
-      guard.position.y = 0.12;
-      swordBladeMat = new THREE.MeshToonMaterial({ color: 0xd9e4f2, gradientMap: toonGrad, emissive: 0x000000, emissiveIntensity: 0 });
-      swordMesh = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.62, 0.022), swordBladeMat);
-      swordMesh.position.y = 0.44;
-      var bOut = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.64, 0.032), inkMat);
-      swordMesh.add(bOut);
-      swGroup.add(hilt, guard, swordMesh);
-      swGroup.name = 'swordGroup';
-      weaponRig.add(swGroup);
-
-      // Left-hand upright shield angled right
-      shieldGroup = new THREE.Group();
-      shieldGroup.rotation.set(0.06, -0.78, 0);
-      shieldMat = new THREE.MeshToonMaterial({ color: 0x8b5a2b, gradientMap: toonGrad, emissive: 0x000000, emissiveIntensity: 0 });
-      var body = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.52, 0.055), shieldMat);
-      var sRim = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.042), new THREE.MeshToonMaterial({ color: 0x222028, gradientMap: toonGrad }));
-      sRim.position.z = -0.015;
-      var boss = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshToonMaterial({ color: 0xf5c84c, gradientMap: toonGrad }));
-      boss.position.z = 0.035;
-      shieldGroup.add(sRim, body, boss);
-      weaponRig.add(shieldGroup);
-
       camera.add(weaponRig);
       scene.add(camera);
       frameWeaponRig();
-      syncEquippedRigColors();
     }
 
     function syncEquippedRigColors() {
@@ -712,93 +707,19 @@
       swordBladeMat.color.setHex(w ? (RARITY_HEX[w.rarity] || 0xd9e4f2) : 0xd9e4f2);
       swordBladeMat.emissiveIntensity = (w && (w.rarity === 'legendary' || w.rarity === 'mythic' || w.rarity === 'cosmic')) ? 0.5 : 0;
       if (w && w.rarity !== 'cosmic') swordBladeMat.emissive.setHex(RARITY_HEX[w.rarity] || 0x000000);
-      shieldMat.color.setHex(sh ? (RARITY_HEX[sh.rarity] || 0x8b5a2b) : 0x8b5a2b);
+      else if (!w) swordBladeMat.emissive.setHex(0x000000);
+      shieldMat.color.setHex(sh ? (RARITY_HEX[sh.rarity] || 0x9b6434) : 0x9b6434);
       shieldMat.emissiveIntensity = (sh && (sh.rarity === 'legendary' || sh.rarity === 'mythic' || sh.rarity === 'cosmic')) ? 0.45 : 0;
       if (sh && sh.rarity !== 'cosmic') shieldMat.emissive.setHex(RARITY_HEX[sh.rarity] || 0x000000);
+      else if (!sh) shieldMat.emissive.setHex(0x000000);
     }
 
     /* ==================== MONSTER 3D MODEL BUILDER ==================== */
     function buildMonsterMesh(def) {
-      var g = new THREE.Group();
-      var col = new THREE.Color(def.color);
-      var bodyMat = new THREE.MeshToonMaterial({ color: col, gradientMap: toonGrad });
-      var s = def.scale;
-
-      function addPart(geo, x, y, z, mat) {
-        var m = new THREE.Mesh(geo, mat || bodyMat);
-        m.position.set(x, y, z);
-        var out = new THREE.Mesh(geo, inkMat);
-        out.scale.multiplyScalar(1.09);
-        m.add(out);
-        g.add(m);
-        return m;
+      if (window.OrganicModels && window.OrganicModels.buildOrganicMonsterMesh) {
+        return window.OrganicModels.buildOrganicMonsterMesh(def);
       }
-
-      if (def.archetype === 'slime') {
-        addPart(new THREE.SphereGeometry(0.72, 10, 8), 0, 0.52, 0);
-      } else if (def.archetype === 'spider') {
-        addPart(new THREE.SphereGeometry(0.55, 8, 6), 0, 0.48, 0);
-        for (var lg = -1; lg <= 1; lg += 2) {
-          for (var k = 0; k < 3; k++) {
-            var leg = addPart(new THREE.BoxGeometry(0.65, 0.1, 0.1), lg * 0.62, 0.35, -0.3 + k * 0.3);
-            leg.rotation.z = lg * -0.45;
-          }
-        }
-      } else if (def.archetype === 'drake' || def.archetype === 'harpy') {
-        addPart(new THREE.BoxGeometry(0.85, 0.85, 1.15), 0, 1.25, 0);
-        var head = addPart(new THREE.BoxGeometry(0.55, 0.48, 0.62), 0, 1.65, 0.72);
-        var lw = addPart(new THREE.BoxGeometry(1.5, 0.08, 0.75), -1.05, 1.5, 0); lw.rotation.z = 0.25;
-        var rw = addPart(new THREE.BoxGeometry(1.5, 0.08, 0.75), 1.05, 1.5, 0); rw.rotation.z = -0.25;
-        head.position.z += 0;
-      } else if (def.archetype === 'wolf' || def.archetype === 'boar') {
-        addPart(new THREE.BoxGeometry(0.72, 0.62, 1.3), 0, 0.72, 0);
-        addPart(new THREE.BoxGeometry(0.52, 0.48, 0.58), 0, 0.92, 0.78);
-        [-0.25, 0.25].forEach(function (lx) {
-          [-0.42, 0.42].forEach(function (lz) { addPart(new THREE.BoxGeometry(0.18, 0.48, 0.18), lx, 0.24, lz); });
-        });
-      } else if (def.archetype === 'wraith' || def.archetype === 'elemental') {
-        addPart(new THREE.ConeGeometry(0.68, 1.8, 7), 0, 1.25, 0);
-        addPart(new THREE.SphereGeometry(0.42, 8, 6), 0, 2.25, 0);
-      } else if (def.archetype === 'chimera') {
-        addPart(new THREE.BoxGeometry(1.1, 1.0, 1.65), 0, 1.0, 0);
-        addPart(new THREE.SphereGeometry(0.5, 8, 6), -0.38, 1.48, 0.95);
-        addPart(new THREE.SphereGeometry(0.44, 8, 6), 0.38, 1.48, 0.95, new THREE.MeshToonMaterial({ color: 0xffd166, gradientMap: toonGrad }));
-        var wl = addPart(new THREE.BoxGeometry(1.6, 0.1, 0.9), -1.2, 1.45, -0.1); wl.rotation.z = 0.3;
-        var wr = addPart(new THREE.BoxGeometry(1.6, 0.1, 0.9), 1.2, 1.45, -0.1); wr.rotation.z = -0.3;
-      } else {
-        // Humanoid/brute: goblin, orc, skeleton, golem, minotaur
-        addPart(new THREE.BoxGeometry(0.88, 1.05, 0.56), 0, 1.15, 0);
-        addPart(new THREE.SphereGeometry(0.42, 8, 6), 0, 1.98, 0);
-        addPart(new THREE.BoxGeometry(0.28, 0.82, 0.28), -0.62, 1.1, 0);
-        addPart(new THREE.BoxGeometry(0.28, 0.82, 0.28), 0.62, 1.1, 0);
-        if (def.archetype === 'minotaur') {
-          var h1 = addPart(new THREE.ConeGeometry(0.12, 0.55, 5), -0.38, 2.38, 0, new THREE.MeshToonMaterial({ color: 0xffe4b5, gradientMap: toonGrad }));
-          var h2 = addPart(new THREE.ConeGeometry(0.12, 0.55, 5), 0.38, 2.38, 0, new THREE.MeshToonMaterial({ color: 0xffe4b5, gradientMap: toonGrad }));
-          h1.rotation.z = 0.55; h2.rotation.z = -0.55;
-        }
-      }
-
-      // Eyes
-      var eyeColor = def.temperament === 'hostile' ? 0xff2222 : def.temperament === 'passive' ? 0x4ade80 : 0xffbe0b;
-      var eyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
-      var eyeY = def.archetype === 'slime' ? 0.62 : (def.archetype === 'wolf' || def.archetype === 'boar' ? 0.98 : 1.98);
-      var eyeZ = def.archetype === 'wolf' || def.archetype === 'boar' ? 1.09 : def.archetype === 'slime' ? 0.65 : def.archetype === 'drake' || def.archetype === 'harpy' ? 1.05 : def.archetype === 'chimera' ? 1.38 : 0.42;
-      [-0.14, 0.14].forEach(function (ex) {
-        var e = new THREE.Mesh(new THREE.SphereGeometry(0.085, 6, 6), eyeMat);
-        e.position.set(ex, eyeY, eyeZ);
-        g.add(e);
-      });
-
-      // Soft contact shadow disc
-      var sh = new THREE.Mesh(
-        new THREE.CircleGeometry(0.85, 12),
-        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })
-      );
-      sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04;
-      g.add(sh);
-
-      g.scale.setScalar(s);
-      return g;
+      return new THREE.Group();
     }
 
     /* ==================== GROUND LOOT BEAMS (INCLUDING COSMIC!) ==================== */
@@ -812,35 +733,64 @@
       var gy = getTerrainHeight(x, z);
       group.position.set(x, gy + 0.9, z);
 
-      // Physical relic / vial mesh
-      var relicMat = new THREE.MeshToonMaterial({ color: hex, gradientMap: toonGrad, emissive: hex, emissiveIntensity: r === 'common' ? 0.15 : 0.55 });
-      var relic = new THREE.Mesh(
-        item.kind === 'potion' ? new THREE.CylinderGeometry(0.18, 0.22, 0.42, 7) : new THREE.OctahedronGeometry(0.28, 0),
-        relicMat
-      );
-      relic.position.y = 0.35;
-      var rOut = new THREE.Mesh(relic.geometry, inkMat); rOut.scale.multiplyScalar(1.12);
-      relic.add(rOut);
+      var OM = window.OrganicModels;
+      var PA = window.PainterlyArt;
+      var relicMat = OM
+        ? OM.makePainterlyMat({ color: hex, emissive: hex, emissiveIntensity: r === 'common' ? 0.2 : 0.65, roughness: 0.28, metalness: 0.25 })
+        : new THREE.MeshToonMaterial({ color: hex, gradientMap: toonGrad, emissive: hex, emissiveIntensity: 0.4 });
+
+      var relicGeo;
+      if (item.kind === 'potion' && OM) {
+        relicGeo = OM.buildOrganicLathe([[0.01, 0], [0.21, 0.02], [0.24, 0.14], [0.17, 0.28], [0.08, 0.35], [0.08, 0.46], [0.12, 0.49], [0.01, 0.5]], 12, 0.008, 2.2);
+      } else if (OM) {
+        relicGeo = OM.sculptOrganicGeo(new THREE.OctahedronGeometry(0.32, 1), 0.055, 3.8, 3.1);
+      } else {
+        relicGeo = new THREE.OctahedronGeometry(0.28, 0);
+      }
+      var relic = new THREE.Mesh(relicGeo, relicMat);
+      relic.position.y = item.kind === 'potion' ? 0.18 : 0.42;
+      if (item.kind === 'potion' && OM) {
+        var cork = new THREE.Mesh(
+          OM.buildOrganicLathe([[0.06, 0], [0.075, 0.09], [0.01, 0.1]], 8, 0.005, 1),
+          OM.makePainterlyMat({ color: 0xa47148, roughness: 0.9 })
+        );
+        cork.position.y = 0.48;
+        relic.add(cork);
+      }
+      if (OM) OM.addSoftContour(relic, 1.07);
       group.add(relic);
+
+      // Soft painterly aura sprite around relic
+      if (PA) {
+        var auraSp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: PA.makeGlowSpriteTexture('#' + ('000000' + hex.toString(16)).slice(-6)),
+          transparent: true,
+          opacity: r === 'common' ? 0.35 : 0.72,
+          depthWrite: false
+        }));
+        auraSp.position.y = 0.42;
+        auraSp.scale.set(1.3, 1.3, 1);
+        group.add(auraSp);
+      }
 
       // Tiered light beams
       var beams = [], rings = [], motes = [], galaxyPool = null;
       var hMap = { common: 2.2, uncommon: 3.8, rare: 5.5, epic: 7.5, legendary: 10.5, mythic: 14.5, cosmic: 28.0 };
       var bh = hMap[r] || 2.5;
-      var bMat = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: r === 'common' ? 0.18 : 0.38, depthWrite: false, side: THREE.DoubleSide });
-      var b1 = new THREE.Mesh(new THREE.CylinderGeometry(r === 'cosmic' ? 0.14 : 0.08, r === 'cosmic' ? 0.48 : 0.22, bh, 10, 1, true), bMat);
+      var bMat = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: r === 'common' ? 0.18 : 0.36, depthWrite: false, side: THREE.DoubleSide });
+      var b1 = new THREE.Mesh(new THREE.CylinderGeometry(r === 'cosmic' ? 0.14 : 0.08, r === 'cosmic' ? 0.48 : 0.22, bh, 12, 1, true), bMat);
       b1.position.y = bh / 2;
       group.add(b1); beams.push(bMat);
 
       if (r === 'rare' || r === 'epic' || r === 'legendary' || r === 'mythic' || r === 'cosmic') {
-        var b2Mat = new THREE.MeshBasicMaterial({ color: r === 'cosmic' ? 0x00f6ff : (r === 'mythic' ? 0xffd166 : hex), transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
-        var b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.65, bh * 0.85, 10, 1, true), b2Mat);
+        var b2Mat = new THREE.MeshBasicMaterial({ color: r === 'cosmic' ? 0x00f6ff : (r === 'mythic' ? 0xffd166 : hex), transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+        var b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.65, bh * 0.85, 12, 1, true), b2Mat);
         b2.position.y = bh * 0.42;
         group.add(b2); beams.push(b2Mat);
       }
       if (r === 'mythic' || r === 'cosmic') {
-        var b3Mat = new THREE.MeshBasicMaterial({ color: r === 'cosmic' ? 0xffe66d : 0xff2222, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
-        var b3 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.05, bh * 0.92, 12, 1, true), b3Mat);
+        var b3Mat = new THREE.MeshBasicMaterial({ color: r === 'cosmic' ? 0xffe66d : 0xff2222, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide });
+        var b3 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.05, bh * 0.92, 14, 1, true), b3Mat);
         b3.position.y = bh * 0.46;
         group.add(b3); beams.push(b3Mat);
       }
@@ -848,7 +798,7 @@
       // Ground pool & rings
       if (r === 'cosmic') {
         galaxyPool = new THREE.Mesh(
-          new THREE.CircleGeometry(1.9, 24),
+          new THREE.CircleGeometry(2.0, 28),
           new THREE.MeshBasicMaterial({ map: galaxyTex, transparent: true, opacity: 0.92, depthWrite: false })
         );
         galaxyPool.rotation.x = -Math.PI / 2;
@@ -856,8 +806,14 @@
         group.add(galaxyPool);
       } else if (r !== 'common') {
         var gPool = new THREE.Mesh(
-          new THREE.CircleGeometry(0.75 + RARITY_ORDER.indexOf(r) * 0.12, 16),
-          new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.34, depthWrite: false })
+          new THREE.CircleGeometry(0.75 + RARITY_ORDER.indexOf(r) * 0.12, 20),
+          new THREE.MeshBasicMaterial({
+            map: PA ? PA.makeGlowSpriteTexture('#' + ('000000' + hex.toString(16)).slice(-6)) : null,
+            color: hex,
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false
+          })
         );
         gPool.rotation.x = -Math.PI / 2; gPool.position.y = 0.07;
         group.add(gPool);
@@ -866,7 +822,7 @@
       var ringCount = r === 'cosmic' || r === 'mythic' ? 2 : (r === 'rare' || r === 'epic' || r === 'legendary' ? 1 : 0);
       for (var ri = 0; ri < ringCount; ri++) {
         var rMat = new THREE.MeshBasicMaterial({ color: r === 'cosmic' ? COSMIC_PALETTE[(ri * 3) % COSMIC_PALETTE.length] : hex, transparent: true, opacity: 0.85 });
-        var ring = new THREE.Mesh(new THREE.TorusGeometry(0.75 + ri * 0.35, 0.045, 6, 24), rMat);
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(0.75 + ri * 0.35, 0.04, 8, 28), rMat);
         ring.position.y = 0.5 + ri * 0.55;
         ring.rotation.x = r === 'cosmic' ? (ri === 0 ? 1.15 : 0.45) : Math.PI / 2;
         ring.rotation.y = r === 'cosmic' ? (ri === 0 ? 0.4 : -0.65) : 0;
@@ -876,7 +832,7 @@
       var moteCount = r === 'cosmic' ? 12 : r === 'mythic' ? 7 : r === 'legendary' ? 5 : r === 'epic' ? 3 : 0;
       for (var mi = 0; mi < moteCount; mi++) {
         var mm = new THREE.MeshBasicMaterial({ color: r === 'cosmic' ? COSMIC_PALETTE[mi % COSMIC_PALETTE.length] : hex });
-        var mote = new THREE.Mesh(new THREE.OctahedronGeometry(r === 'cosmic' ? 0.11 : 0.08, 0), mm);
+        var mote = new THREE.Mesh(OM ? OM.sculptOrganicGeo(new THREE.IcosahedronGeometry(r === 'cosmic' ? 0.1 : 0.075, 0), 0.02, 5, mi) : new THREE.OctahedronGeometry(0.08, 0), mm);
         group.add(mote);
         motes.push({ mesh: mote, mat: mm, angle: (mi / moteCount) * Math.PI * 2, height: 0.4 + (mi % 4) * 0.55, radius: r === 'cosmic' ? (0.85 + (mi % 3) * 0.32) : 0.65 });
       }
@@ -924,77 +880,139 @@
       groundDrops.forEach(function (d) {
         if (d.labelEl && d.labelEl.parentNode) d.labelEl.parentNode.removeChild(d.labelEl);
       });
-      trees = []; gatherNodes = []; monsters = []; groundDrops = []; projectiles = [];
+      trees = []; gatherNodes = []; monsters = []; groundDrops = []; projectiles = []; particles = []; vfxEffects = [];
       portalMesh = null; buyerNpc = null; targetMonster = null; nearestLoot = null; nearestInteract = null;
       var ll = document.getElementById('loot-labels'); if (ll) ll.textContent = '';
+    }
+
+    function buildGrassTuftClusterGeo() {
+      var positions = [
+        -0.42, 0, 0,  0.42, 0, 0,  0.42, 0.68, 0,  -0.42, 0.68, 0,
+        0, 0, -0.42,  0, 0, 0.42,  0, 0.68, 0.42,  0, 0.68, -0.42
+      ];
+      var uvs = [
+        0, 0,  1, 0,  1, 1,  0, 1,
+        0, 0,  1, 0,  1, 1,  0, 1
+      ];
+      var indices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7];
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      return g;
     }
 
     function loadRealm(realmIdx, spawnAtPortal) {
       clearWorld();
       state.realm = clamp(realmIdx, 0, REALMS.length - 1);
       var realm = REALMS[state.realm];
+      var PA = window.PainterlyArt;
+      var OM = window.OrganicModels;
 
       worldGroup = new THREE.Group();
       scene.add(worldGroup);
 
       scene.background = new THREE.Color(realm.sky);
-      scene.fog = new THREE.Fog(realm.fog, 42, 165);
+      scene.fog = new THREE.FogExp2(realm.fog, 0.0085);
       if (hemiLight) hemiLight.color.set(realm.sky);
 
-      // Terrain mesh aligned cleanly to world (x, z)
-      var geo = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 46, 46);
+      // Painterly Sky Dome & Horizon Sun/Moon Glow
+      if (PA && PA.buildSkyDome) {
+        worldGroup.add(PA.buildSkyDome(realm));
+      }
+
+      // Sculpted 84x84 Painterly Terrain with brushstroke canvas map + vertex biome blending
+      var geo = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 84, 84);
       geo.rotateX(-Math.PI / 2);
       var pos = geo.attributes.position;
+      var vCols = new Float32Array(pos.count * 3);
       for (var i = 0; i < pos.count; i++) {
-        pos.setY(i, getTerrainHeight(pos.getX(i), pos.getZ(i)));
+        var gx = pos.getX(i), gz = pos.getZ(i);
+        var gy = getTerrainHeight(gx, gz);
+        pos.setY(i, gy);
+
+        // Organic painterly vertex color shading (sunlit crests, mossy hollows, warm village footpath)
+        var shade = clamp(0.86 + gy * 0.065, 0.72, 1.15);
+        var cr = shade, cg = shade, cb = shade * 0.98;
+        if (state.realm === 0) {
+          var pathDist = Math.abs(gx) + Math.max(0, gz - 12) * 0.6;
+          if (gz > -13 && gz < 18 && pathDist < 3.6) {
+            var pf = 1 - pathDist / 3.6;
+            cr = cr * (1 - pf * 0.35) + 1.08 * pf * 0.35;
+            cg = cg * (1 - pf * 0.35) + 0.94 * pf * 0.35;
+            cb = cb * (1 - pf * 0.35) + 0.74 * pf * 0.35;
+          }
+        }
+        vCols[i * 3] = cr;
+        vCols[i * 3 + 1] = cg;
+        vCols[i * 3 + 2] = cb;
       }
+      geo.setAttribute('color', new THREE.BufferAttribute(vCols, 3));
       geo.computeVertexNormals();
-      groundMesh = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ color: realm.ground, gradientMap: toonGrad }));
+
+      var tTex = PA ? PA.makeTerrainTextures(realm) : {};
+      var groundMat = OM
+        ? OM.makePainterlyMat({
+            color: 0xffffff,
+            map: tTex.map || null,
+            bumpMap: tTex.bumpMap || null,
+            bumpScale: 0.14,
+            roughness: 0.93,
+            vertexColors: true
+          })
+        : new THREE.MeshToonMaterial({ color: realm.ground, gradientMap: toonGrad });
+      groundMesh = new THREE.Mesh(geo, groundMat);
       worldGroup.add(groundMesh);
 
       // Safe Village Plaza in Realm 0
       if (state.realm === 0) {
+        var pTex = PA ? PA.makePlazaTexture() : {};
         var plaza = new THREE.Mesh(
-          new THREE.CircleGeometry(15.5, 24),
-          new THREE.MeshToonMaterial({ color: 0xc2b59b, gradientMap: toonGrad })
+          new THREE.CircleGeometry(15.8, 36),
+          OM
+            ? OM.makePainterlyMat({
+                color: 0xffffff,
+                map: pTex.map || null,
+                bumpMap: pTex.bumpMap || null,
+                bumpScale: 0.08,
+                roughness: 0.88,
+                transparent: true
+              })
+            : new THREE.MeshToonMaterial({ color: 0xc2b59b, gradientMap: toonGrad })
         );
-        plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.03;
+        plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.035;
         worldGroup.add(plaza);
 
-        // Two cozy cottages
-        [[-10, -7, 0.5], [10.5, -8, -0.45]].forEach(function (c) {
-          var hg = new THREE.Group(); hg.position.set(c[0], 0, c[1]); hg.rotation.y = c[2];
-          var wall = addToonOutlinedMesh(hg, new THREE.BoxGeometry(5.2, 3.3, 4.4), 0xf0e6d2); wall.position.y = 1.65;
-          var roof = addToonOutlinedMesh(hg, new THREE.ConeGeometry(4.2, 2.5, 4), 0xb84a39); roof.position.y = 4.4; roof.rotation.y = Math.PI / 4;
-          var door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.8, 0.15), new THREE.MeshToonMaterial({ color: 0x6b4423, gradientMap: toonGrad }));
-          door.position.set(0, 0.9, 2.25); hg.add(door);
-          worldGroup.add(hg);
+        // Two cozy storybook cottages
+        [[-10.5, -7.2, 0.48], [10.8, -8.2, -0.45]].forEach(function (c) {
+          if (OM && OM.buildOrganicCottage) {
+            worldGroup.add(OM.buildOrganicCottage(c[0], c[1], c[2]));
+          }
         });
 
-        // Timber Buyer NPC
-        buyerNpc = new THREE.Group();
-        buyerNpc.position.set(6, 0, -4);
-        var bTorso = addToonOutlinedMesh(buyerNpc, new THREE.BoxGeometry(0.85, 1.25, 0.55), 0x8f5b2c); bTorso.position.y = 1.1;
-        var bHead = addToonOutlinedMesh(buyerNpc, new THREE.SphereGeometry(0.42, 8, 6), 0xf1c27d); bHead.position.y = 2.05;
-        var bHat = addToonOutlinedMesh(buyerNpc, new THREE.ConeGeometry(0.55, 0.55, 6), 0x2f7a3e); bHat.position.y = 2.52;
-        worldGroup.add(buyerNpc);
+        // Warm glowing village lantern posts
+        if (OM && OM.buildLanternPost) {
+          [[-4.8, -8.5], [4.8, -8.5], [-7.5, 4.5], [7.5, 4.5]].forEach(function (lp) {
+            worldGroup.add(OM.buildLanternPost(lp[0], lp[1]));
+          });
+        }
+
+        // Sculpted Timber Buyer NPC
+        if (OM && OM.buildTimberBuyerNpc) {
+          buyerNpc = OM.buildTimberBuyerNpc();
+          worldGroup.add(buyerNpc);
+        }
       }
 
-      // Realm Portal
-      portalMesh = new THREE.Group();
-      portalMesh.position.set(0, getTerrainHeight(0, -10), -10);
-      var pFrame = addToonOutlinedMesh(portalMesh, new THREE.TorusGeometry(2.3, 0.32, 8, 22), 0x475569);
-      pFrame.position.y = 2.4;
-      var pDisc = new THREE.Mesh(
-        new THREE.CircleGeometry(2.05, 22),
-        new THREE.MeshBasicMaterial({ color: realm.accent, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
-      );
-      pDisc.position.y = 2.4;
-      portalMesh.add(pDisc);
-      portalMesh.userData.disc = pDisc;
-      worldGroup.add(portalMesh);
+      // Ancient Runic Stone Realm Portal
+      if (OM && OM.buildOrganicPortal) {
+        portalMesh = OM.buildOrganicPortal(realm);
+        portalMesh.position.set(0, getTerrainHeight(0, -10), -10);
+        worldGroup.add(portalMesh);
+      }
 
-      // 110 Choppable Trees (including 8 right outside Safe Village plaza!)
+      // 110 Choppable Organic Trees (including 8 right outside Safe Village plaza!)
       for (var t = 0; t < TREE_COUNT; t++) {
         var tx, tz;
         if (state.realm === 0 && t < 8) {
@@ -1008,32 +1026,68 @@
           tz = clamp(Math.sin(ang) * rad, -WORLD_HALF + 8, WORLD_HALF - 8);
         }
         var ty = getTerrainHeight(tx, tz);
-        var tg = new THREE.Group(); tg.position.set(tx, ty, tz);
-        var stump = addToonOutlinedMesh(tg, new THREE.CylinderGeometry(0.45, 0.56, 0.65, 7), realm.trunk);
-        stump.position.y = 0.32;
-        var pivot = new THREE.Group(); pivot.position.y = 0.55;
-        var trunk = addToonOutlinedMesh(pivot, new THREE.CylinderGeometry(0.32, 0.44, 3.6, 7), realm.trunk);
-        trunk.position.y = 1.8;
-        var crown1 = addToonOutlinedMesh(pivot, new THREE.ConeGeometry(2.1, 3.2, 7), realm.tree);
-        crown1.position.y = 3.8;
-        var crown2 = addToonOutlinedMesh(pivot, new THREE.ConeGeometry(1.5, 2.5, 7), realm.tree);
-        crown2.position.y = 5.4;
-        tg.add(pivot);
-        worldGroup.add(tg);
-        trees.push({ group: tg, pivot: pivot, x: tx, z: tz, y: ty, hp: 3, maxHp: 3, felled: false, fallAmt: 0, fallDir: Math.random() * Math.PI * 2, shake: 0, respawn: 0 });
+        var treeBuilt = OM && OM.buildOrganicTree
+          ? OM.buildOrganicTree(realm, t)
+          : { group: new THREE.Group(), pivot: new THREE.Group() };
+        treeBuilt.group.position.set(tx, ty, tz);
+        worldGroup.add(treeBuilt.group);
+        trees.push({
+          group: treeBuilt.group, pivot: treeBuilt.pivot,
+          x: tx, z: tz, y: ty, hp: 3, maxHp: 3,
+          felled: false, fallAmt: 0, fallDir: Math.random() * Math.PI * 2, shake: 0, respawn: 0
+        });
       }
 
-      // 24 Gather Nodes
+      // 24 Sculpted Crystal & Ore Gather Nodes
       for (var gn = 0; gn < NODE_COUNT; gn++) {
         var na = (gn / NODE_COUNT) * Math.PI * 2 + state.realm * 0.7;
         var nr = 24 + ((gn * 17) % 72);
         var nx = Math.cos(na) * nr, nz = Math.sin(na) * nr;
         var ny = getTerrainHeight(nx, nz);
-        var ng = new THREE.Group(); ng.position.set(nx, ny, nz);
-        var rock = addToonOutlinedMesh(ng, new THREE.DodecahedronGeometry(0.65, 0), gn % 2 === 0 ? realm.accent : 0x94a3b8);
-        rock.position.y = 0.45;
+        var kind = gn % 2 === 0 ? 'crystal' : 'ore';
+        var ng = OM && OM.buildGatherNode ? OM.buildGatherNode(kind, realm, gn) : new THREE.Group();
+        ng.position.set(nx, ny, nz);
         worldGroup.add(ng);
-        gatherNodes.push({ group: ng, x: nx, z: nz, y: ny, active: true, respawn: 0, kind: gn % 2 === 0 ? 'crystal' : 'ore' });
+        gatherNodes.push({ group: ng, x: nx, z: nz, y: ny, active: true, respawn: 0, kind: kind });
+      }
+
+      // Painterly Instanced Grass & Wildflower Tufts (1 draw call for 420 lush tufts!)
+      if (PA && PA.makeGrassTuftTexture && THREE.InstancedMesh) {
+        var tuftCount = 420;
+        var grassTex = PA.makeGrassTuftTexture(realm.ground, realm.accent);
+        var tuftGeo = buildGrassTuftClusterGeo();
+        var tuftMat = new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.35, side: THREE.DoubleSide });
+        var tuftMesh = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCount);
+        var dummy = new THREE.Object3D();
+        var placed = 0;
+        for (var gi = 0; gi < tuftCount * 2 && placed < tuftCount; gi++) {
+          var ga = gi * 2.39996 + state.realm * 1.7;
+          var gr = 17.5 + ((gi * 23.1) % (WORLD_HALF - 22));
+          var gx2 = Math.cos(ga) * gr, gz2 = Math.sin(ga) * gr;
+          if (state.realm === 0 && Math.hypot(gx2, gz2) < 16.5) continue;
+          dummy.position.set(gx2, getTerrainHeight(gx2, gz2) - 0.04, gz2);
+          dummy.rotation.set(0, (gi * 1.17) % (Math.PI * 2), 0);
+          var gs = 0.78 + ((gi * 13) % 10) * 0.07;
+          dummy.scale.set(gs, gs * (0.85 + (gi % 4) * 0.14), gs);
+          dummy.updateMatrix();
+          tuftMesh.setMatrixAt(placed++, dummy.matrix);
+        }
+        tuftMesh.count = placed;
+        tuftMesh.instanceMatrix.needsUpdate = true;
+        worldGroup.add(tuftMesh);
+      }
+
+      // 32 Sculpted Mossy Fieldstone Boulders
+      if (OM && OM.buildOrganicBoulder) {
+        for (var bi = 0; bi < 32; bi++) {
+          var ba = bi * 2.71 + state.realm * 0.9;
+          var br = 20 + ((bi * 29) % 86);
+          var bx = Math.cos(ba) * br, bz = Math.sin(ba) * br;
+          var boulder = OM.buildOrganicBoulder(realm.groundAlt, 0.75 + (bi % 4) * 0.38, bi + state.realm * 7);
+          boulder.position.set(bx, getTerrainHeight(bx, bz) + 0.12, bz);
+          boulder.rotation.y = ba;
+          worldGroup.add(boulder);
+        }
       }
 
       // Spawn Monsters from realm-matched BESTIARY
@@ -1052,7 +1106,7 @@
           def: def, group: mg, hp: def.maxHp, maxHp: def.maxHp,
           homeX: mx, homeZ: mz, wanderX: mx, wanderZ: mz, wanderTimer: 1 + Math.random() * 3,
           dead: false, provoked: false, slowTimer: 0, attackTimer: 0.8 + Math.random(),
-          respawnTimer: 0, hitFlash: 0
+          respawnTimer: 0, hitFlash: 0, moving: false
         });
       }
 
@@ -1073,8 +1127,8 @@
     }
 
     function initScene() {
-      toonGrad = makeToonGradient();
-      inkMat = new THREE.MeshBasicMaterial({ color: 0x151218, side: THREE.BackSide });
+      toonGrad = window.PainterlyArt ? window.PainterlyArt.makePainterlyGradient() : makeToonGradient();
+      inkMat = new THREE.MeshBasicMaterial({ color: 0x1e1820, side: THREE.BackSide });
       galaxyTex = makeGalaxyTexture();
 
       scene = new THREE.Scene();
@@ -1083,11 +1137,14 @@
       // Upgrade plain playerPos object to THREE.Vector3 safely inside initScene()
       playerPos = new THREE.Vector3(playerPos.x, playerPos.y, playerPos.z);
 
-      hemiLight = new THREE.HemisphereLight(0xaed8ff, 0x3f5e36, 0.85);
+      hemiLight = new THREE.HemisphereLight(0xbbe0ff, 0x455c38, 0.92);
       scene.add(hemiLight);
-      sunLight = new THREE.DirectionalLight(0xfff5dc, 1.05);
-      sunLight.position.set(35, 55, 25);
+      sunLight = new THREE.DirectionalLight(0xfff1d6, 1.15);
+      sunLight.position.set(38, 58, 28);
       scene.add(sunLight);
+      rimLight = new THREE.DirectionalLight(0xa5c9ff, 0.42);
+      rimLight.position.set(-32, 24, -40);
+      scene.add(rimLight);
 
       buildWeaponRig();
       loadRealm(state.realm, false);
@@ -1103,11 +1160,9 @@
             }
             var av = remoteAvatars.get(id);
             if (!av) {
-              av = new THREE.Group();
-              var body = addToonOutlinedMesh(av, new THREE.CylinderGeometry(0.38, 0.42, 1.25, 8), 0x38bdf8);
-              body.position.y = 0.8;
-              var head = addToonOutlinedMesh(av, new THREE.SphereGeometry(0.32, 8, 6), 0xfde68a);
-              head.position.y = 1.65;
+              av = window.OrganicModels && window.OrganicModels.buildRemotePlayerAvatar
+                ? window.OrganicModels.buildRemotePlayerAvatar()
+                : new THREE.Group();
               scene.add(av);
               remoteAvatars.set(id, av);
             }
@@ -1185,11 +1240,39 @@
       if ((buffs.lifesteal || 0) > 0) {
         state.hp = Math.min(state.maxHp, state.hp + Math.round(dmg * buffs.lifesteal / 100));
       }
+      spawnPainterlyBurst(m.group.position.x, m.group.position.y + 1.1 * m.def.scale, m.group.position.z, isCrit ? '#ffe06b' : '#ff8a65', isCrit ? 10 : 6, 3.2);
       playTone(isCrit ? 420 : 280, 0.1, 'square', 0.05);
       spawnFloatText((isCrit ? 'CRIT ' : '') + '-' + dmg, isCrit ? '#ffe06b' : '#fff', window.innerWidth * (0.44 + Math.random() * 0.12), window.innerHeight * 0.4);
 
       if (m.hp <= 0) killMonster(m);
       updateHUD();
+    }
+
+    function spawnPainterlyBurst(x, y, z, colorHex, count, speedScale) {
+      if (!worldGroup || !window.THREE) return;
+      var PA = window.PainterlyArt;
+      var tex = PA ? PA.makeGlowSpriteTexture(colorHex || '#ffe06b') : null;
+      for (var i = 0; i < (count || 6); i++) {
+        var mat = new THREE.SpriteMaterial({
+          map: tex,
+          color: tex ? 0xffffff : (colorHex || 0xffe06b),
+          transparent: true,
+          opacity: 0.9,
+          depthWrite: false
+        });
+        var sp = new THREE.Sprite(mat);
+        sp.position.set(x, y, z);
+        var sc = 0.28 + Math.random() * 0.34;
+        sp.scale.set(sc, sc, 1);
+        worldGroup.add(sp);
+        var a = Math.random() * Math.PI * 2;
+        var spd = (1.2 + Math.random() * 2.4) * (speedScale || 1) * 0.45;
+        particles.push({
+          mesh: sp, mat: mat,
+          vx: Math.cos(a) * spd, vy: 1.5 + Math.random() * 2.6, vz: Math.sin(a) * spd,
+          life: 0.45 + Math.random() * 0.35, maxLife: 0.8
+        });
+      }
     }
 
     function chopTree(tr) {
@@ -1198,6 +1281,7 @@
       var yieldAmt = Math.max(1, Math.round(1 * (1 + (buffs.woodYield || 0) / 100)));
       state.wood += yieldAmt;
       state.xp += 4;
+      spawnPainterlyBurst(tr.x, tr.y + 2.4, tr.z, REALMS[state.realm].tree, 7, 1.4);
       playTone(135, 0.12, 'triangle', 0.07);
       spawnFloatText('+' + yieldAmt + ' Wood', '#c2f970');
       checkLevelUp();
@@ -1221,9 +1305,13 @@
       state.cooldowns[idx] = sp.cd * (1 - (buffs.cdr || 0) / 100);
       if (window.CoopNet && window.CoopNet.isConnected()) window.CoopNet.sendEvent('spell', { idx: idx });
 
+      var PA = window.PainterlyArt;
+      var OM = window.OrganicModels;
+
       if (idx === 3) {
         var heal = Math.round(state.maxHp * sp.healPct * (1 + (buffs.spellPower || 0) / 150));
         state.hp = Math.min(state.maxHp, state.hp + heal);
+        spawnPainterlyBurst(playerPos.x, playerPos.y - 0.6, playerPos.z, '#4ade80', 14, 1.8);
         playTone(620, 0.22, 'sine', 0.08);
         spawnFloatText('+' + heal + ' HP', '#4ade80');
         updateHUD();
@@ -1231,8 +1319,16 @@
       }
 
       if (idx === 1) {
-        // Frost Nova AoE + slow
+        // Frost Nova AoE + expanding painterly ice ring
         playTone(540, 0.22, 'triangle', 0.07);
+        var ringMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+        var frostRing = new THREE.Mesh(new THREE.RingGeometry(0.5, 1.15, 28), ringMat);
+        frostRing.rotation.x = -Math.PI / 2;
+        frostRing.position.set(playerPos.x, getTerrainHeight(playerPos.x, playerPos.z) + 0.16, playerPos.z);
+        worldGroup.add(frostRing);
+        vfxEffects.push({ mesh: frostRing, mat: ringMat, life: 0.55, maxLife: 0.55, growRate: 15 });
+        spawnPainterlyBurst(playerPos.x, playerPos.y - 0.7, playerPos.z, '#7dd3fc', 16, 2.8);
+
         var hitAny = false;
         for (var i = 0; i < monsters.length; i++) {
           var m = monsters[i];
@@ -1247,16 +1343,33 @@
         return;
       }
 
-      // Projectile spell (Fireball / Arcane Bolt)
+      // Projectile spell (Fireball / Arcane Bolt) with sculpted organic orb & painterly glow aura
       playTone(idx === 0 ? 220 : 480, 0.14, 'sawtooth', 0.06);
+      var colHexStr = idx === 0 ? '#ff6b2b' : '#60a5fa';
       var col = idx === 0 ? 0xff6b2b : 0x60a5fa;
-      var mesh = new THREE.Mesh(new THREE.SphereGeometry(idx === 0 ? 0.34 : 0.22, 8, 6), new THREE.MeshBasicMaterial({ color: col }));
-      mesh.position.set(playerPos.x, playerPos.y - 0.18, playerPos.z);
+      var pGroup = new THREE.Group();
+      var coreGeo = OM
+        ? OM.sculptOrganicGeo(new THREE.IcosahedronGeometry(idx === 0 ? 0.3 : 0.2, 1), 0.06, 4.2, idx + 1.5)
+        : new THREE.SphereGeometry(idx === 0 ? 0.3 : 0.2, 8, 6);
+      var core = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: idx === 0 ? 0xffe066 : 0xe0f2fe }));
+      pGroup.add(core);
+      if (PA) {
+        var halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: PA.makeGlowSpriteTexture(colHexStr),
+          transparent: true,
+          opacity: 0.92,
+          depthWrite: false
+        }));
+        var hs = idx === 0 ? 1.5 : 1.05;
+        halo.scale.set(hs, hs, 1);
+        pGroup.add(halo);
+      }
+      pGroup.position.set(playerPos.x, playerPos.y - 0.18, playerPos.z);
       var dirX = -Math.sin(camYaw) * Math.cos(camPitch);
       var dirY = Math.sin(camPitch);
       var dirZ = -Math.cos(camYaw) * Math.cos(camPitch);
-      worldGroup.add(mesh);
-      projectiles.push({ mesh: mesh, vx: dirX * 28, vy: dirY * 28, vz: dirZ * 28, dmg: buffs.atk * sp.dmgMult, life: 1.4 });
+      worldGroup.add(pGroup);
+      projectiles.push({ mesh: pGroup, colorHex: colHexStr, vx: dirX * 28, vy: dirY * 28, vz: dirZ * 28, dmg: buffs.atk * sp.dmgMult, life: 1.4, trailT: 0 });
     }
 
     function usePotion() {
@@ -1266,6 +1379,7 @@
       state.potions -= 1;
       var heal = Math.round(state.maxHp * 0.45 * (1 + (buffs.potPower || 0) / 100));
       state.hp = Math.min(state.maxHp, state.hp + heal);
+      spawnPainterlyBurst(playerPos.x, playerPos.y - 0.5, playerPos.z, '#4ade80', 10, 1.5);
       playTone(580, 0.18, 'sine', 0.07);
       spawnFloatText('+' + heal + ' HP', '#4ade80');
       saveGame();
@@ -1287,6 +1401,7 @@
           var xp = Math.round((14 + state.realm * 7) * (1 + (buffs.xpGain || 0) / 100));
           state.gold += g; state.xp += xp;
           if (Math.random() < 0.35) state.potions += 1;
+          spawnPainterlyBurst(gn.x, gn.y + 0.6, gn.z, gn.kind === 'crystal' ? REALMS[state.realm].accent : '#ffe066', 10, 1.8);
           playTone(680, 0.12, 'triangle', 0.06);
           spawnFloatText('+' + g + 'g +' + xp + ' XP', '#7ef7a5');
           checkLevelUp(); saveGame(); updateHUD();
@@ -1319,6 +1434,7 @@
         camera.rotation.x = Math.atan2(dy, Math.hypot(dx, dz));
         camera.rotation.z = 0;
         if (portalMesh && portalMesh.userData.disc) portalMesh.userData.disc.rotation.z += dt * 1.4;
+        if (buyerNpc) buyerNpc.position.y = Math.sin(animTime * 2.1) * 0.04;
         renderer.render(scene, camera);
         return;
       }
@@ -1377,7 +1493,7 @@
       camera.rotation.x = camPitch;
       camera.rotation.z = 0;
 
-      // Animate weapon/shield rig & live Cosmic equipped shimmer
+      // Animate weapon/shield rig, slash crescent arc & live Cosmic equipped shimmer
       if (weaponRig) {
         var sw = weaponRig.getObjectByName('swordGroup');
         if (sw) {
@@ -1387,10 +1503,15 @@
             sw.rotation.x = 0.18 - swing * 1.15;
             sw.rotation.y = -0.28 + swing * 0.9;
             sw.rotation.z = -0.18 - swing * 0.35;
+            if (slashArcMat && slashArcMesh) {
+              slashArcMat.opacity = Math.sin(state.slashAnim * Math.PI) * 0.85;
+              slashArcMesh.rotation.z = (0.5 - state.slashAnim) * 0.65;
+            }
           } else {
             sw.rotation.x = 0.18 + Math.sin(animTime * 2.4) * 0.02;
             sw.rotation.y = -0.28;
             sw.rotation.z = -0.18;
+            if (slashArcMat) slashArcMat.opacity = 0;
           }
         }
         if (shieldGroup) {
@@ -1402,6 +1523,9 @@
         if (ew && ew.rarity === 'cosmic' && swordBladeMat) {
           var ch = getCosmicColorHex(animTime * 0.35);
           swordBladeMat.color.setHex(ch); swordBladeMat.emissive.setHex(ch); swordBladeMat.emissiveIntensity = 0.72;
+          if (slashArcMat) slashArcMat.color.setHex(ch);
+        } else if (slashArcMat) {
+          slashArcMat.color.setHex(ew ? (RARITY_HEX[ew.rarity] || 0xfff0b3) : 0xfff0b3);
         }
         var es = getEquippedItem('shield');
         if (es && es.rarity === 'cosmic' && shieldMat) {
@@ -1411,6 +1535,7 @@
       }
 
       if (portalMesh && portalMesh.userData.disc) portalMesh.userData.disc.rotation.z += dt * 1.8;
+      if (buyerNpc) buyerNpc.position.y = Math.sin(animTime * 2.2) * 0.04;
 
       // Trees falling / respawn
       for (var t = 0; t < trees.length; t++) {
@@ -1431,22 +1556,28 @@
         }
       }
 
-      // Gather nodes respawn
+      // Gather nodes respawn & crystal shimmer
       for (var gn = 0; gn < gatherNodes.length; gn++) {
         var node = gatherNodes[gn];
         if (!node.active) {
           node.respawn -= dt;
           if (node.respawn <= 0) { node.active = true; node.group.visible = true; }
-        } else {
-          node.group.children[0].rotation.y += dt * 0.6;
+        } else if (node.kind === 'crystal' && node.group.userData.spinTarget) {
+          node.group.userData.spinTarget.rotation.y += dt * 0.65;
         }
       }
 
-      // Projectiles
+      // Projectiles & trailing glow motes
       for (var p = projectiles.length - 1; p >= 0; p--) {
         var pr = projectiles[p];
         pr.life -= dt;
+        pr.trailT = (pr.trailT || 0) + dt;
         pr.mesh.position.x += pr.vx * dt; pr.mesh.position.y += pr.vy * dt; pr.mesh.position.z += pr.vz * dt;
+        pr.mesh.rotation.y += dt * 7;
+        if (pr.trailT > 0.04) {
+          pr.trailT = 0;
+          spawnPainterlyBurst(pr.mesh.position.x, pr.mesh.position.y, pr.mesh.position.z, pr.colorHex || '#ff6b2b', 1, 0.35);
+        }
         var hit = false;
         for (var mi = 0; mi < monsters.length; mi++) {
           var mm = monsters[mi];
@@ -1455,10 +1586,33 @@
             dealDamageToMonster(mm, pr.dmg, true); hit = true; break;
           }
         }
-        if (hit || pr.life <= 0) { worldGroup.remove(pr.mesh); projectiles.splice(p, 1); }
+        if (hit || pr.life <= 0) {
+          if (hit) spawnPainterlyBurst(pr.mesh.position.x, pr.mesh.position.y, pr.mesh.position.z, pr.colorHex || '#ff6b2b', 10, 2.2);
+          worldGroup.remove(pr.mesh); projectiles.splice(p, 1);
+        }
       }
 
-      // Monsters AI (Hostile / Neutral / Passive temperaments)
+      // Painterly particles & expanding spell ring effects
+      for (var pi = particles.length - 1; pi >= 0; pi--) {
+        var pt = particles[pi];
+        pt.life -= dt;
+        pt.mesh.position.x += pt.vx * dt;
+        pt.mesh.position.y += pt.vy * dt;
+        pt.mesh.position.z += pt.vz * dt;
+        pt.vy -= 4.5 * dt;
+        pt.mat.opacity = clamp(pt.life / pt.maxLife, 0, 1);
+        if (pt.life <= 0) { worldGroup.remove(pt.mesh); particles.splice(pi, 1); }
+      }
+      for (var vi = vfxEffects.length - 1; vi >= 0; vi--) {
+        var vf = vfxEffects[vi];
+        vf.life -= dt;
+        var sInc = 1 + dt * (vf.growRate || 10);
+        vf.mesh.scale.multiplyScalar(sInc);
+        vf.mat.opacity = clamp((vf.life / vf.maxLife) * 0.85, 0, 1);
+        if (vf.life <= 0) { worldGroup.remove(vf.mesh); vfxEffects.splice(vi, 1); }
+      }
+
+      // Monsters AI (Hostile / Neutral / Passive temperaments) & Organic Animations
       var inVillage = (state.realm === 0 && Math.hypot(playerPos.x, playerPos.z) < VILLAGE_SAFE_R);
       var closestTarget = null, closestTD = 26;
       for (var i = 0; i < monsters.length; i++) {
@@ -1473,12 +1627,14 @@
           continue;
         }
         if (m.slowTimer > 0) m.slowTimer = Math.max(0, m.slowTimer - dt);
+        if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
         var mdx = playerPos.x - m.group.position.x, mdz = playerPos.z - m.group.position.z;
         var mDist = Math.hypot(mdx, mdz);
         if (mDist < closestTD) { closestTD = mDist; closestTarget = m; }
 
         var spd = m.def.speed * (m.slowTimer > 0 ? 0.5 : 1);
         var shouldChase = false, shouldFlee = false;
+        m.moving = false;
 
         if (m.def.temperament === 'hostile') {
           if (!inVillage && mDist < 11) shouldChase = true;
@@ -1493,6 +1649,7 @@
           if (mDist > 2.1 + m.def.scale * 0.45) {
             m.group.position.x += (mdx / mDist) * spd * dt;
             m.group.position.z += (mdz / mDist) * spd * dt;
+            m.moving = true;
           } else {
             m.attackTimer -= dt;
             if (m.attackTimer <= 0) {
@@ -1525,6 +1682,7 @@
           m.group.position.x = clamp(m.group.position.x - (mdx / Math.max(0.1, mDist)) * spd * 0.9 * dt, -WORLD_HALF + 6, WORLD_HALF - 6);
           m.group.position.z = clamp(m.group.position.z - (mdz / Math.max(0.1, mDist)) * spd * 0.9 * dt, -WORLD_HALF + 6, WORLD_HALF - 6);
           m.group.rotation.y = Math.atan2(-mdx, -mdz);
+          m.moving = true;
         } else {
           // Gentle natural wandering around home
           m.wanderTimer -= dt;
@@ -1540,10 +1698,38 @@
             m.group.position.x += (wx / wd) * spd * 0.35 * dt;
             m.group.position.z += (wz / wd) * spd * 0.35 * dt;
             m.group.rotation.y = Math.atan2(wx, wz);
+            m.moving = true;
           }
         }
         m.group.position.y = getTerrainHeight(m.group.position.x, m.group.position.z);
         if (m.def.archetype === 'wraith' || m.def.archetype === 'elemental') m.group.position.y += Math.sin(animTime * 2.5 + i) * 0.25;
+
+        // Articulated organic animation (wing flaps, leg stride, slime squish, tail sway, hit pop)
+        var anim = m.group.userData && m.group.userData.anim;
+        if (anim) {
+          var pop = m.hitFlash > 0 ? (1 + (m.hitFlash / 0.14) * 0.14) : 1;
+          m.group.scale.set(m.def.scale * pop, m.def.scale * (2 - pop), m.def.scale * pop);
+          if (anim.kind === 'slime' && anim.bodyPart) {
+            var wob = Math.sin(animTime * (m.moving ? 7 : 3.2) + i) * 0.09;
+            anim.bodyPart.scale.set(1 + wob, 1 - wob * 1.15, 1 + wob);
+          }
+          for (var wi = 0; wi < anim.wings.length; wi++) {
+            var wg = anim.wings[wi];
+            wg.mesh.rotation.z = wg.side * (0.18 + Math.sin(animTime * 6.5 + i) * 0.36);
+          }
+          for (var li = 0; li < anim.legs.length; li++) {
+            var lg = anim.legs[li];
+            var stride = m.moving ? Math.sin(animTime * 9.5 + lg.phase + i) * 0.38 : Math.sin(animTime * 2.2 + lg.phase) * 0.05;
+            if (anim.kind === 'spider') lg.mesh.rotation.z = stride * 0.55;
+            else lg.mesh.rotation.x = stride;
+          }
+          if (anim.tailPart) {
+            anim.tailPart.rotation.y = Math.sin(animTime * 4.2 + i) * 0.26;
+          }
+          for (var fi = 0; fi < anim.floatParts.length; fi++) {
+            anim.floatParts[fi].rotation.y += dt * 1.9;
+          }
+        }
       }
       targetMonster = closestTarget;
 
@@ -1566,7 +1752,7 @@
           }
         }
         drop.relic.rotation.y += dt * 1.8;
-        drop.relic.position.y = 0.42 + Math.sin(drop.age * 3.0) * 0.12;
+        drop.relic.position.y = (drop.item.kind === 'potion' ? 0.22 : 0.44) + Math.sin(drop.age * 3.0) * 0.12;
         if (drop.item.rarity === 'cosmic') {
           var c0 = getCosmicColorHex(drop.age * 0.32);
           var c1 = getCosmicColorHex(drop.age * 0.32 + 0.33);
@@ -1652,9 +1838,9 @@
       if (!lvEl) return;
       lvEl.textContent = 'Lv ' + state.level;
       document.getElementById('hud-realm').textContent = REALMS[state.realm].name.split(' ')[0];
-      document.getElementById('hud-gold').textContent = '🪙 ' + state.gold;
-      document.getElementById('hud-wood').textContent = '🪵 ' + state.wood;
-      document.getElementById('hud-tp').textContent = '✨ ' + state.tp + ' TP';
+      document.getElementById('hud-gold').textContent = String(state.gold);
+      document.getElementById('hud-wood').textContent = String(state.wood);
+      document.getElementById('hud-tp').textContent = state.tp + ' TP';
       document.getElementById('btn-talents').classList.toggle('has-tp', state.tp > 0);
 
       document.getElementById('hp-fill').style.width = clamp((state.hp / state.maxHp) * 100, 0, 100) + '%';
@@ -1667,7 +1853,7 @@
       document.getElementById('btn-pot').textContent = 'POT (' + state.potions + ')';
       var gBtn = document.getElementById('btn-gather');
       if (nearestLoot) {
-        gBtn.textContent = '✨ PICK UP (E)';
+        gBtn.textContent = 'PICK UP (E)';
         gBtn.classList.add('loot-ready');
       } else if (nearestInteract === 'buyer') {
         gBtn.textContent = 'SELL WOOD';
@@ -1683,8 +1869,8 @@
       var tb = document.getElementById('target-bar');
       if (targetMonster && !targetMonster.dead) {
         tb.style.display = 'block';
-        var tIcon = targetMonster.def.temperament === 'hostile' ? '⚔️ ' : targetMonster.def.temperament === 'passive' ? '🌿 ' : '';
-        document.getElementById('target-name').textContent = tIcon + targetMonster.def.name + ' (Lv ' + targetMonster.def.level + ')';
+        var tTag = targetMonster.def.temperament === 'hostile' ? '[Hostile] ' : targetMonster.def.temperament === 'passive' ? '[Docile] ' : '';
+        document.getElementById('target-name').textContent = tTag + targetMonster.def.name + ' (Lv ' + targetMonster.def.level + ')';
         var tf = document.getElementById('target-hp-fill');
         tf.style.width = clamp((targetMonster.hp / targetMonster.maxHp) * 100, 0, 100) + '%';
         tf.style.background = targetMonster.def.temperament === 'hostile' ? '#ef4444' : targetMonster.def.temperament === 'passive' ? '#4ade80' : '#f59e0b';
