@@ -187,18 +187,13 @@
     return new THREE.MeshStandardMaterial(params);
   }
 
-  /* Subtle dark-sepia painterly silhouette outline (thinner & softer than harsh pure black) */
-  function addSoftContour(mesh, scaleFactor, inkColor) {
-    var mat = new THREE.MeshBasicMaterial({
-      color: inkColor || 0x1e1820,
-      side: THREE.BackSide,
-      transparent: true,
-      opacity: 0.72
-    });
-    var out = new THREE.Mesh(mesh.geometry, mat);
-    out.scale.setScalar(scaleFactor || 1.055);
-    mesh.add(out);
-    return out;
+  /* Lifelike PBR mode: no cartoon ink outlines */
+  function addSoftContour(mesh) {
+    if (mesh && mesh.isMesh) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    }
+    return null;
   }
 
   /* ==================== WEAPON & SHIELD RIG (FIRST PERSON) ==================== */
@@ -377,6 +372,7 @@
       10, 0.06, seed
     );
     var stump = new THREE.Mesh(stumpGeo, barkMat);
+    stump.castShadow = true; stump.receiveShadow = true;
     tg.add(stump);
 
     // Three sprawling organic roots into the earth
@@ -407,6 +403,7 @@
     ];
     var trunkGeo = buildVariableTube(trunkPts, function (u) { return (0.4 - u * 0.22); }, 12, 8);
     var trunk = new THREE.Mesh(trunkGeo, barkMat);
+    trunk.castShadow = true; trunk.receiveShadow = true;
     pivot.add(trunk);
 
     var topPt = trunkPts[3];
@@ -442,6 +439,7 @@
         sculptOrganicGeo(puffGeo, 0.26, 2.0, seed + b * 2.1, 'canopy');
         var puff = new THREE.Mesh(puffGeo, leafMat);
         puff.position.set(bx * 0.88, by + 0.45, bz * 0.88);
+        puff.castShadow = true; puff.receiveShadow = true;
         pivot.add(puff);
       }
     }
@@ -453,6 +451,7 @@
       sculptOrganicGeo(crownGeo, 0.28, 1.9, seed + 9.4, 'canopy');
       var crown = new THREE.Mesh(crownGeo, leafMat);
       crown.position.set(topPt.x, h + (realm.id === 1 || realm.id === 3 ? 1.15 : 0.85), topPt.z);
+      crown.castShadow = true; crown.receiveShadow = true;
       pivot.add(crown);
 
       // Astral / Crystal / Void realms get glowing blossoms/spores nestled in canopy
@@ -521,6 +520,7 @@
     var bodyGeo = buildExtrudedContour(bodyShape, 4.4, 0.06, 6, false);
     sculptOrganicGeo(bodyGeo, 0.04, 1.4, 5.2 + z);
     var body = new THREE.Mesh(bodyGeo, wallMat);
+    body.castShadow = true; body.receiveShadow = true;
     hg.add(body);
 
     // Exposed gnarled timber beams along corners & eaves
@@ -540,6 +540,7 @@
     );
     sculptOrganicGeo(roofGeo, 0.055, 1.6, 8.7 + x);
     var roof = new THREE.Mesh(roofGeo, roofMat);
+    roof.castShadow = true; roof.receiveShadow = true;
     hg.add(roof);
 
     // Crooked fieldstone chimney

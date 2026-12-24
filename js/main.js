@@ -641,10 +641,12 @@
       if (!renderer) {
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
         if (THREE.ACESFilmicToneMapping) {
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
-          renderer.toneMappingExposure = 1.06;
+          renderer.toneMappingExposure = 1.08;
         }
         canvas.addEventListener('webglcontextlost', function (e) {
           e.preventDefault();
@@ -963,6 +965,7 @@
           })
         : new THREE.MeshToonMaterial({ color: realm.ground, gradientMap: toonGrad });
       groundMesh = new THREE.Mesh(geo, groundMat);
+      groundMesh.receiveShadow = true;
       worldGroup.add(groundMesh);
 
       // Safe Village Plaza in Realm 0
@@ -982,6 +985,7 @@
             : new THREE.MeshToonMaterial({ color: 0xc2b59b, gradientMap: toonGrad })
         );
         plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.035;
+        plaza.receiveShadow = true;
         worldGroup.add(plaza);
 
         // Two cozy storybook cottages
@@ -1139,9 +1143,20 @@
 
       hemiLight = new THREE.HemisphereLight(0xbbe0ff, 0x455c38, 0.92);
       scene.add(hemiLight);
-      sunLight = new THREE.DirectionalLight(0xfff1d6, 1.15);
+      sunLight = new THREE.DirectionalLight(0xfff1d6, 1.25);
       sunLight.position.set(38, 58, 28);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 160;
+      sunLight.shadow.camera.left = -38;
+      sunLight.shadow.camera.right = 38;
+      sunLight.shadow.camera.top = 38;
+      sunLight.shadow.camera.bottom = -38;
+      sunLight.shadow.bias = -0.0008;
       scene.add(sunLight);
+      scene.add(sunLight.target);
       rimLight = new THREE.DirectionalLight(0xa5c9ff, 0.42);
       rimLight.position.set(-32, 24, -40);
       scene.add(rimLight);
@@ -1492,6 +1507,11 @@
       camera.rotation.y = camYaw;
       camera.rotation.x = camPitch;
       camera.rotation.z = 0;
+
+      if (sunLight && sunLight.target) {
+        sunLight.position.set(playerPos.x + 38, playerPos.y + 56, playerPos.z + 28);
+        sunLight.target.position.set(playerPos.x, playerPos.y - 1.75, playerPos.z);
+      }
 
       // Animate weapon/shield rig, slash crescent arc & live Cosmic equipped shimmer
       if (weaponRig) {
