@@ -777,19 +777,23 @@
       setTimeout(function () { f.style.opacity = '0'; }, 140);
     }
 
+    function lerpColorHex(a, b, f) {
+      var t = clamp(typeof f === 'number' && isFinite(f) ? f : 0, 0, 1);
+      var ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+      var br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+      var r = Math.round(ar + (br - ar) * t);
+      var g = Math.round(ag + (bg - ag) * t);
+      var bl = Math.round(ab + (bb - ab) * t);
+      return (r << 16) | (g << 8) | bl;
+    }
+
     function getCosmicColorHex(t) {
       var len = COSMIC_PALETTE.length;
       var scaled = ((t % 1) + 1) % 1 * len;
       var i = Math.floor(scaled) % len;
       var j = (i + 1) % len;
       var f = scaled - Math.floor(scaled);
-      var a = COSMIC_PALETTE[i], b = COSMIC_PALETTE[j];
-      var ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
-      var br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-      var r = Math.round(ar + (br - ar) * f);
-      var g = Math.round(ag + (bg - ag) * f);
-      var bl = Math.round(ab + (bb - ab) * f);
-      return (r << 16) | (g << 8) | bl;
+      return lerpColorHex(COSMIC_PALETTE[i], COSMIC_PALETTE[j], f);
     }
 
     /* ==================== SAVE / LOAD ==================== */
