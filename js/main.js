@@ -214,7 +214,8 @@
       return [
         { uid: 'start_sword', name: 'Iron Broadsword', slot: 'weapon', rarity: 'common', level: 1, stats: { atk: 6 } },
         { uid: 'start_shield', name: 'Oak Buckler', slot: 'shield', rarity: 'common', level: 1, stats: { armor: 4 } },
-        { uid: 'start_axe', name: 'Steel Battleaxe', slot: 'weapon', rarity: 'uncommon', level: 1, stats: { atk: 9, woodYield: 12 } }
+        { uid: 'start_axe', name: 'Steel Battleaxe', slot: 'weapon', rarity: 'uncommon', level: 1, stats: { atk: 9, woodYield: 12 } },
+        { uid: 'start_wand', name: 'Apprentice Wand', slot: 'weapon', rarity: 'uncommon', level: 1, stats: { atk: 7, spellPower: 14, maxMp: 12 } }
       ];
     }
 
@@ -253,6 +254,7 @@
     /* Three.js globals initialized only inside initScene() */
     var scene = null, camera = null, renderer = null, toonGrad = null, inkMat = null;
     var worldGroup = null, weaponRig = null, swordMesh = null, swordBladeMat = null, shieldGroup = null, shieldMat = null;
+    var weaponRigSetVisuals = null, weaponGlbMats = [], shieldGlbMats = [], rigBase = null;
     var slashArcMesh = null, slashArcMat = null;
     var trees = [], gatherNodes = [], monsters = [], groundDrops = [], projectiles = [], particles = [], vfxEffects = [], landmarks = [];
     var portalMesh = null, buyerNpc = null, groundMesh = null, hemiLight = null, sunLight = null, rimLight = null;
@@ -497,6 +499,10 @@
       return 'common';
     }
 
+    var WEAPON_VARIANTS = ['Broadsword', 'Longsword', 'Claymore', 'Arcane Wand', 'Crystal Staff', 'Battleaxe', 'Elven Dagger', 'Magic Saber'];
+    var SHIELD_VARIANTS = ['Round Shield', 'Steel Buckler', 'Norman Kite Shield', 'Heater Shield'];
+    var HELM_VARIANTS = ['Knight Helmet', 'Great Helm', 'War Crown'];
+
     function rollLootDrop(monsterDef) {
       var isBoss = !!(monsterDef && monsterDef.boss);
       var lv = monsterDef ? monsterDef.level : state.level;
@@ -510,6 +516,22 @@
         Object.keys(slotDef.base).forEach(function (k) {
           stats[k] = Math.max(1, Math.round(slotDef.base[k] * mult * (0.9 + Math.random() * 0.25)));
         });
+        var label = slotDef.label;
+        if (slotDef.id === 'weapon') {
+          label = WEAPON_VARIANTS[Math.floor(Math.random() * WEAPON_VARIANTS.length)];
+          if (label.indexOf('Wand') !== -1 || label.indexOf('Staff') !== -1) {
+            stats.spellPower = (stats.spellPower || 0) + Math.max(6, Math.round(8 * RARITY_MULT[rarity]));
+            stats.maxMp = (stats.maxMp || 0) + Math.max(6, Math.round(6 * RARITY_MULT[rarity]));
+          } else if (label.indexOf('Axe') !== -1) {
+            stats.woodYield = (stats.woodYield || 0) + Math.max(8, Math.round(6 * RARITY_MULT[rarity]));
+          } else if (label.indexOf('Dagger') !== -1) {
+            stats.critChance = (stats.critChance || 0) + Math.max(2, Math.round(2 * RARITY_MULT[rarity]));
+          }
+        } else if (slotDef.id === 'shield') {
+          label = SHIELD_VARIANTS[Math.floor(Math.random() * SHIELD_VARIANTS.length)];
+        } else if (slotDef.id === 'helmet') {
+          label = HELM_VARIANTS[Math.floor(Math.random() * HELM_VARIANTS.length)];
+        }
         if (rarity === 'cosmic' || rarity === 'mythic' || rarity === 'legendary') {
           var bonusKey = BUFF_DEFS[Math.floor(Math.random() * BUFF_DEFS.length)].key;
           stats[bonusKey] = (stats[bonusKey] || 0) + Math.max(2, Math.round(2 * RARITY_MULT[rarity]));
@@ -518,7 +540,7 @@
         var item = {
           uid: 'it_' + (++state.uidCounter) + '_' + Date.now().toString(36).slice(-3),
           kind: 'gear',
-          name: adjs[Math.floor(Math.random() * adjs.length)] + ' ' + slotDef.label,
+          name: adjs[Math.floor(Math.random() * adjs.length)] + ' ' + label,
           slot: slotDef.id,
           rarity: rarity,
           level: lv,
@@ -681,16 +703,39 @@
     function frameWeaponRig() {
       if (!weaponRig || !camera) return;
       var aspect = clamp(camera.aspect, 0.45, 2.2);
-      var s = aspect < 0.72 ? 0.56 : aspect < 0.9 ? 0.74 : aspect < 1.2 ? 0.88 : 1.0;
-      weaponRig.scale.setScalar(s);
+      var mobile = aspect < 0.78;
+      var s = mobile ? 0.42 : aspect < 1.1 ? 0.56 : 0.72;
+      var halfH = Math.tan((camera.fov * Math.PI) / 360);
+      var halfW = halfH * aspect;
+      weaponRig.scale.setScalar(1);
+
+      var shZ = mobile ? -0.92 : -0.84;
+      var shDepthScale = Math.abs(shZ);
+      var shX = -halfW * shDepthScale * (mobile ? 0.74 : 0.62);
+      var shY = -(halfH * shDepthScale) * (mobile ? 0.88 : 0.84);
+      var shBlockX = -halfW * Math.abs(mobile ? -0.84 : -0.78) * 0.36;
+      var shBlockY = -(halfH * Math.abs(mobile ? -0.84 : -0.78)) * 0.52;
+
+      var swZ = mobile ? -0.88 : -0.80;
+      var swDepthScale = Math.abs(swZ);
+      var swX = halfW * swDepthScale * (mobile ? 0.70 : 0.60);
+      var swY = -(halfH * swDepthScale) * (mobile ? 0.88 : 0.84);
+
+      rigBase = {
+        swX: swX, swY: swY, swZ: swZ,
+        shieldIdle: { x: shX, y: shY, z: shZ, ry: -0.92 },
+        shieldBlock: { x: shBlockX, y: shBlockY, z: mobile ? -0.84 : -0.78, ry: -0.22 }
+      };
+
       if (shieldGroup) {
-        // Lower-left upright shield angled RIGHT (-0.78 idle -> -0.22 block)
-        shieldGroup.position.set(aspect < 0.72 ? -0.22 : aspect < 0.9 ? -0.42 : -0.58, aspect < 0.72 ? -0.40 : -0.42, aspect < 0.72 ? -1.04 : -0.78);
+        shieldGroup.scale.setScalar(s);
+        shieldGroup.position.set(shX, shY, shZ);
         shieldGroup.rotation.z = 0;
       }
       var sw = weaponRig.getObjectByName('swordGroup');
       if (sw) {
-        sw.position.set(aspect < 0.72 ? 0.21 : 0.48, aspect < 0.72 ? -0.42 : -0.42, aspect < 0.72 ? -0.96 : -0.72);
+        sw.scale.setScalar(s);
+        sw.position.set(swX, swY, swZ);
       }
     }
 
@@ -704,6 +749,9 @@
         shieldMat = built.shieldMat;
         slashArcMesh = built.slashArcMesh;
         slashArcMat = built.slashArcMat;
+        weaponRigSetVisuals = built.setEquippedVisuals || null;
+        weaponGlbMats = built.weaponGlbMats || [];
+        shieldGlbMats = built.shieldGlbMats || [];
         frameWeaponRig();
         syncEquippedRigColors();
         return;
@@ -715,17 +763,21 @@
     }
 
     function syncEquippedRigColors() {
-      if (!swordBladeMat || !shieldMat) return;
       var w = getEquippedItem('weapon');
       var sh = getEquippedItem('shield');
-      swordBladeMat.color.setHex(w ? (RARITY_HEX[w.rarity] || 0xd9e4f2) : 0xd9e4f2);
-      swordBladeMat.emissiveIntensity = (w && (w.rarity === 'legendary' || w.rarity === 'mythic' || w.rarity === 'cosmic')) ? 0.5 : 0;
-      if (w && w.rarity !== 'cosmic') swordBladeMat.emissive.setHex(RARITY_HEX[w.rarity] || 0x000000);
-      else if (!w) swordBladeMat.emissive.setHex(0x000000);
-      shieldMat.color.setHex(sh ? (RARITY_HEX[sh.rarity] || 0x9b6434) : 0x9b6434);
-      shieldMat.emissiveIntensity = (sh && (sh.rarity === 'legendary' || sh.rarity === 'mythic' || sh.rarity === 'cosmic')) ? 0.45 : 0;
-      if (sh && sh.rarity !== 'cosmic') shieldMat.emissive.setHex(RARITY_HEX[sh.rarity] || 0x000000);
-      else if (!sh) shieldMat.emissive.setHex(0x000000);
+      if (weaponRigSetVisuals) weaponRigSetVisuals(w, sh);
+      if (swordBladeMat) {
+        swordBladeMat.color.setHex(w ? (RARITY_HEX[w.rarity] || 0xd9e4f2) : 0xd9e4f2);
+        swordBladeMat.emissiveIntensity = (w && (w.rarity === 'legendary' || w.rarity === 'mythic' || w.rarity === 'cosmic')) ? 0.5 : 0;
+        if (w && w.rarity !== 'cosmic') swordBladeMat.emissive.setHex(RARITY_HEX[w.rarity] || 0x000000);
+        else if (!w) swordBladeMat.emissive.setHex(0x000000);
+      }
+      if (shieldMat) {
+        shieldMat.color.setHex(sh ? (RARITY_HEX[sh.rarity] || 0x9b6434) : 0x9b6434);
+        shieldMat.emissiveIntensity = (sh && (sh.rarity === 'legendary' || sh.rarity === 'mythic' || sh.rarity === 'cosmic')) ? 0.45 : 0;
+        if (sh && sh.rarity !== 'cosmic') shieldMat.emissive.setHex(RARITY_HEX[sh.rarity] || 0x000000);
+        else if (!sh) shieldMat.emissive.setHex(0x000000);
+      }
     }
 
     /* ==================== MONSTER 3D MODEL BUILDER ==================== */
@@ -749,29 +801,16 @@
 
       var OM = window.OrganicModels;
       var PA = window.PainterlyArt;
-      var relicMat = OM
-        ? OM.makePainterlyMat({ color: hex, emissive: hex, emissiveIntensity: r === 'common' ? 0.2 : 0.65, roughness: 0.28, metalness: 0.25 })
-        : new THREE.MeshToonMaterial({ color: hex, gradientMap: toonGrad, emissive: hex, emissiveIntensity: 0.4 });
-
-      var relicGeo;
-      if (item.kind === 'potion' && OM) {
-        relicGeo = OM.buildOrganicLathe([[0.01, 0], [0.21, 0.02], [0.24, 0.14], [0.17, 0.28], [0.08, 0.35], [0.08, 0.46], [0.12, 0.49], [0.01, 0.5]], 12, 0.008, 2.2);
-      } else if (OM) {
-        relicGeo = OM.sculptOrganicGeo(new THREE.OctahedronGeometry(0.32, 1), 0.055, 3.8, 3.1);
+      var relic, relicMat;
+      if (OM && OM.buildOrganicLootRelic) {
+        var builtRelic = OM.buildOrganicLootRelic(item, hex);
+        relic = builtRelic.group;
+        relicMat = builtRelic.mat;
       } else {
-        relicGeo = new THREE.OctahedronGeometry(0.28, 0);
+        relicMat = new THREE.MeshToonMaterial({ color: hex, gradientMap: toonGrad, emissive: hex, emissiveIntensity: 0.4 });
+        relic = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), relicMat);
+        relic.position.y = 0.42;
       }
-      var relic = new THREE.Mesh(relicGeo, relicMat);
-      relic.position.y = item.kind === 'potion' ? 0.18 : 0.42;
-      if (item.kind === 'potion' && OM) {
-        var cork = new THREE.Mesh(
-          OM.buildOrganicLathe([[0.06, 0], [0.075, 0.09], [0.01, 0.1]], 8, 0.005, 1),
-          OM.makePainterlyMat({ color: 0xa47148, roughness: 0.9 })
-        );
-        cork.position.y = 0.48;
-        relic.add(cork);
-      }
-      if (OM) OM.addSoftContour(relic, 1.07);
       group.add(relic);
 
       // Soft painterly aura sprite around relic
@@ -1691,7 +1730,7 @@
         camera.rotation.x = Math.atan2(dy, Math.hypot(dx, dz));
         camera.rotation.z = 0;
         if (portalMesh && portalMesh.userData.disc) portalMesh.userData.disc.rotation.z += dt * 1.4;
-        if (buyerNpc) buyerNpc.position.y = Math.sin(animTime * 2.1) * 0.04;
+        if (buyerNpc) buyerNpc.position.y = 0;
         stepEnvironmentFX();
         renderer.render(scene, camera);
         return;
@@ -1779,28 +1818,45 @@
             if (slashArcMat) slashArcMat.opacity = 0;
           }
         }
-        if (shieldGroup) {
-          var targetRY = state.blocking ? -0.22 : -0.78;
-          shieldGroup.rotation.y += (targetRY - shieldGroup.rotation.y) * Math.min(1, dt * 14);
+        if (shieldGroup && rigBase) {
+          var tgt = state.blocking ? rigBase.shieldBlock : rigBase.shieldIdle;
+          var lerpF = Math.min(1, dt * 14);
+          shieldGroup.position.x += (tgt.x - shieldGroup.position.x) * lerpF;
+          shieldGroup.position.y += (tgt.y - shieldGroup.position.y) * lerpF;
+          shieldGroup.position.z += (tgt.z - shieldGroup.position.z) * lerpF;
+          shieldGroup.rotation.y += (tgt.ry - shieldGroup.rotation.y) * lerpF;
           shieldGroup.rotation.z = 0;
         }
         var ew = getEquippedItem('weapon');
-        if (ew && ew.rarity === 'cosmic' && swordBladeMat) {
+        if (ew && ew.rarity === 'cosmic') {
           var ch = getCosmicColorHex(animTime * 0.35);
-          swordBladeMat.color.setHex(ch); swordBladeMat.emissive.setHex(ch); swordBladeMat.emissiveIntensity = 0.72;
+          if (swordBladeMat) { swordBladeMat.color.setHex(ch); swordBladeMat.emissive.setHex(ch); swordBladeMat.emissiveIntensity = 0.72; }
+          for (var wmi = 0; wmi < weaponGlbMats.length; wmi++) {
+            if (weaponGlbMats[wmi].emissive) { weaponGlbMats[wmi].emissive.setHex(ch); weaponGlbMats[wmi].emissiveIntensity = 0.55; }
+          }
           if (slashArcMat) slashArcMat.color.setHex(ch);
-        } else if (slashArcMat) {
-          slashArcMat.color.setHex(ew ? (RARITY_HEX[ew.rarity] || 0xfff0b3) : 0xfff0b3);
+        } else {
+          for (var wmi2 = 0; wmi2 < weaponGlbMats.length; wmi2++) {
+            if (weaponGlbMats[wmi2].emissive) weaponGlbMats[wmi2].emissiveIntensity = 0;
+          }
+          if (slashArcMat) slashArcMat.color.setHex(ew ? (RARITY_HEX[ew.rarity] || 0xfff0b3) : 0xfff0b3);
         }
         var es = getEquippedItem('shield');
-        if (es && es.rarity === 'cosmic' && shieldMat) {
+        if (es && es.rarity === 'cosmic') {
           var shHex = getCosmicColorHex(animTime * 0.35 + 0.4);
-          shieldMat.color.setHex(shHex); shieldMat.emissive.setHex(shHex); shieldMat.emissiveIntensity = 0.65;
+          if (shieldMat) { shieldMat.color.setHex(shHex); shieldMat.emissive.setHex(shHex); shieldMat.emissiveIntensity = 0.65; }
+          for (var smi = 0; smi < shieldGlbMats.length; smi++) {
+            if (shieldGlbMats[smi].emissive) { shieldGlbMats[smi].emissive.setHex(shHex); shieldGlbMats[smi].emissiveIntensity = 0.5; }
+          }
+        } else {
+          for (var smi2 = 0; smi2 < shieldGlbMats.length; smi2++) {
+            if (shieldGlbMats[smi2].emissive) shieldGlbMats[smi2].emissiveIntensity = 0;
+          }
         }
       }
 
       if (portalMesh && portalMesh.userData.disc) portalMesh.userData.disc.rotation.z += dt * 1.8;
-      if (buyerNpc) buyerNpc.position.y = Math.sin(animTime * 2.2) * 0.04;
+      if (buyerNpc) buyerNpc.position.y = 0;
 
       // Trees falling / respawn
       for (var t = 0; t < trees.length; t++) {
@@ -1969,30 +2025,34 @@
         m.group.position.y = getTerrainHeight(m.group.position.x, m.group.position.z);
         if (m.def.archetype === 'wraith' || m.def.archetype === 'elemental') m.group.position.y += Math.sin(animTime * 2.5 + i) * 0.25;
 
-        // Articulated organic animation (wing flaps, leg stride, slime squish, tail sway, hit pop)
+        // Lifelike 3D GLB animations (breathing, stride bounce, hovering wings, and hitFlash glow)
         var anim = m.group.userData && m.group.userData.anim;
         if (anim) {
-          var pop = m.hitFlash > 0 ? (1 + (m.hitFlash / 0.14) * 0.14) : 1;
+          var pop = m.hitFlash > 0 ? (1 + (m.hitFlash / 0.14) * 0.12) : 1;
           m.group.scale.set(m.def.scale * pop, m.def.scale * (2 - pop), m.def.scale * pop);
-          if (anim.kind === 'slime' && anim.bodyPart) {
-            var wob = Math.sin(animTime * (m.moving ? 7 : 3.2) + i) * 0.09;
-            anim.bodyPart.scale.set(1 + wob, 1 - wob * 1.15, 1 + wob);
+          if (anim.visualPivot) {
+            var breathe = Math.sin(animTime * 2.6 + i) * 0.025;
+            var strideT = m.moving ? animTime * 9.5 + i : animTime * 2.2 + i;
+            var bob = m.moving ? Math.abs(Math.sin(strideT)) * 0.09 : Math.sin(strideT) * 0.02;
+            var hoverOff = (anim.hoverBase || 0) + (anim.hoverBase ? Math.sin(animTime * 2.8 + i) * 0.12 : 0);
+            anim.visualPivot.position.y = bob + hoverOff;
+            anim.visualPivot.rotation.z = m.moving ? Math.sin(strideT) * 0.045 : Math.sin(animTime * 1.4 + i) * 0.015;
+            anim.visualPivot.rotation.x = m.moving ? 0.07 : 0;
+            anim.visualPivot.scale.set(1 - breathe * 0.4, 1 + breathe, 1 - breathe * 0.4);
           }
-          for (var wi = 0; wi < anim.wings.length; wi++) {
-            var wg = anim.wings[wi];
-            wg.mesh.rotation.z = wg.side * (0.18 + Math.sin(animTime * 6.5 + i) * 0.36);
-          }
-          for (var li = 0; li < anim.legs.length; li++) {
-            var lg = anim.legs[li];
-            var stride = m.moving ? Math.sin(animTime * 9.5 + lg.phase + i) * 0.38 : Math.sin(animTime * 2.2 + lg.phase) * 0.05;
-            if (anim.kind === 'spider') lg.mesh.rotation.z = stride * 0.55;
-            else lg.mesh.rotation.x = stride;
-          }
-          if (anim.tailPart) {
-            anim.tailPart.rotation.y = Math.sin(animTime * 4.2 + i) * 0.26;
-          }
-          for (var fi = 0; fi < anim.floatParts.length; fi++) {
-            anim.floatParts[fi].rotation.y += dt * 1.9;
+          if (anim.mats && anim.mats.length) {
+            var flashAmt = m.hitFlash > 0 ? (m.hitFlash / 0.14) : 0;
+            for (var mi2 = 0; mi2 < anim.mats.length; mi2++) {
+              var mat2 = anim.mats[mi2];
+              if (!mat2 || !mat2.emissive) continue;
+              if (flashAmt > 0) {
+                mat2.emissive.setHex(0xff5a2a);
+                mat2.emissiveIntensity = flashAmt * 0.85;
+              } else if (mat2.userData && mat2.userData.baseEmissive) {
+                mat2.emissive.copy(mat2.userData.baseEmissive);
+                mat2.emissiveIntensity = mat2.userData.baseEmissiveIntensity || 0;
+              }
+            }
           }
         }
       }

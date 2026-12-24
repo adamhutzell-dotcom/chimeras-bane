@@ -286,74 +286,103 @@
     return null;
   }
 
-  /* ==================== WEAPON & SHIELD RIG (FIRST PERSON) ==================== */
+  /* ==================== WEAPON, WAND, SHIELD & LOOT 3D PACKS ==================== */
+  function selectWeaponAssetUrl(item) {
+    var name = item && item.name ? item.name.toLowerCase() : '';
+    var rar = item && item.rarity ? item.rarity : 'common';
+    if (name.indexOf('wand') !== -1 || name.indexOf('scepter') !== -1 || name.indexOf('rod') !== -1) {
+      return 'assets/cc0/weapons/wand.glb';
+    }
+    if (name.indexOf('staff') !== -1 || name.indexOf('stave') !== -1) {
+      return (rar === 'legendary' || rar === 'mythic' || rar === 'cosmic')
+        ? 'assets/cc0/weapons/wizard_staff.glb'
+        : 'assets/cc0/weapons/staff.glb';
+    }
+    if (name.indexOf('axe') !== -1 || name.indexOf('hatchet') !== -1 || name.indexOf('cleaver') !== -1) {
+      return 'assets/cc0/weapons/battleaxe.glb';
+    }
+    if (name.indexOf('dagger') !== -1 || name.indexOf('dirk') !== -1) {
+      return 'assets/cc0/weapons/dagger.glb';
+    }
+    if (name.indexOf('saber') !== -1 || name.indexOf('sabre') !== -1 || name.indexOf('scimitar') !== -1) {
+      return 'assets/ph/models/wooden_handle_saber/wooden_handle_saber.gltf';
+    }
+    if (name.indexOf('claymore') !== -1 || rar === 'legendary') return 'assets/cc0/weapons/claymore.glb';
+    if (rar === 'cosmic' || rar === 'mythic') return 'assets/cc0/weapons/magicsword.glb';
+    if (rar === 'rare' || rar === 'epic') return 'assets/cc0/weapons/broadsword.glb';
+    return 'assets/cc0/weapons/longsword.glb';
+  }
+
+  function selectShieldAssetUrl(item) {
+    var name = item && item.name ? item.name.toLowerCase() : '';
+    var rar = item && item.rarity ? item.rarity : 'common';
+    if (name.indexOf('kite') !== -1 || rar === 'epic') return 'assets/cc0/weapons/kite_shield.glb';
+    if (name.indexOf('heater') !== -1 || rar === 'legendary' || rar === 'mythic' || rar === 'cosmic') {
+      return 'assets/cc0/weapons/heater_shield.glb';
+    }
+    if (name.indexOf('steel') !== -1 || rar === 'rare') return 'assets/cc0/weapons/buckler_shield.glb';
+    if (name.indexOf('buckler') !== -1 && name.indexOf('oak') === -1) return 'assets/cc0/weapons/buckler_shield.glb';
+    return 'assets/cc0/weapons/round_shield.glb';
+  }
+
+  function selectLootAssetUrl(item) {
+    if (!item) return 'assets/cc0/equip/amulet.glb';
+    if (item.kind === 'potion') return 'assets/cc0/equip/potion_health.glb';
+    var slot = item.slot || 'amulet';
+    if (slot === 'weapon') return selectWeaponAssetUrl(item);
+    if (slot === 'shield') return selectShieldAssetUrl(item);
+    if (slot === 'helmet') {
+      return (item.rarity === 'legendary' || item.rarity === 'mythic' || item.rarity === 'cosmic')
+        ? 'assets/cc0/equip/crown.glb' : 'assets/cc0/equip/helmet.glb';
+    }
+    if (slot === 'armor') return 'assets/cc0/equip/armor.glb';
+    if (slot === 'gloves') return 'assets/cc0/equip/gauntlet.glb';
+    if (slot === 'boots') return 'assets/cc0/equip/spellbook.glb';
+    if (slot === 'ring') return 'assets/cc0/equip/ring.glb';
+    return 'assets/cc0/equip/amulet.glb';
+  }
+
   function buildOrganicWeaponRig(camera, scene) {
     var PA = global.PainterlyArt;
     var gTex = PA ? PA.makeGearTextures() : {};
     var weaponRig = new THREE.Group();
 
-    // Right-hand sculpted fantasy broadsword (curved fuller blade + winged S-guard + wrapped hilt)
     var swGroup = new THREE.Group();
     swGroup.name = 'swordGroup';
-    swGroup.position.set(0.47, -0.35, -0.72);
-    swGroup.rotation.set(0.18, -0.28, -0.18);
+    swGroup.position.set(0.42, -0.48, -0.78);
+    swGroup.rotation.set(0.24, -0.32, -0.22);
 
-    var hiltMat = makePainterlyMat({ color: 0x4e321e, roughness: 0.85, metalness: 0.05 });
-    var hiltGeo = buildOrganicLathe([[0.032, -0.02], [0.025, 0.04], [0.03, 0.12], [0.026, 0.2], [0.035, 0.24]], 10, 0.002, 4);
-    var hilt = new THREE.Mesh(hiltGeo, hiltMat);
-    swGroup.add(hilt);
-
-    // Pommel orb & forged bronze guard
+    // Compact fallback mesh while GLB weapon streams in (~100ms)
+    var swFallback = new THREE.Group();
     var pommelMat = makePainterlyMat({ color: 0xc99f44, roughness: 0.3, metalness: 0.85, envMapIntensity: 1.3 });
-    var pommelGeo = sculptOrganicGeo(new THREE.SphereGeometry(0.045, 10, 8), 0.004, 5, 9);
-    var pommel = new THREE.Mesh(pommelGeo, pommelMat);
-    pommel.position.y = -0.02;
-    swGroup.add(pommel);
-
-    var guardPts = [
-      new THREE.Vector3(-0.14, 0.25, 0.01),
-      new THREE.Vector3(-0.07, 0.21, 0.0),
-      new THREE.Vector3(0, 0.23, 0),
-      new THREE.Vector3(0.07, 0.21, 0.0),
-      new THREE.Vector3(0.14, 0.25, -0.01)
-    ];
-    var guardGeo = buildVariableTube(guardPts, function (u) { return 0.014 + Math.sin(u * Math.PI) * 0.018; }, 14, 8);
-    var guard = new THREE.Mesh(guardGeo, pommelMat);
-    swGroup.add(guard);
-
-    // Sculpted Damascus steel broadsword blade with full PBR maps
-    var bladeProfile = [
-      [0, 0.66], [-0.034, 0.48], [-0.046, 0.28], [-0.038, 0.02],
-      [0, 0], [0.038, 0.02], [0.046, 0.28], [0.034, 0.48]
-    ];
-    var bladeGeo = buildExtrudedContour(bladeProfile, 0.014, 0.009, 12, true);
+    var hiltMat = makePainterlyMat({ color: 0x4e321e, roughness: 0.85, metalness: 0.05 });
+    var hilt = new THREE.Mesh(buildOrganicLathe([[0.024, 0], [0.022, 0.16]], 8, 0.001, 2), hiltMat);
+    var guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.024, 0.03), pommelMat);
+    guard.position.y = 0.16;
+    var bladeProfile = [[0, 0.44], [-0.022, 0.30], [-0.028, 0.02], [0, 0], [0.028, 0.02], [0.022, 0.30]];
     var swordBladeMat = makePainterlyMat({
       color: 0xd9e4f2,
       map: gTex.bladeMap || null,
       normalMap: gTex.bladeNormal || null,
       roughnessMap: gTex.bladeRough || null,
-      roughness: 0.92,
+      roughness: 0.42,
       metalness: 0.86,
       envMapIntensity: 1.4,
       emissive: 0x000000,
       emissiveIntensity: 0
     });
-    var swordMesh = new THREE.Mesh(bladeGeo, swordBladeMat);
-    swordMesh.position.y = 0.24;
-    addSoftContour(swordMesh);
-    swGroup.add(swordMesh);
+    var swordMesh = new THREE.Mesh(buildExtrudedContour(bladeProfile, 0.01, 0.005, 8, true), swordBladeMat);
+    swordMesh.position.y = 0.17;
+    swFallback.add(hilt, guard, swordMesh);
+    swGroup.add(swFallback);
 
-    var inlay = new THREE.Mesh(
-      buildExtrudedContour([[0, 0.22], [-0.012, 0.1], [0, 0.01], [0.012, 0.1]], 0.022, 0.003, 6, true),
-      pommelMat
-    );
-    inlay.position.y = 0.26;
-    swGroup.add(inlay);
+    var swGlbHolder = new THREE.Group();
+    swGroup.add(swGlbHolder);
 
     var slashArcCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.55, 0.35, -0.9),
-      new THREE.Vector3(0.15, 0.08, -1.05),
-      new THREE.Vector3(-0.35, -0.22, -0.95)
+      new THREE.Vector3(0.45, 0.25, -0.9),
+      new THREE.Vector3(0.10, 0.05, -1.02),
+      new THREE.Vector3(-0.30, -0.18, -0.92)
     ]);
     var slashArcMat = new THREE.MeshBasicMaterial({
       color: 0xfff0b3,
@@ -363,62 +392,120 @@
       side: THREE.DoubleSide
     });
     var slashArcMesh = new THREE.Mesh(
-      buildVariableTube(slashArcCurve.points, function (u) { return Math.sin(u * Math.PI) * 0.065; }, 16, 6, false),
+      buildVariableTube(slashArcCurve.points, function (u) { return Math.sin(u * Math.PI) * 0.05; }, 14, 6, false),
       slashArcMat
     );
     weaponRig.add(slashArcMesh);
     weaponRig.add(swGroup);
 
-    // Left-hand curved medieval heater shield
+    // Left-hand curved shield tucked neatly low at the left peripheral edge
     var shieldGroup = new THREE.Group();
-    shieldGroup.rotation.set(0.06, -0.78, 0);
+    shieldGroup.rotation.set(0.08, -0.88, 0);
 
-    var shieldContour = [
-      [0, 0.28], [-0.21, 0.24], [-0.24, 0.02], [-0.15, -0.18],
-      [0, -0.31], [0.15, -0.18], [0.24, 0.02], [0.21, 0.24]
-    ];
-    var shGeo = buildExtrudedContour(shieldContour, 0.04, 0.016, 12, true);
-    var sPos = shGeo.attributes.position;
-    for (var si = 0; si < sPos.count; si++) {
-      var sx = sPos.getX(si), sy = sPos.getY(si), sz = sPos.getZ(si);
-      sPos.setZ(si, sz - (sx * sx * 0.48 + sy * sy * 0.16));
-    }
-    shGeo.computeVertexNormals();
-
+    var shFallback = new THREE.Group();
     var shieldMat = makePainterlyMat({
       color: 0xffffff,
       map: gTex.shieldMap || null,
       normalMap: gTex.shieldNormal || null,
       roughnessMap: gTex.shieldRough || null,
-      roughness: 0.95,
-      metalness: 0.12
+      roughness: 0.82,
+      metalness: 0.18
     });
-    var shBody = new THREE.Mesh(shGeo, shieldMat);
-    addSoftContour(shBody);
+    var shBody = new THREE.Mesh(
+      buildExtrudedContour([[0, 0.20], [-0.15, 0.16], [-0.17, 0], [-0.10, -0.14], [0, -0.22], [0.10, -0.14], [0.17, 0], [0.15, 0.16]], 0.025, 0.008, 8, true),
+      shieldMat
+    );
+    shFallback.add(shBody);
+    shieldGroup.add(shFallback);
 
-    var rimContour = [
-      [0, 0.305], [-0.232, 0.26], [-0.264, 0.02], [-0.168, -0.20],
-      [0, -0.338], [0.168, -0.20], [0.264, 0.02], [0.232, 0.26]
-    ];
-    var rimGeo = buildExtrudedContour(rimContour, 0.028, 0.012, 12, true);
-    var rPos = rimGeo.attributes.position;
-    for (var ri = 0; ri < rPos.count; ri++) {
-      var rx = rPos.getX(ri), ry = rPos.getY(ri), rz = rPos.getZ(ri);
-      rPos.setZ(ri, rz - 0.012 - (rx * rx * 0.48 + ry * ry * 0.16));
-    }
-    rimGeo.computeVertexNormals();
-    var shRim = new THREE.Mesh(rimGeo, makePainterlyMat({ color: 0x424a59, roughness: 0.38, metalness: 0.82, envMapIntensity: 1.25 }));
-
-    var bossGeo = buildOrganicLathe([[0, 0.045], [0.04, 0.038], [0.085, 0.01], [0.1, 0]], 12, 0.002, 5);
-    bossGeo.rotateX(Math.PI / 2);
-    var boss = new THREE.Mesh(bossGeo, pommelMat);
-    boss.position.z = 0.022;
-
-    shieldGroup.add(shRim, shBody, boss);
+    var shGlbHolder = new THREE.Group();
+    shieldGroup.add(shGlbHolder);
     weaponRig.add(shieldGroup);
 
     camera.add(weaponRig);
     scene.add(camera);
+
+    var stateVis = { weaponUrl: '', shieldUrl: '', weaponMats: [], shieldMats: [] };
+
+    function setEquippedVisuals(weaponItem, shieldItem) {
+      var wUrl = selectWeaponAssetUrl(weaponItem);
+      var sUrl = selectShieldAssetUrl(shieldItem);
+
+      if (wUrl !== stateVis.weaponUrl) {
+        stateVis.weaponUrl = wUrl;
+        loadCachedGltf(wUrl, function (gltf) {
+          if (stateVis.weaponUrl !== wUrl || !gltf || !gltf.scene) return;
+          while (swGlbHolder.children.length) swGlbHolder.remove(swGlbHolder.children[0]);
+          stateVis.weaponMats.length = 0;
+
+          var model = gltf.scene.clone();
+          var box0 = new THREE.Box3().setFromObject(model);
+          var sz0 = new THREE.Vector3(); box0.getSize(sz0);
+          var isSaber = wUrl.indexOf('.gltf') !== -1;
+          var targetLen = (wUrl.indexOf('staff') !== -1) ? 0.92 : (wUrl.indexOf('wand') !== -1) ? 0.56 : 0.78;
+          var span = isSaber ? Math.max(sz0.x, sz0.y, sz0.z, 0.05) : Math.max(sz0.y, 0.05);
+          var sc = targetLen / span;
+          model.scale.setScalar(sc);
+          var box = new THREE.Box3().setFromObject(model);
+          var ctr = new THREE.Vector3(); box.getCenter(ctr);
+          var sz = new THREE.Vector3(); box.getSize(sz);
+
+          var wrap = new THREE.Group();
+          if (isSaber) {
+            model.position.set(-ctr.x, -ctr.y, -ctr.z);
+            wrap.add(model);
+            wrap.rotation.set(0, Math.PI / 2, -Math.PI / 2);
+            wrap.position.y = 0.28;
+          } else {
+            model.position.set(-ctr.x, -box.min.y, -ctr.z);
+            wrap.add(model);
+            if (sz.x < sz.z * 0.45) wrap.rotation.y = Math.PI / 2 + 0.35;
+            else wrap.rotation.y = 0.35;
+          }
+
+          model.traverse(function (n) {
+            if (n.isMesh && n.material) {
+              n.castShadow = false;
+              var cm = n.material.clone();
+              cm.envMapIntensity = 1.25;
+              stateVis.weaponMats.push(cm);
+              n.material = cm;
+            }
+          });
+          swGlbHolder.add(wrap);
+          swFallback.visible = false;
+        });
+      }
+
+      if (sUrl !== stateVis.shieldUrl) {
+        stateVis.shieldUrl = sUrl;
+        loadCachedGltf(sUrl, function (gltf) {
+          if (stateVis.shieldUrl !== sUrl || !gltf || !gltf.scene) return;
+          while (shGlbHolder.children.length) shGlbHolder.remove(shGlbHolder.children[0]);
+          stateVis.shieldMats.length = 0;
+
+          var model = gltf.scene.clone();
+          var box0 = new THREE.Box3().setFromObject(model);
+          var sz0 = new THREE.Vector3(); box0.getSize(sz0);
+          var sc = 0.44 / Math.max(0.05, sz0.y);
+          model.scale.setScalar(sc);
+          var box = new THREE.Box3().setFromObject(model);
+          var ctr = new THREE.Vector3(); box.getCenter(ctr);
+          model.position.set(-ctr.x, -ctr.y, -ctr.z);
+          model.traverse(function (n) {
+            if (n.isMesh && n.material) {
+              n.castShadow = false;
+              var cm = n.material.clone();
+              cm.envMapIntensity = 1.15;
+              stateVis.shieldMats.push(cm);
+              n.material = cm;
+            }
+          });
+          shGlbHolder.add(model);
+          shFallback.visible = false;
+        });
+      }
+    }
 
     return {
       weaponRig: weaponRig,
@@ -427,8 +514,55 @@
       shieldGroup: shieldGroup,
       shieldMat: shieldMat,
       slashArcMesh: slashArcMesh,
-      slashArcMat: slashArcMat
+      slashArcMat: slashArcMat,
+      weaponGlbMats: stateVis.weaponMats,
+      shieldGlbMats: stateVis.shieldMats,
+      setEquippedVisuals: setEquippedVisuals
     };
+  }
+
+  function buildOrganicLootRelic(item, hexColor) {
+    var g = new THREE.Group();
+    var r = (item && item.rarity) || 'common';
+    var glowMat = makePainterlyMat({
+      color: hexColor,
+      emissive: hexColor,
+      emissiveIntensity: r === 'common' ? 0.35 : 0.75,
+      roughness: 0.25,
+      metalness: 0.35
+    });
+    var core = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), glowMat);
+    core.position.y = 0.38;
+    g.add(core);
+
+    var url = selectLootAssetUrl(item);
+    loadCachedGltf(url, function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var model = gltf.scene.clone();
+      var box0 = new THREE.Box3().setFromObject(model);
+      var sz0 = new THREE.Vector3(); box0.getSize(sz0);
+      var maxD = Math.max(sz0.x, sz0.y, sz0.z, 0.05);
+      var target = item && item.kind === 'potion' ? 0.52 : (item && item.slot === 'weapon') ? 0.85 : 0.62;
+      var sc = target / maxD;
+      model.scale.setScalar(sc);
+      var box = new THREE.Box3().setFromObject(model);
+      var ctr = new THREE.Vector3(); box.getCenter(ctr);
+      model.position.set(-ctr.x, 0.38 - ctr.y, -ctr.z);
+      model.traverse(function (n) {
+        if (n.isMesh && n.material) {
+          n.castShadow = true;
+          var cm = n.material.clone();
+          if (r === 'legendary' || r === 'mythic' || r === 'cosmic') {
+            cm.emissive = new THREE.Color(hexColor);
+            cm.emissiveIntensity = 0.25;
+          }
+          n.material = cm;
+        }
+      });
+      core.visible = false;
+      g.add(model);
+    });
+    return { group: g, mat: glowMat };
   }
 
   /* ==================== ENVIRONMENT BUILDERS ==================== */
@@ -625,7 +759,7 @@
       color: 0xffffff,
       map: sTex.map || null,
       normalMap: sTex.normalMap || null,
-      normalScale: new THREE.Vector2(1.1, 1.1),
+      normalScale: new THREE.Vector2(1.2, 1.2),
       roughnessMap: sTex.roughnessMap || null,
       roughness: sTex.roughnessMap ? 1.0 : 0.94
     });
@@ -633,7 +767,7 @@
       color: 0xffffff,
       map: cTex.wallMap || null,
       normalMap: cTex.wallNormal || null,
-      normalScale: new THREE.Vector2(0.85, 0.85),
+      normalScale: new THREE.Vector2(0.95, 0.95),
       roughnessMap: cTex.wallRough || null,
       roughness: cTex.wallRough ? 1.0 : 0.9
     });
@@ -641,7 +775,7 @@
       color: 0xffffff,
       map: cTex.roofMap || null,
       normalMap: cTex.roofNormal || null,
-      normalScale: new THREE.Vector2(1.05, 1.05),
+      normalScale: new THREE.Vector2(1.15, 1.15),
       roughnessMap: cTex.roofRough || null,
       roughness: cTex.roofRough ? 1.0 : 0.86
     });
@@ -652,158 +786,163 @@
       roughnessMap: tTex.roughnessMap || null,
       roughness: tTex.roughnessMap ? 1.0 : 0.9
     });
-    var glowWinMat = makePainterlyMat({ color: 0xffe094, emissive: 0xffa73b, emissiveIntensity: 0.95, roughness: 0.3 });
+    var shutterMat = makePainterlyMat({ color: 0x3b2a1d, map: tTex.map || null, roughness: 0.86 });
+    var ironMat = makePainterlyMat({ color: 0x2a2d34, roughness: 0.38, metalness: 0.88, envMapIntensity: 1.2 });
+    var glassMat = makePainterlyMat({
+      color: 0xffe29a,
+      emissive: 0xff9d33,
+      emissiveIntensity: 0.72,
+      roughness: 0.22,
+      metalness: 0.12
+    });
 
-    // Mossy irregular stone foundation skirt
-    var baseGeo = buildExtrudedContour(
-      [[-2.75, -2.35], [2.75, -2.35], [2.82, 2.35], [-2.82, 2.35]],
-      0.55, 0.08, 6, false
-    );
-    baseGeo.rotateX(Math.PI / 2);
-    sculptOrganicGeo(baseGeo, 0.07, 1.8, 3.1 + x, 'stone');
+    // Ashlar fieldstone foundation skirt + front stone threshold steps
+    var baseGeo = new THREE.BoxGeometry(5.55, 0.62, 4.65);
     var base = new THREE.Mesh(baseGeo, stoneMat);
-    base.position.y = 0.25;
+    base.position.y = 0.31;
     base.castShadow = true; base.receiveShadow = true;
     hg.add(base);
 
-    // Tapered organic timber-frame plaster body (gently wider at eaves)
+    var step1 = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 0.68), stoneMat);
+    step1.position.set(0, 0.11, 2.65);
+    step1.castShadow = true; step1.receiveShadow = true;
+    var step2 = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.40, 0.42), stoneMat);
+    step2.position.set(0, 0.20, 2.48);
+    step2.castShadow = true; step2.receiveShadow = true;
+    hg.add(step1, step2);
+
+    // Timber-frame plastered cottage shell (ground & slightly overhanging upper gable)
     var bodyShape = [
-      [-2.5, 0.45], [2.5, 0.45], [2.7, 3.35], [0, 4.95], [-2.7, 3.35]
+      [-2.55, 0.56], [2.55, 0.56], [2.72, 3.38], [0, 5.10], [-2.72, 3.38]
     ];
-    var bodyGeo = buildExtrudedContour(bodyShape, 4.4, 0.06, 6, false);
-    sculptOrganicGeo(bodyGeo, 0.04, 1.4, 5.2 + z);
+    var bodyGeo = buildExtrudedContour(bodyShape, 4.4, 0.03, 4, false);
     var body = new THREE.Mesh(bodyGeo, wallMat);
     body.castShadow = true; body.receiveShadow = true;
     hg.add(body);
 
-    // Exposed gnarled timber beams along corners & eaves
-    [[-2.55, 2.2], [2.55, 2.2], [-2.55, -2.2], [2.55, -2.2]].forEach(function (cp, ci) {
-      var postPts = [
-        new THREE.Vector3(cp[0], 0.4, cp[1]),
-        new THREE.Vector3(cp[0] * 1.04, 1.9, cp[1] * 1.01),
-        new THREE.Vector3(cp[0] * 1.06, 3.4, cp[1] * 1.02)
-      ];
-      hg.add(new THREE.Mesh(buildVariableTube(postPts, function () { return 0.14; }, 6, 6), timberMat));
+    // Structural Tudor oak corner posts, horizontal lintel beams & diagonal braces
+    function addBeam(w, h, d, bx, by, bz, rz) {
+      var bm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), timberMat);
+      bm.position.set(bx, by, bz);
+      if (rz) bm.rotation.z = rz;
+      bm.castShadow = true; bm.receiveShadow = true;
+      hg.add(bm);
+    }
+    [[-2.58, 2.18], [2.58, 2.18], [-2.58, -2.18], [2.58, -2.18]].forEach(function (cp) {
+      addBeam(0.24, 2.86, 0.24, cp[0], 1.98, cp[1], 0);
+    });
+    // Front & back horizontal belt beams & gable crossbeams
+    [-2.23, 2.23].forEach(function (fz) {
+      addBeam(5.48, 0.22, 0.16, 0, 3.34, fz, 0);
+      addBeam(5.22, 0.18, 0.16, 0, 0.64, fz, 0);
+      addBeam(3.6, 0.16, 0.14, 0, 4.08, fz, 0);
+      addBeam(0.16, 2.65, 0.14, -0.95, 2.0, fz, 0);
+      addBeam(0.16, 2.65, 0.14, 0.95, 2.0, fz, 0);
+      addBeam(0.14, 1.55, 0.14, -1.78, 2.58, fz, 0.56);
+      addBeam(0.14, 1.55, 0.14, 1.78, 2.58, fz, -0.56);
+    });
+    // Side eaves plates & vertical studs
+    [-2.62, 2.62].forEach(function (sx) {
+      addBeam(0.16, 0.22, 4.58, sx, 3.34, 0, 0);
+      addBeam(0.16, 2.68, 0.18, sx, 1.98, 0, 0);
     });
 
-    // Sagging storybook curved gable roof
+    // Multi-layered overhanging slate shingle roof with ridge beam & bargeboards
     var roofGeo = buildExtrudedContour(
-      [[-3.35, 3.05], [-1.75, 4.25], [0, 5.28], [1.75, 4.25], [3.35, 3.05], [2.95, 2.8], [0, 4.78], [-2.95, 2.8]],
-      5.15, 0.08, 12, false
+      [[-3.45, 2.98], [-1.75, 4.22], [0, 5.42], [1.75, 4.22], [3.45, 2.98], [3.12, 2.74], [0, 4.98], [-3.12, 2.74]],
+      5.28, 0.05, 8, false
     );
-    sculptOrganicGeo(roofGeo, 0.055, 1.6, 8.7 + x);
     var roof = new THREE.Mesh(roofGeo, roofMat);
     roof.castShadow = true; roof.receiveShadow = true;
     hg.add(roof);
+    addBeam(0.24, 0.26, 5.44, 0, 5.36, 0, 0);
 
-    // Crooked fieldstone chimney
-    var chimPts = [
-      new THREE.Vector3(1.55, 3.6, -1.1),
-      new THREE.Vector3(1.68, 4.8, -1.05),
-      new THREE.Vector3(1.62, 5.85, -1.12)
-    ];
-    var chimney = new THREE.Mesh(buildVariableTube(chimPts, function (u) { return 0.44 - u * 0.08; }, 8, 7), stoneMat);
-    hg.add(chimney);
+    // Timber porch awning over front door
+    var porchRoof = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.14, 0.95), roofMat);
+    porchRoof.position.set(0, 2.78, 2.64);
+    porchRoof.rotation.x = 0.28;
+    porchRoof.castShadow = true;
+    hg.add(porchRoof);
+    addBeam(0.12, 0.72, 0.12, -0.76, 2.48, 2.66, 0);
+    addBeam(0.12, 0.72, 0.12, 0.76, 2.48, 2.66, 0);
 
-    // Arched storybook front plank door
-    var doorGeo = buildExtrudedContour(
-      [[-0.58, 0.45], [-0.55, 1.65], [-0.32, 2.15], [0, 2.28], [0.32, 2.15], [0.55, 1.65], [0.58, 0.45]],
-      0.16, 0.03, 10, false
-    );
-    var door = new THREE.Mesh(doorGeo, timberMat);
-    door.position.z = 2.29;
-    hg.add(door);
+    // Heavy oak plank front door with recessed surround, iron hinges & latch ring
+    var doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.24, 1.96, 0.16), timberMat);
+    doorFrame.position.set(0, 1.54, 2.25);
+    var doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.82, 0.12), shutterMat);
+    doorLeaf.position.set(0, 1.48, 2.28);
+    var hTop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.04), ironMat);
+    hTop.position.set(-0.08, 1.96, 2.34);
+    var hBot = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.04), ironMat);
+    hBot.position.set(-0.08, 0.96, 2.34);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 10), ironMat);
+    ring.position.set(0.32, 1.38, 2.36);
+    hg.add(doorFrame, doorLeaf, hTop, hBot, ring);
 
-    // Glowing round/arched leaded windows
-    [-1.45, 1.45].forEach(function (wx) {
-      var winFrame = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.07, 6, 14), timberMat);
-      winFrame.position.set(wx, 2.05, 2.31);
-      var winGlass = new THREE.Mesh(new THREE.CircleGeometry(0.38, 14), glowWinMat);
-      winGlass.position.set(wx, 2.05, 2.29);
-      hg.add(winFrame, winGlass);
-    });
+    // Framed paned Tudor casement windows with shutters & stone sills (front & sides)
+    function addWindow(wx, wy, wz, ry) {
+      var wg = new THREE.Group();
+      wg.position.set(wx, wy, wz);
+      wg.rotation.y = ry || 0;
+      var pane = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.88), glassMat);
+      var fTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.10, 0.12), timberMat); fTop.position.y = 0.48;
+      var fSill = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.12, 0.18), stoneMat); fSill.position.y = -0.49;
+      var fL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.92, 0.12), timberMat); fL.position.x = -0.41;
+      var fR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.92, 0.12), timberMat); fR.position.x = 0.41;
+      var mV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.88, 0.06), timberMat); mV.position.z = 0.02;
+      var mH = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.06), timberMat); mH.position.z = 0.02;
+      var shutL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.86, 0.06), shutterMat); shutL.position.set(-0.62, 0, 0.03);
+      var shutR = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.86, 0.06), shutterMat); shutR.position.set(0.62, 0, 0.03);
+      wg.add(pane, fTop, fSill, fL, fR, mV, mH, shutL, shutR);
+      hg.add(wg);
+    }
+    addWindow(-1.72, 1.98, 2.26, 0);
+    addWindow(1.72, 1.98, 2.26, 0);
+    addWindow(-2.68, 2.02, -0.65, -Math.PI / 2);
+    addWindow(2.68, 2.02, -0.65, Math.PI / 2);
 
-    // Side glowing windows
-    [-2.74, 2.74].forEach(function (sx) {
-      var sg = new THREE.Mesh(new THREE.CircleGeometry(0.44, 12), glowWinMat);
-      sg.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-      sg.position.set(sx, 2.0, 0);
-      hg.add(sg);
-    });
+    // Tapered fieldstone chimney with beveled hearth cap
+    var chimBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 2.8, 0.96), stoneMat);
+    chimBase.position.set(1.62, 4.45, -1.08);
+    chimBase.castShadow = true; chimBase.receiveShadow = true;
+    var chimFlue = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.05, 0.78), stoneMat);
+    chimFlue.position.set(1.62, 5.85, -1.08);
+    var chimCap = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.16, 0.94), stoneMat);
+    chimCap.position.set(1.62, 6.38, -1.08);
+    hg.add(chimBase, chimFlue, chimCap);
 
     return hg;
   }
 
   function buildTimberBuyerNpc() {
-    var PA = global.PainterlyArt;
-    var bark = PA ? PA.makeBarkTexture('#6b472b') : {};
-    var cloth = PA ? PA.makeCreatureTexture('#2f7a3e', 'organic') : {};
-    var skin = PA ? PA.makeCreatureTexture('#f1c27d', 'organic') : {};
-
     var npc = new THREE.Group();
     npc.position.set(6, 0, -4);
 
-    var tunicMat = makePainterlyMat({ color: 0x6f4524, roughness: 0.88, vertexColors: true });
-    var cloakMat = makePainterlyMat({
-      color: 0xffffff,
-      map: cloth.map || null,
-      normalMap: cloth.normalMap || null,
-      roughnessMap: cloth.roughnessMap || null,
-      roughness: cloth.roughnessMap ? 1.0 : 0.86,
-      vertexColors: true
+    // Subtle cobblestone ground welcome ring under the merchant
+    var ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 0.78, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffe29a, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    npc.add(ring);
+
+    loadCachedGltf('assets/cc0/village/merchant_npc.glb', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var model = gltf.scene.clone();
+      normalizeGlbToHeight(model, 1.90, true);
+      model.traverse(function (n) {
+        if (n.isMesh) {
+          n.castShadow = true;
+          n.receiveShadow = true;
+          if (n.material) n.material.envMapIntensity = 1.1;
+        }
+      });
+      var holder = new THREE.Group();
+      holder.rotation.y = -0.62;
+      holder.add(model);
+      npc.add(holder);
     });
-    var skinMat = makePainterlyMat({
-      color: 0xffffff,
-      map: skin.map || null,
-      normalMap: skin.normalMap || null,
-      roughness: 0.8
-    });
-    var woodMat = makePainterlyMat({ color: 0xffffff, map: bark.map || null, roughness: 0.92 });
-
-    // Layered woodland forester robe & tunic
-    var robeGeo = buildOrganicLathe([[0.58, 0.02], [0.5, 0.55], [0.44, 1.15], [0.48, 1.48], [0.22, 1.65]], 12, 0.025, 4.1);
-    var robe = new THREE.Mesh(robeGeo, tunicMat);
-    addSoftContour(robe, 1.04);
-    npc.add(robe);
-
-    // Draped forest cloak over shoulders (cleanly outside chest tunic)
-    var cloakGeo = buildOrganicLathe([[0.66, 0.45], [0.58, 1.15], [0.51, 1.56], [0.28, 1.68]], 12, 0.03, 7.7);
-    cloakGeo.scale(1.12, 1, 1.04);
-    var cloak = new THREE.Mesh(cloakGeo, cloakMat);
-    cloak.position.z = -0.04;
-    cloak.castShadow = true; cloak.receiveShadow = true;
-    npc.add(cloak);
-
-    // Sculpted head + beard
-    var headGeo = sculptOrganicGeo(new THREE.SphereGeometry(0.36, 12, 10), 0.03, 4.2, 2.5);
-    var head = new THREE.Mesh(headGeo, skinMat);
-    head.position.y = 1.98;
-    npc.add(head);
-
-    var beardGeo = buildOrganicLathe([[0.04, -0.28], [0.22, -0.14], [0.28, 0.06], [0.16, 0.14]], 10, 0.03, 8.2);
-    var beard = new THREE.Mesh(beardGeo, makePainterlyMat({ color: 0x6b4b32, roughness: 0.92 }));
-    beard.position.set(0, 1.82, 0.16);
-    npc.add(beard);
-
-    // Floppy wide-brimmed forester hat
-    var hatGeo = buildOrganicLathe([[0.68, 0], [0.64, 0.05], [0.38, 0.12], [0.32, 0.36], [0.15, 0.62], [0.02, 0.72]], 14, 0.045, 5.9);
-    var hat = new THREE.Mesh(hatGeo, cloakMat);
-    hat.position.y = 2.22;
-    hat.rotation.z = 0.08;
-    addSoftContour(hat, 1.045);
-    npc.add(hat);
-
-    // Bundle of cut timber logs strapped on back
-    for (var l = 0; l < 3; l++) {
-      var logPts = [new THREE.Vector3(-0.22 + l * 0.22, 0.95, -0.45), new THREE.Vector3(-0.2 + l * 0.2, 1.58, -0.48)];
-      npc.add(new THREE.Mesh(buildVariableTube(logPts, function () { return 0.1; }, 6, 7), woodMat));
-    }
-
-    // Warm hand lantern
-    var glowMat = makePainterlyMat({ color: 0xffe484, emissive: 0xffa726, emissiveIntensity: 1.2, roughness: 0.3 });
-    var lan = new THREE.Mesh(sculptOrganicGeo(new THREE.IcosahedronGeometry(0.14, 1), 0.02, 4, 1), glowMat);
-    lan.position.set(0.54, 1.15, 0.32);
-    npc.add(lan);
 
     return npc;
   }
@@ -1307,442 +1446,101 @@
     return g;
   }
 
-  /* ==================== ORGANIC MONSTER SCULPTOR (14 ARCHETYPES) ==================== */
-  function buildOrganicMonsterMesh(def) {
-    var PA = global.PainterlyArt;
-    var arch = def.archetype;
-    var pat = (arch === 'wolf' || arch === 'boar' || arch === 'minotaur') ? 'fur'
-      : (arch === 'drake' || arch === 'chimera') ? 'scales'
-      : (arch === 'golem') ? 'stone'
-      : (arch === 'slime') ? 'slime' : 'organic';
+  /* ==================== REAL 3D GLB MONSTER LOADER (14 ARCHETYPES) ==================== */
+  var MONSTER_GLB_SPECS = {
+    slime:     { url: 'assets/cc0/monsters/slime.glb',     height: 1.35, rotY: 0, hover: 0.0 },
+    wolf:      { url: 'assets/cc0/monsters/wolf.glb',      height: 1.28, rotY: 0, hover: 0.0 },
+    boar:      { url: 'assets/cc0/monsters/boar.glb',      height: 1.18, rotY: 0, hover: 0.0 },
+    goblin:    { url: 'assets/cc0/monsters/goblin.glb',    height: 1.55, rotY: 0, hover: 0.0 },
+    spider:    { url: 'assets/cc0/monsters/spider.glb',    height: 1.12, rotY: 0, hover: 0.0 },
+    skeleton:  { url: 'assets/cc0/monsters/skeleton.glb',  height: 2.02, rotY: 0, hover: 0.0 },
+    orc:       { url: 'assets/cc0/monsters/orc.glb',       height: 2.08, rotY: 0, hover: 0.0 },
+    elemental: { url: 'assets/cc0/monsters/elemental.glb', height: 1.98, rotY: 0, hover: 0.24 },
+    golem:     { url: 'assets/cc0/monsters/golem.glb',     height: 2.18, rotY: 0, hover: 0.0 },
+    wraith:    { url: 'assets/cc0/monsters/wraith.glb',    height: 2.06, rotY: 0, hover: 0.28 },
+    drake:     { url: 'assets/cc0/monsters/drake.glb',     height: 2.02, rotY: 0, hover: 0.22 },
+    minotaur:  { url: 'assets/cc0/monsters/minotaur.glb',  height: 2.15, rotY: 0, hover: 0.0 },
+    harpy:     { url: 'assets/cc0/monsters/harpy.glb',     height: 1.95, rotY: 0, hover: 0.26 },
+    chimera:   { url: 'assets/cc0/monsters/chimera.glb',   height: 2.15, rotY: 0, hover: 0.0 }
+  };
 
-    var cTex = PA ? PA.makeCreatureTexture(def.color, pat) : {};
-    var bodyMat = makePainterlyMat({
-      color: 0xffffff,
-      map: cTex.map || null,
-      normalMap: cTex.normalMap || null,
-      normalScale: new THREE.Vector2(1.08, 1.08),
-      roughnessMap: cTex.roughnessMap || null,
-      roughness: arch === 'slime' ? 0.22 : (cTex.roughnessMap ? 1.0 : 0.88),
-      metalness: arch === 'golem' ? 0.08 : 0.03,
-      envMapIntensity: 0.9,
-      transparent: arch === 'slime',
-      opacity: arch === 'slime' ? 0.82 : 1,
-      emissive: arch === 'elemental' ? new THREE.Color(def.color) : 0x000000,
-      emissiveIntensity: arch === 'elemental' ? 0.22 : 0,
-      vertexColors: arch !== 'slime'
-    });
+  function normalizeGlbToHeight(root, targetHeight, groundOnY0) {
+    var box = new THREE.Box3().setFromObject(root);
+    var size = new THREE.Vector3();
+    var center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    var maxSpan = Math.max(0.05, size.y);
+    var sc = targetHeight / maxSpan;
+    root.scale.setScalar(sc);
+    root.position.set(
+      -center.x * sc,
+      groundOnY0 ? (-box.min.y * sc) : (-center.y * sc),
+      -center.z * sc
+    );
+    return size.clone().multiplyScalar(sc);
+  }
+
+  function buildOrganicMonsterMesh(def) {
+    var arch = def.archetype;
+    var spec = MONSTER_GLB_SPECS[arch] || MONSTER_GLB_SPECS.goblin;
 
     var g = new THREE.Group();
-    var anim = { kind: arch, legs: [], wings: [], floatParts: [], bodyPart: null, tailPart: null };
+    var visualPivot = new THREE.Group();
+    g.add(visualPivot);
 
-    function attach(mesh, x, y, z, noOutline) {
-      mesh.position.set(x || 0, y || 0, z || 0);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      if (!noOutline && arch !== 'slime' && arch !== 'wraith' && arch !== 'elemental') addSoftContour(mesh, 1.055);
-      g.add(mesh);
-      return mesh;
-    }
+    var anim = {
+      kind: arch,
+      visualPivot: visualPivot,
+      hoverBase: spec.hover || 0,
+      mats: [],
+      legs: [],
+      wings: [],
+      floatParts: [],
+      bodyPart: null,
+      tailPart: null
+    };
 
-    function addJointedLimb(hx, hy, hz, pts, radFn, phase, mat, noOutline) {
-      var piv = new THREE.Group();
-      piv.position.set(hx, hy, hz);
-      var m = new THREE.Mesh(buildVariableTube(pts, radFn, 9, 6), mat || bodyMat);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      if (!noOutline) addSoftContour(m, 1.055);
-      piv.add(m);
-      g.add(piv);
-      anim.legs.push({ mesh: piv, phase: phase });
-      return piv;
-    }
-
-    var boneMat = makePainterlyMat({ color: 0xd9cdb3, roughness: 0.78 });
-    var darkMat = makePainterlyMat({ color: 0x262124, roughness: 0.88 });
-    var steelMat = makePainterlyMat({ color: 0x7c8794, roughness: 0.36, metalness: 0.82, envMapIntensity: 1.3 });
-    var woodMat = makePainterlyMat({ color: 0x573b22, roughness: 0.92 });
-
-    if (arch === 'slime') {
-      // Melted organic dome with ruffled base & floating translucent core
-      var domeGeo = buildOrganicLathe(
-        [[0.94, 0.02], [0.96, 0.14], [0.82, 0.45], [0.66, 0.86], [0.36, 1.14], [0, 1.22]],
-        18, 0.08, 3.2
-      );
-      var dome = attach(new THREE.Mesh(domeGeo, bodyMat), 0, 0, 0, true);
-      anim.bodyPart = dome;
-
-      var coreCol = new THREE.Color(def.color).multiplyScalar(0.5);
-      var coreMat = makePainterlyMat({ color: coreCol, emissive: coreCol, emissiveIntensity: 0.35, roughness: 0.35 });
-      var core = attach(new THREE.Mesh(sculptOrganicGeo(new THREE.IcosahedronGeometry(0.32, 1), 0.06, 3, 2), coreMat), 0, 0.56, 0, true);
-      anim.floatParts.push(core);
-    } else if (arch === 'spider') {
-      // Mottled bulbous abdomen + cephalothorax + fangs + 8 joint-pivoted curved legs
-      var abdGeo = sculptOrganicGeo(new THREE.SphereGeometry(0.56, 14, 12), 0.06, 3.5, 4.1, 'body');
-      abdGeo.scale(1.0, 0.85, 1.25);
-      attach(new THREE.Mesh(abdGeo, bodyMat), 0, 0.56, -0.35);
-
-      var cephGeo = sculptOrganicGeo(new THREE.SphereGeometry(0.34, 12, 10), 0.03, 4.2, 1.9, 'body');
-      cephGeo.scale(1.0, 0.8, 1.1);
-      attach(new THREE.Mesh(cephGeo, bodyMat), 0, 0.48, 0.36);
-
-      [-0.12, 0.12].forEach(function (fx) {
-        var fPts = [new THREE.Vector3(fx, 0.44, 0.6), new THREE.Vector3(fx * 1.4, 0.36, 0.78), new THREE.Vector3(fx * 0.5, 0.22, 0.82)];
-        attach(new THREE.Mesh(buildVariableTube(fPts, function (u) { return 0.055 * (1 - u * 0.7); }, 6, 6), darkMat), 0, 0, 0, true);
-      });
-
-      for (var side = -1; side <= 1; side += 2) {
-        for (var l = 0; l < 4; l++) {
-          var zOff = 0.28 - l * 0.22;
-          var legPts = [
-            new THREE.Vector3(0, 0, 0),
-            new THREE.Vector3(side * 0.48, 0.36, (1.5 - l) * 0.12),
-            new THREE.Vector3(side * 0.79, -0.06, (1.5 - l) * 0.2),
-            new THREE.Vector3(side * 0.88, -0.44, (1.5 - l) * 0.24)
-          ];
-          addJointedLimb(side * 0.26, 0.48, zOff, legPts, function (u) { return 0.072 * (1 - u * 0.55); }, l * 1.3 + (side > 0 ? 0 : Math.PI));
-        }
-      }
-    } else if (arch === 'wolf' || arch === 'boar') {
-      var torsoCurve = [
-        new THREE.Vector3(0, 0.72, -0.58),
-        new THREE.Vector3(0, 0.78, -0.1),
-        new THREE.Vector3(0, 0.84, 0.42)
-      ];
-      var torsoGeo = buildVariableTube(torsoCurve, function (u) {
-        return arch === 'boar' ? (0.34 + Math.sin(u * Math.PI) * 0.18) : (0.28 + Math.sin(u * Math.PI) * 0.15);
-      }, 14, 12);
-      sculptOrganicGeo(torsoGeo, 0.035, 3.2, 6.2, 'body');
-      anim.bodyPart = attach(new THREE.Mesh(torsoGeo, bodyMat), 0, 0, 0);
-
-      var headGeo = sculptOrganicGeo(new THREE.SphereGeometry(arch === 'boar' ? 0.34 : 0.3, 12, 10), 0.04, 4, 2.7, 'body');
-      headGeo.scale(0.92, 0.88, 1.28);
-      attach(new THREE.Mesh(headGeo, bodyMat), 0, 0.96, 0.76);
-
-      if (arch === 'wolf') {
-        [-0.17, 0.17].forEach(function (ex) {
-          var earPts = [new THREE.Vector3(ex, 1.15, 0.68), new THREE.Vector3(ex * 1.25, 1.44, 0.62)];
-          attach(new THREE.Mesh(buildVariableTube(earPts, function (u) { return 0.09 * (1 - u * 0.8); }, 6, 6), bodyMat), 0, 0, 0, true);
-        });
-        var wTail = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.14, -0.42), new THREE.Vector3(0, 0.02, -0.72)];
-        var tailPiv = new THREE.Group();
-        tailPiv.position.set(0, 0.76, -0.6);
-        var tm = new THREE.Mesh(buildVariableTube(wTail, function (u) { return 0.08 + Math.sin(u * Math.PI) * 0.07; }, 10, 7), bodyMat);
-        tm.castShadow = true;
-        tailPiv.add(tm);
-        g.add(tailPiv);
-        anim.tailPart = tailPiv;
-      } else {
-        [-0.16, 0.16].forEach(function (tx) {
-          var tuskPts = [new THREE.Vector3(tx, 0.84, 0.98), new THREE.Vector3(tx * 1.65, 0.96, 1.16), new THREE.Vector3(tx * 1.35, 1.16, 1.06)];
-          attach(new THREE.Mesh(buildVariableTube(tuskPts, function (u) { return 0.055 * (1 - u * 0.8); }, 8, 6), boneMat), 0, 0, 0, true);
-        });
-      }
-
-      [-0.24, 0.24].forEach(function (lx, si) {
-        [-0.4, 0.42].forEach(function (lz, fi) {
-          var lp = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(lx * 0.12, -0.31, -0.08), new THREE.Vector3(0, -0.61, 0.04)];
-          addJointedLimb(lx, 0.65, lz, lp, function (u) { return 0.11 * (1 - u * 0.35); }, (si + fi) * 1.5);
-        });
-      });
-    } else if (arch === 'drake' || arch === 'harpy') {
-      var bodyLathe = buildOrganicLathe(
-        [[0.04, -0.4], [0.36, -0.1], [0.48, 0.35], [0.38, 0.78], [0.18, 1.0]],
-        14, 0.04, 3.3, 'body'
-      );
-      bodyLathe.rotateX(0.32);
-      anim.bodyPart = attach(new THREE.Mesh(bodyLathe, bodyMat), 0, 1.05, 0);
-
-      var neckPts = [new THREE.Vector3(0, 1.48, 0.25), new THREE.Vector3(0, 1.78, 0.48), new THREE.Vector3(0, 1.94, 0.72)];
-      attach(new THREE.Mesh(buildVariableTube(neckPts, function (u) { return 0.22 - u * 0.06; }, 8, 8), bodyMat), 0, 0, 0);
-      var dHead = sculptOrganicGeo(new THREE.SphereGeometry(0.28, 12, 10), 0.04, 4, 5.1, 'body');
-      dHead.scale(0.9, 0.85, 1.38);
-      attach(new THREE.Mesh(dHead, bodyMat), 0, 1.96, 0.88);
-
-      if (arch === 'harpy') {
-        var beakPts = [new THREE.Vector3(0, 1.96, 1.22), new THREE.Vector3(0, 1.92, 1.45), new THREE.Vector3(0, 1.76, 1.48)];
-        attach(new THREE.Mesh(buildVariableTube(beakPts, function (u) { return 0.09 * (1 - u * 0.8); }, 6, 6), makePainterlyMat({ color: 0xb68a3e, roughness: 0.65 })), 0, 0, 0, true);
-        var crestPts = [new THREE.Vector3(0, 2.16, 0.84), new THREE.Vector3(0, 2.38, 0.55), new THREE.Vector3(0, 2.28, 0.28)];
-        attach(new THREE.Mesh(buildVariableTube(crestPts, function (u) { return 0.08 * (1 - u * 0.7); }, 6, 6), bodyMat), 0, 0, 0, true);
-      } else {
-        [-1, 1].forEach(function (hs) {
-          var dhPts = [new THREE.Vector3(hs * 0.16, 2.12, 0.78), new THREE.Vector3(hs * 0.34, 2.36, 0.48)];
-          attach(new THREE.Mesh(buildVariableTube(dhPts, function (u) { return 0.07 * (1 - u * 0.75); }, 6, 6), boneMat), 0, 0, 0, true);
-        });
-      }
-
-      var wingMat = makePainterlyMat({
-        color: 0xc2b2a4,
-        map: cTex.map || null,
-        normalMap: cTex.normalMap || null,
-        roughnessMap: cTex.roughnessMap || null,
-        roughness: cTex.roughnessMap ? 1.0 : 0.82,
-        side: THREE.DoubleSide
-      });
-      [-1, 1].forEach(function (side) {
-        var wingGroup = new THREE.Group();
-        wingGroup.position.set(side * 0.28, 1.48, 0.05);
-        var wPts = [
-          [0, 0], [side * 0.65, 0.55], [side * 1.45, 0.45],
-          [side * 1.15, -0.05], [side * 0.85, -0.32], [side * 0.42, -0.18], [0, -0.35]
-        ];
-        var wGeo = buildExtrudedContour(wPts, 0.03, 0.01, 10, true);
-        var wMesh = new THREE.Mesh(wGeo, wingMat);
-        wMesh.castShadow = true;
-        wMesh.receiveShadow = true;
-        wingGroup.add(wMesh);
-        g.add(wingGroup);
-        anim.wings.push({ mesh: wingGroup, side: side });
-      });
-
-      var dtPts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.14, -0.14, -0.53), new THREE.Vector3(-0.08, 0.04, -1.07)];
-      var dTailPiv = new THREE.Group();
-      dTailPiv.position.set(0, 0.88, -0.35);
-      var dtm = new THREE.Mesh(buildVariableTube(dtPts, function (u) { return 0.16 * (1 - u * 0.82); }, 10, 7), bodyMat);
-      dtm.castShadow = true;
-      dTailPiv.add(dtm);
-      g.add(dTailPiv);
-      anim.tailPart = dTailPiv;
-    } else if (arch === 'wraith' || arch === 'elemental') {
-      if (arch === 'wraith') {
-        var wShroudTex = PA ? PA.makeCreatureTexture('#3c393e', 'organic') : {};
-        var shroudMat = makePainterlyMat({
-          color: 0xffffff,
-          map: wShroudTex.map || cTex.map || null,
-          normalMap: wShroudTex.normalMap || cTex.normalMap || null,
-          roughnessMap: wShroudTex.roughnessMap || cTex.roughnessMap || null,
-          roughness: 0.94,
-          vertexColors: true
-        });
-        var shroudGeo = buildOrganicLathe(
-          [[0.78, 0.18], [0.64, 0.65], [0.46, 1.35], [0.38, 1.92], [0.16, 2.2]],
-          16, 0.12, 8.8, 'body'
-        );
-        anim.bodyPart = attach(new THREE.Mesh(shroudGeo, shroudMat), 0, 0, 0, true);
-        var cowlGeo = sculptOrganicGeo(new THREE.SphereGeometry(0.42, 12, 10), 0.06, 3.6, 2.2, 'body');
-        cowlGeo.scale(1, 1.15, 1.18);
-        attach(new THREE.Mesh(cowlGeo, shroudMat), 0, 2.15, 0.08, true);
-        [-1, 1].forEach(function (side) {
-          var armPts = [new THREE.Vector3(side * 0.35, 1.65, 0.1), new THREE.Vector3(side * 0.72, 1.42, 0.42), new THREE.Vector3(side * 0.62, 1.24, 0.68)];
-          attach(new THREE.Mesh(buildVariableTube(armPts, function (u) { return 0.12 * (1 - u * 0.7); }, 8, 6), shroudMat), 0, 0, 0, true);
-        });
-      } else {
-        var coreGeo = sculptOrganicGeo(new THREE.IcosahedronGeometry(0.62, 2), 0.16, 2.8, 7.1, 'body');
-        anim.bodyPart = attach(new THREE.Mesh(coreGeo, bodyMat), 0, 1.65, 0, true);
-        for (var r = 0; r < 2; r++) {
-          var ribPts = [];
-          for (var k = 0; k <= 8; k++) {
-            var ka = (k / 8) * Math.PI * 2 + r * 1.5;
-            ribPts.push(new THREE.Vector3(Math.cos(ka) * 0.78, 0.65 + (k / 8) * 1.75, Math.sin(ka) * 0.78));
+    var tintCol = new THREE.Color(def.color || '#ffffff');
+    loadCachedGltf(spec.url, function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var holder = new THREE.Group();
+      var model = gltf.scene.clone();
+      model.traverse(function (n) {
+        if (n.isMesh) {
+          n.castShadow = true;
+          n.receiveShadow = true;
+          if (n.material) {
+            var cloneMat = function (m) {
+              var cm = m.clone();
+              if (cm.color) cm.color.lerp(tintCol, 0.22);
+              cm.envMapIntensity = 1.05;
+              cm.userData = cm.userData || {};
+              cm.userData.baseEmissive = cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000);
+              cm.userData.baseEmissiveIntensity = cm.emissiveIntensity || 0;
+              anim.mats.push(cm);
+              return cm;
+            };
+            n.material = Array.isArray(n.material) ? n.material.map(cloneMat) : cloneMat(n.material);
           }
-          var rib = attach(new THREE.Mesh(buildVariableTube(ribPts, function (u) { return Math.sin(u * Math.PI) * 0.14; }, 16, 6, false), bodyMat), 0, 0, 0, true);
-          anim.floatParts.push(rib);
         }
-      }
-    } else if (arch === 'chimera') {
-      var cTorsoPts = [new THREE.Vector3(0, 0.96, -0.78), new THREE.Vector3(0, 1.05, 0), new THREE.Vector3(0, 1.16, 0.72)];
-      anim.bodyPart = attach(new THREE.Mesh(buildVariableTube(cTorsoPts, function (u) { return 0.44 + Math.sin(u * Math.PI) * 0.22; }, 14, 12), bodyMat), 0, 0, 0);
-
-      var maneTex = PA ? PA.makeCreatureTexture('#4a311c', 'fur') : {};
-      var maneMat = makePainterlyMat({
-        color: 0xffffff,
-        map: maneTex.map || null,
-        normalMap: maneTex.normalMap || null,
-        roughnessMap: maneTex.roughnessMap || null,
-        roughness: maneTex.roughnessMap ? 1.0 : 0.92,
-        vertexColors: true
       });
-      var mane = attach(new THREE.Mesh(sculptOrganicGeo(new THREE.IcosahedronGeometry(0.56, 2), 0.12, 3.8, 1.5), maneMat), -0.42, 1.52, 0.96);
-      mane.scale.set(1.05, 1.05, 0.85);
-      var lHead = attach(new THREE.Mesh(sculptOrganicGeo(new THREE.SphereGeometry(0.36, 12, 10), 0.04, 4, 2), bodyMat), -0.42, 1.52, 1.16);
-      lHead.scale.set(0.95, 0.9, 1.2);
-
-      var goatTex = PA ? PA.makeCreatureTexture('#8d7c63', 'fur') : {};
-      var goatMat = makePainterlyMat({
-        color: 0xffffff,
-        map: goatTex.map || null,
-        normalMap: goatTex.normalMap || null,
-        roughnessMap: goatTex.roughnessMap || null,
-        roughness: goatTex.roughnessMap ? 1.0 : 0.88,
-        vertexColors: true
-      });
-      var gHead = attach(new THREE.Mesh(sculptOrganicGeo(new THREE.SphereGeometry(0.34, 12, 10), 0.04, 4, 6), goatMat), 0.42, 1.55, 1.1);
-      gHead.scale.set(0.85, 0.9, 1.25);
-      [-1, 1].forEach(function (hs) {
-        var ghPts = [new THREE.Vector3(0.42 + hs * 0.14, 1.78, 1.02), new THREE.Vector3(0.42 + hs * 0.34, 2.15, 0.82), new THREE.Vector3(0.42 + hs * 0.44, 2.24, 0.56)];
-        attach(new THREE.Mesh(buildVariableTube(ghPts, function (u) { return 0.075 * (1 - u * 0.72); }, 8, 6), boneMat), 0, 0, 0, true);
-      });
-
-      var sTailPts = [
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(0.48, 0.25, -0.53),
-        new THREE.Vector3(0.25, 0.85, -0.63),
-        new THREE.Vector3(0.35, 1.12, -0.23)
-      ];
-      var serpTex = PA ? PA.makeCreatureTexture('#3a482d', 'scales') : {};
-      var serpentMat = makePainterlyMat({
-        color: 0xffffff,
-        map: serpTex.map || null,
-        normalMap: serpTex.normalMap || null,
-        roughnessMap: serpTex.roughnessMap || null,
-        roughness: serpTex.roughnessMap ? 1.0 : 0.76,
-        vertexColors: true
-      });
-      var cTailPiv = new THREE.Group();
-      cTailPiv.position.set(0, 1.0, -0.82);
-      var stm = new THREE.Mesh(buildVariableTube(sTailPts, function (u) { return 0.14 - u * 0.04; }, 14, 8), serpentMat);
-      stm.castShadow = true;
-      cTailPiv.add(stm);
-      var viperHead = new THREE.Mesh(sculptOrganicGeo(new THREE.SphereGeometry(0.2, 10, 8), 0.03, 4, 9), serpentMat);
-      viperHead.position.set(0.35, 1.12, -0.14);
-      viperHead.scale.set(0.85, 0.7, 1.35);
-      viperHead.castShadow = true;
-      cTailPiv.add(viperHead);
-      g.add(cTailPiv);
-      anim.tailPart = cTailPiv;
-
-      var cWingTex = PA ? PA.makeCreatureTexture('#483135', 'organic') : {};
-      var cWingMat = makePainterlyMat({
-        color: 0xc2b2aa,
-        map: cWingTex.map || null,
-        normalMap: cWingTex.normalMap || null,
-        roughnessMap: cWingTex.roughnessMap || null,
-        roughness: cWingTex.roughnessMap ? 1.0 : 0.8,
-        side: THREE.DoubleSide
-      });
-      [-1, 1].forEach(function (side) {
-        var wg = new THREE.Group();
-        wg.position.set(side * 0.42, 1.42, 0.1);
-        var wPts = [[0, 0], [side * 0.85, 0.75], [side * 1.75, 0.55], [side * 1.4, -0.1], [side * 0.9, -0.4], [0, -0.35]];
-        var wm = new THREE.Mesh(buildExtrudedContour(wPts, 0.04, 0.01, 10, true), cWingMat);
-        wm.castShadow = true;
-        wm.receiveShadow = true;
-        wg.add(wm);
-        g.add(wg);
-        anim.wings.push({ mesh: wg, side: side });
-      });
-
-      [-0.36, 0.36].forEach(function (lx, si) {
-        [-0.58, 0.55].forEach(function (lz, fi) {
-          var lp = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(lx * 0.1, -0.43, -0.08), new THREE.Vector3(0, -0.8, 0.06)];
-          addJointedLimb(lx, 0.85, lz, lp, function (u) { return 0.16 * (1 - u * 0.3); }, (si + fi) * 1.4);
-        });
-      });
-    } else {
-      var isHeavy = (arch === 'golem' || arch === 'minotaur' || arch === 'orc');
-      var torsoGeo;
-      if (arch === 'golem') {
-        torsoGeo = sculptOrganicGeo(new THREE.IcosahedronGeometry(0.68, 2), 0.16, 2.3, 4.4, 'stone');
-        torsoGeo.scale(1.08, 1.18, 0.85);
-      } else if (arch === 'skeleton') {
-        torsoGeo = buildOrganicLathe([[0.22, 0], [0.16, 0.25], [0.34, 0.55], [0.36, 0.88], [0.16, 1.05]], 12, 0.04, 5.2, 'body');
-        torsoGeo.scale(1.1, 1, 0.72);
-      } else {
-        torsoGeo = buildOrganicLathe([[0.32, 0], [0.36, 0.35], [0.52, 0.75], [0.46, 1.06], [0.22, 1.18]], 14, 0.04, 3.1, 'body');
-        torsoGeo.scale(isHeavy ? 1.18 : 0.96, 1, 0.78);
-      }
-      anim.bodyPart = attach(new THREE.Mesh(torsoGeo, bodyMat), 0, 0.72, 0);
-
-      var hScale = arch === 'goblin' ? 1.15 : 1.0;
-      var headGeo = sculptOrganicGeo(new THREE.SphereGeometry(0.36 * hScale, 12, 10), arch === 'golem' ? 0.08 : 0.04, 4.2, 6.4, 'body');
-      if (arch === 'minotaur') headGeo.scale(1.05, 0.95, 1.28);
-      attach(new THREE.Mesh(headGeo, bodyMat), 0, 2.02, arch === 'minotaur' ? 0.14 : 0.04);
-
-      if (arch === 'goblin') {
-        [-1, 1].forEach(function (side) {
-          var ePts = [new THREE.Vector3(side * 0.32, 2.08, 0), new THREE.Vector3(side * 0.75, 2.2, -0.08), new THREE.Vector3(side * 0.95, 2.04, -0.14)];
-          attach(new THREE.Mesh(buildVariableTube(ePts, function (u) { return 0.11 * (1 - u * 0.8); }, 6, 6), bodyMat), 0, 0, 0);
-        });
-        var clubPts = [new THREE.Vector3(0.54, 0.78, 0.28), new THREE.Vector3(0.56, 1.08, 0.72)];
-        attach(new THREE.Mesh(buildVariableTube(clubPts, function (u) { return 0.05 + u * 0.08; }, 7, 6), woodMat), 0, 0, 0, true);
-      } else if (arch === 'orc') {
-        [-0.14, 0.14].forEach(function (tx) {
-          var ot = [new THREE.Vector3(tx, 1.88, 0.34), new THREE.Vector3(tx * 1.15, 2.04, 0.44)];
-          attach(new THREE.Mesh(buildVariableTube(ot, function (u) { return 0.045 * (1 - u * 0.8); }, 5, 5), boneMat), 0, 0, 0, true);
-        });
-        var orcHaft = [new THREE.Vector3(0.72, 0.72, 0.18), new THREE.Vector3(0.72, 0.92, 0.68)];
-        attach(new THREE.Mesh(buildVariableTube(orcHaft, function () { return 0.045; }, 6, 6), woodMat), 0, 0, 0, true);
-        var axeBlade = new THREE.Mesh(buildExtrudedContour([[0, 0], [0.28, 0.16], [0.34, -0.18], [0, -0.08]], 0.04, 0.01, 6, false), steelMat);
-        axeBlade.rotation.y = Math.PI / 2;
-        attach(axeBlade, 0.72, 0.92, 0.68);
-      } else if (arch === 'skeleton') {
-        var sabrePts = [new THREE.Vector3(0.54, 0.8, 0.26), new THREE.Vector3(0.5, 1.08, 0.75), new THREE.Vector3(0.45, 1.32, 0.98)];
-        attach(new THREE.Mesh(buildVariableTube(sabrePts, function (u) { return 0.04 * (1 - u * 0.55); }, 8, 5), steelMat), 0, 0, 0, true);
-      } else if (arch === 'minotaur') {
-        [-1, 1].forEach(function (side) {
-          var hPts = [new THREE.Vector3(side * 0.28, 2.22, 0.1), new THREE.Vector3(side * 0.68, 2.48, 0.22), new THREE.Vector3(side * 0.76, 2.86, 0.42)];
-          attach(new THREE.Mesh(buildVariableTube(hPts, function (u) { return 0.11 * (1 - u * 0.78); }, 10, 7), boneMat), 0, 0, 0);
-        });
-        var mHaft = [new THREE.Vector3(0.72, 0.72, 0.18), new THREE.Vector3(0.76, 1.02, 0.78)];
-        attach(new THREE.Mesh(buildVariableTube(mHaft, function () { return 0.055; }, 6, 6), woodMat), 0, 0, 0, true);
-        var mAxe = new THREE.Mesh(buildExtrudedContour([[0, 0.28], [0.38, 0.42], [0.46, 0], [0.38, -0.42], [0, -0.28]], 0.05, 0.01, 8, false), steelMat);
-        mAxe.rotation.y = Math.PI / 2;
-        attach(mAxe, 0.76, 1.02, 0.78);
-      } else if (arch === 'golem') {
-        var runeCore = new THREE.Mesh(
-          sculptOrganicGeo(new THREE.OctahedronGeometry(0.22, 0), 0.03, 5, 1),
-          makePainterlyMat({ color: 0x3b82a6, emissive: 0x25637d, emissiveIntensity: 0.75, roughness: 0.35 })
-        );
-        attach(runeCore, 0, 1.32, 0.56, true);
-      }
-
-      [-1, 1].forEach(function (side) {
-        var armPts = [
-          new THREE.Vector3(side * (isHeavy ? 0.62 : 0.46), 1.62, 0),
-          new THREE.Vector3(side * (isHeavy ? 0.78 : 0.58), 1.18, 0.14),
-          new THREE.Vector3(side * (isHeavy ? 0.72 : 0.52), 0.78, 0.26)
-        ];
-        attach(new THREE.Mesh(buildVariableTube(armPts, function (u) { return (isHeavy ? 0.18 : 0.12) * (1 - u * 0.15); }, 8, 7), bodyMat), 0, 0, 0);
-
-        var legPts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(side * 0.04, -0.38, 0.06), new THREE.Vector3(0, -0.74, 0)];
-        addJointedLimb(side * 0.24, 0.78, 0, legPts, function (u) { return (isHeavy ? 0.19 : 0.13) * (1 - u * 0.25); }, side > 0 ? 0 : Math.PI);
-      });
-    }
-
-    // Small anatomical recessed eyes with subtle predatory glint (no giant cartoon dots)
-    var eyeColor = def.temperament === 'hostile' ? 0xd96b27 : def.temperament === 'passive' ? 0x6ea35a : 0xc79232;
-    var eyeSocketMat = new THREE.MeshStandardMaterial({ color: 0x161314, roughness: 0.95 });
-    var eyeMat = new THREE.MeshStandardMaterial({
-      color: eyeColor,
-      emissive: eyeColor,
-      emissiveIntensity: def.temperament === 'hostile' ? 0.35 : 0.14,
-      roughness: 0.18,
-      metalness: 0.15
+      normalizeGlbToHeight(model, spec.height, true);
+      holder.rotation.y = spec.rotY || 0;
+      holder.add(model);
+      visualPivot.add(holder);
     });
-    var eyeY = arch === 'slime' ? 0.68 : arch === 'spider' ? 0.53 : (arch === 'wolf' || arch === 'boar' ? 1.02 : arch === 'drake' || arch === 'harpy' ? 2.0 : arch === 'chimera' ? 1.58 : arch === 'wraith' ? 2.16 : arch === 'elemental' ? 1.7 : 2.04);
-    var eyeZ = arch === 'slime' ? 0.69 : arch === 'spider' ? 0.68 : (arch === 'wolf' || arch === 'boar' ? 1.1 : arch === 'drake' || arch === 'harpy' ? 1.21 : arch === 'chimera' ? 1.48 : arch === 'wraith' ? 0.46 : arch === 'elemental' ? 0.6 : (arch === 'minotaur' ? 0.55 : arch === 'goblin' ? 0.43 : 0.40));
-    function addAnatomicalEye(ex, ey, ez) {
-      var socket = new THREE.Mesh(new THREE.SphereGeometry(0.046, 7, 6), eyeSocketMat);
-      socket.scale.set(1.15, 0.78, 0.65);
-      socket.position.set(ex, ey, ez - 0.014);
-      g.add(socket);
 
-      var iris = new THREE.Mesh(new THREE.SphereGeometry(0.032, 7, 6), eyeMat);
-      iris.position.set(ex, ey, ez);
-      g.add(iris);
-    }
-    if (arch === 'chimera') {
-      [[-0.53, 1.58, 1.48], [-0.31, 1.58, 1.48], [0.33, 1.6, 1.42], [0.51, 1.6, 1.42]].forEach(function (ep) {
-        addAnatomicalEye(ep[0], ep[1], ep[2]);
-      });
-    } else {
-      [-0.115, 0.115].forEach(function (ex) {
-        addAnatomicalEye(ex, eyeY, eyeZ);
-      });
-    }
-
-    // Grounded champion ring
     if (def.boss) {
       var aura = new THREE.Mesh(
-        new THREE.RingGeometry(0.95, 1.14, 24),
-        new THREE.MeshBasicMaterial({ color: 0xc29346, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false })
+        new THREE.RingGeometry(0.95, 1.16, 24),
+        new THREE.MeshBasicMaterial({ color: 0xc29346, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
       );
       aura.rotation.x = -Math.PI / 2;
       aura.position.y = 0.05;
       g.add(aura);
     }
 
-    // Soft feathered ground contact shadow (shared across all monsters)
     if (!omSharedContactShadowTex) {
       var shadowC = document.createElement('canvas');
       shadowC.width = 64; shadowC.height = 64;
@@ -1756,7 +1554,7 @@
       omSharedContactShadowTex = new THREE.CanvasTexture(shadowC);
     }
     var sh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.9, 1.9),
+      new THREE.PlaneGeometry(2.0, 2.0),
       new THREE.MeshBasicMaterial({ map: omSharedContactShadowTex, transparent: true, depthWrite: false })
     );
     sh.rotation.x = -Math.PI / 2;
@@ -1861,26 +1659,82 @@
       });
     }
 
-    // 2. Real medieval oak barrels & brass lanterns in Realm 0
+    // 2. High-end Medieval Village, Smithy, Market Stall, Well & Windmill Props (Realm 0)
     if (realm.id === 0) {
-      loadCachedGltf('assets/ph/models/barrel/Barrel_01.gltf', function (gltf) {
-        if (!worldGroup.parent || !gltf || !gltf.scene) return;
-        gltf.scene.traverse(function (n) {
-          if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+      var placeGroundedProp = function (url, targetHeight, placements, withShadow) {
+        loadCachedGltf(url, function (gltf) {
+          if (!worldGroup.parent || !gltf || !gltf.scene) return;
+          placements.forEach(function (pl) {
+            var wrap = new THREE.Group();
+            var model = gltf.scene.clone();
+            normalizeGlbToHeight(model, targetHeight * (pl[3] || 1), true);
+            model.traverse(function (n) {
+              if (n.isMesh) {
+                n.castShadow = withShadow !== false;
+                n.receiveShadow = true;
+                if (n.material && n.material.envMapIntensity !== undefined) n.material.envMapIntensity = 1.05;
+              }
+            });
+            wrap.add(model);
+            wrap.position.set(pl[0], getHeightFn(pl[0], pl[1]) - 0.01, pl[1]);
+            wrap.rotation.y = pl[2] || 0;
+            worldGroup.add(wrap);
+          });
         });
-        [
-          [-8.1, -6.3, 0.4, 1.32], [-7.4, -5.7, 1.2, 1.18],
-          [8.3, -7.1, -0.5, 1.3], [7.8, -6.3, 0.9, 1.16],
-          [-31.4, 22.8, 0.8, 1.35], [-32.2, 21.8, 2.1, 1.22],
-          [35.4, -36.4, 0.3, 1.34]
-        ].forEach(function (bp) {
-          var b = gltf.scene.clone();
-          b.position.set(bp[0], getHeightFn(bp[0], bp[1]) - 0.01, bp[1]);
-          b.rotation.y = bp[2];
-          b.scale.setScalar(bp[3]);
-          worldGroup.add(b);
-        });
-      });
+      };
+
+      // Oak wine barrels (replaces explosive barrels near cottages, stall, windmill & watchtower)
+      placeGroundedProp('assets/ph/models/wine_barrel_01/wine_barrel_01.gltf', 0.96, [
+        [-8.1, -6.1, 0.4, 1.0], [-7.3, -5.6, 1.2, 0.92],
+        [8.2, -7.0, -0.5, 1.0], [9.0, -6.4, 0.9, 0.9],
+        [7.7, -2.5, 0.3, 0.95],
+        [-31.4, 22.8, 0.8, 1.04], [-32.2, 21.8, 2.1, 0.94], [-30.8, 21.9, -0.4, 0.9],
+        [35.4, -36.4, 0.3, 1.02]
+      ]);
+
+      // Weathered wooden supply crates
+      placeGroundedProp('assets/ph/models/wooden_crate_01/wooden_crate_01.gltf', 0.78, [
+        [-11.8, -5.2, 0.35, 1.0], [-12.5, -4.7, 1.1, 0.82],
+        [9.5, -3.9, -0.3, 1.0], [10.1, -4.6, 0.45, 0.86],
+        [-30.5, 23.8, 0.25, 1.05], [-31.3, 24.4, 1.4, 0.85],
+        [36.3, -36.0, 0.7, 0.95]
+      ], false);
+
+      // Rustic water well + wooden water buckets
+      placeGroundedProp('assets/cc0/village/water_well.glb', 2.45, [[-5.6, 1.4, 0.45, 1.0]]);
+      placeGroundedProp('assets/ph/models/wooden_bucket_01/wooden_bucket_01.gltf', 0.46, [
+        [-4.5, 1.5, 0.2, 1.0], [-7.8, -6.8, -0.7, 0.95], [12.3, -3.8, 0.4, 1.0]
+      ], false);
+
+      // Covered market stall behind Timber Buyer + treasure chest + woodcutter hatchet
+      placeGroundedProp('assets/cc0/village/market_stall.glb', 2.95, [[8.6, -2.9, -0.62, 1.0]]);
+      placeGroundedProp('assets/ph/models/treasure_chest/treasure_chest.gltf', 0.62, [
+        [7.2, -3.4, -0.5, 1.0], [-8.8, -8.8, 0.5, 0.95]
+      ], false);
+      placeGroundedProp('assets/ph/models/wooden_axe_02/wooden_axe_02.gltf', 0.68, [
+        [6.9, -4.5, 0.8, 1.0]
+      ], false);
+
+      // Village Blacksmith forge workstation (Blacksmith NPC, anvil, stone hearth fire pit)
+      placeGroundedProp('assets/cc0/village/blacksmith_npc.glb', 1.88, [[11.8, -2.5, -1.15, 1.0]]);
+      placeGroundedProp('assets/cc0/village/anvil.glb', 0.92, [[10.7, -2.1, 0.35, 1.0]], false);
+      placeGroundedProp('assets/ph/models/stone_fire_pit/stone_fire_pit.gltf', 0.58, [[11.5, -0.6, 0.0, 1.0]], false);
+
+      // Knight guards flanking portal & watchtower
+      placeGroundedProp('assets/cc0/village/knight_guard.glb', 1.94, [
+        [-3.2, -9.2, 0.25, 1.0], [3.2, -9.2, -0.25, 1.0], [35.3, -35.6, 2.35, 1.0]
+      ]);
+
+      // Wooden wagon cart, quest notice board, road signpost, tavern table & alley rats
+      placeGroundedProp('assets/cc0/village/wooden_cart.glb', 1.25, [[-3.1, 11.4, 0.42, 1.0]]);
+      placeGroundedProp('assets/cc0/village/quest_board.glb', 2.15, [[-7.4, -2.4, 0.65, 1.0]]);
+      placeGroundedProp('assets/cc0/village/signpost.glb', 2.10, [[3.8, 10.6, -0.5, 1.0]]);
+      placeGroundedProp('assets/ph/models/outdoor_table_chair_set_01/outdoor_table_chair_set_01.gltf', 0.88, [
+        [-9.4, -2.1, 0.48, 1.0]
+      ]);
+      placeGroundedProp('assets/ph/models/street_rat/street_rat.gltf', 0.22, [
+        [-31.1, 23.3, 1.2, 1.0], [-8.6, -5.8, -0.8, 1.0]
+      ], false);
 
       if (lanternPosts && lanternPosts.length) {
         loadCachedGltf('assets/ph/models/lantern/Lantern_01.gltf', function (gltf) {
@@ -1941,6 +1795,7 @@
     buildWoodenFence: buildWoodenFence,
     populatePolyHavenProps: populatePolyHavenProps,
     buildOrganicMonsterMesh: buildOrganicMonsterMesh,
+    buildOrganicLootRelic: buildOrganicLootRelic,
     buildRemotePlayerAvatar: buildRemotePlayerAvatar
   };
 })(window);
