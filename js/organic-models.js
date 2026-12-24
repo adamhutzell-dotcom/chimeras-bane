@@ -172,18 +172,29 @@
   function makePainterlyMat(opts) {
     var params = {
       color: opts.color !== undefined ? opts.color : 0xffffff,
-      roughness: opts.roughness !== undefined ? opts.roughness : 0.86,
-      metalness: opts.metalness !== undefined ? opts.metalness : 0.05,
+      roughness: opts.roughness !== undefined ? opts.roughness : 0.88,
+      metalness: opts.metalness !== undefined ? opts.metalness : 0.04,
       map: opts.map || null,
-      bumpMap: opts.bumpMap || null,
+      normalMap: opts.normalMap || null,
+      normalScale: opts.normalScale || new THREE.Vector2(1.0, 1.0),
+      roughnessMap: opts.roughnessMap || null,
+      bumpMap: opts.normalMap ? null : (opts.bumpMap || null),
       bumpScale: opts.bumpScale !== undefined ? opts.bumpScale : 0.04,
       emissive: opts.emissive || 0x000000,
       emissiveIntensity: opts.emissiveIntensity || 0,
       transparent: !!opts.transparent,
       opacity: opts.opacity !== undefined ? opts.opacity : 1,
+      alphaTest: opts.alphaTest || 0,
+      envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 1.0,
       vertexColors: !!opts.vertexColors,
       side: opts.side || THREE.FrontSide
     };
+    if (opts.depthWrite !== undefined) params.depthWrite = !!opts.depthWrite;
+    if (opts.polygonOffset) {
+      params.polygonOffset = true;
+      params.polygonOffsetFactor = opts.polygonOffsetFactor || -1;
+      params.polygonOffsetUnits = opts.polygonOffsetUnits || -1;
+    }
     return new THREE.MeshStandardMaterial(params);
   }
 
@@ -208,19 +219,18 @@
     swGroup.position.set(0.47, -0.35, -0.72);
     swGroup.rotation.set(0.18, -0.28, -0.18);
 
-    var hiltMat = makePainterlyMat({ color: 0x6b4228, roughness: 0.88 });
+    var hiltMat = makePainterlyMat({ color: 0x4e321e, roughness: 0.85, metalness: 0.05 });
     var hiltGeo = buildOrganicLathe([[0.032, -0.02], [0.025, 0.04], [0.03, 0.12], [0.026, 0.2], [0.035, 0.24]], 10, 0.002, 4);
     var hilt = new THREE.Mesh(hiltGeo, hiltMat);
     swGroup.add(hilt);
 
-    // Pommel orb
-    var pommelMat = makePainterlyMat({ color: 0xf5c84c, roughness: 0.35, metalness: 0.65 });
+    // Pommel orb & forged bronze guard
+    var pommelMat = makePainterlyMat({ color: 0xc99f44, roughness: 0.3, metalness: 0.85, envMapIntensity: 1.3 });
     var pommelGeo = sculptOrganicGeo(new THREE.SphereGeometry(0.045, 10, 8), 0.004, 5, 9);
     var pommel = new THREE.Mesh(pommelGeo, pommelMat);
     pommel.position.y = -0.02;
     swGroup.add(pommel);
 
-    // Sweeping winged S-crossguard
     var guardPts = [
       new THREE.Vector3(-0.14, 0.25, 0.01),
       new THREE.Vector3(-0.07, 0.21, 0.0),
@@ -232,7 +242,7 @@
     var guard = new THREE.Mesh(guardGeo, pommelMat);
     swGroup.add(guard);
 
-    // Sculpted leaf/flame-tapered broadsword blade
+    // Sculpted Damascus steel broadsword blade with full PBR maps
     var bladeProfile = [
       [0, 0.66], [-0.034, 0.48], [-0.046, 0.28], [-0.038, 0.02],
       [0, 0], [0.038, 0.02], [0.046, 0.28], [0.034, 0.48]
@@ -241,17 +251,19 @@
     var swordBladeMat = makePainterlyMat({
       color: 0xd9e4f2,
       map: gTex.bladeMap || null,
-      roughness: 0.36,
-      metalness: 0.55,
+      normalMap: gTex.bladeNormal || null,
+      roughnessMap: gTex.bladeRough || null,
+      roughness: 0.92,
+      metalness: 0.86,
+      envMapIntensity: 1.4,
       emissive: 0x000000,
       emissiveIntensity: 0
     });
     var swordMesh = new THREE.Mesh(bladeGeo, swordBladeMat);
     swordMesh.position.y = 0.24;
-    addSoftContour(swordMesh, 1.045, 0x1a1520);
+    addSoftContour(swordMesh);
     swGroup.add(swordMesh);
 
-    // Glowing arcane fuller crystal inlay
     var inlay = new THREE.Mesh(
       buildExtrudedContour([[0, 0.22], [-0.012, 0.1], [0, 0.01], [0.012, 0.1]], 0.022, 0.003, 6, true),
       pommelMat
@@ -259,7 +271,6 @@
     inlay.position.y = 0.26;
     swGroup.add(inlay);
 
-    // Sweeping painterly slash crescent arc attached to camera view
     var slashArcCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.55, 0.35, -0.9),
       new THREE.Vector3(0.15, 0.08, -1.05),
@@ -288,7 +299,6 @@
       [0, -0.31], [0.15, -0.18], [0.24, 0.02], [0.21, 0.24]
     ];
     var shGeo = buildExtrudedContour(shieldContour, 0.04, 0.016, 12, true);
-    // Curve shield gently around vertical axis for organic dome shape
     var sPos = shGeo.attributes.position;
     for (var si = 0; si < sPos.count; si++) {
       var sx = sPos.getX(si), sy = sPos.getY(si), sz = sPos.getZ(si);
@@ -297,13 +307,15 @@
     shGeo.computeVertexNormals();
 
     var shieldMat = makePainterlyMat({
-      color: 0x9b6434,
+      color: 0xffffff,
       map: gTex.shieldMap || null,
-      roughness: 0.72,
-      metalness: 0.15
+      normalMap: gTex.shieldNormal || null,
+      roughnessMap: gTex.shieldRough || null,
+      roughness: 0.95,
+      metalness: 0.12
     });
     var shBody = new THREE.Mesh(shGeo, shieldMat);
-    addSoftContour(shBody, 1.045, 0x1a1520);
+    addSoftContour(shBody);
 
     var rimContour = [
       [0, 0.305], [-0.232, 0.26], [-0.264, 0.02], [-0.168, -0.20],
@@ -316,7 +328,7 @@
       rPos.setZ(ri, rz - 0.012 - (rx * rx * 0.48 + ry * ry * 0.16));
     }
     rimGeo.computeVertexNormals();
-    var shRim = new THREE.Mesh(rimGeo, makePainterlyMat({ color: 0x3b4254, roughness: 0.45, metalness: 0.6 }));
+    var shRim = new THREE.Mesh(rimGeo, makePainterlyMat({ color: 0x424a59, roughness: 0.38, metalness: 0.82, envMapIntensity: 1.25 }));
 
     var bossGeo = buildOrganicLathe([[0, 0.045], [0.04, 0.038], [0.085, 0.01], [0.1, 0]], 12, 0.002, 5);
     bossGeo.rotateX(Math.PI / 2);
@@ -345,26 +357,32 @@
     var PA = global.PainterlyArt;
     var barkTex = PA ? PA.makeBarkTexture(realm.trunk) : {};
     var isBlossom = (realm.id === 0 && idx % 4 === 1);
-    var folTex = PA ? PA.makeFoliageTexture(isBlossom ? '#ebe4cf' : realm.tree, realm.accent) : {};
+    var folColor = realm.id === 0
+      ? (isBlossom ? '#ddd4be' : (idx % 3 === 0 ? '#405128' : (idx % 3 === 1 ? '#516332' : '#354521')))
+      : realm.tree;
+    var leafAlphaTex = PA && PA.makeLeafBranchAlphaTexture ? PA.makeLeafBranchAlphaTexture(folColor, realm.accent) : null;
+    var folTex = PA ? PA.makeFoliageTexture(folColor, realm.accent) : {};
 
     var tg = new THREE.Group();
     var seed = idx * 1.37 + realm.id * 7.1;
-    var scaleVar = 0.85 + hash3(idx, realm.id, 3, seed) * 0.42;
+    var scaleVar = 0.88 + hash3(idx, realm.id, 3, seed) * 0.44;
 
     var barkMat = makePainterlyMat({
       color: 0xffffff,
       map: barkTex.map || null,
-      bumpMap: barkTex.bumpMap || null,
-      bumpScale: 0.08,
-      roughness: 0.94
+      normalMap: barkTex.normalMap || null,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: barkTex.roughnessMap || null,
+      roughness: barkTex.roughnessMap ? 1.0 : 0.94
     });
-    var leafMat = makePainterlyMat({
+    var leafCardMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      map: folTex.map || null,
-      bumpMap: folTex.bumpMap || null,
-      bumpScale: 0.07,
-      roughness: 0.88,
-      vertexColors: true
+      map: leafAlphaTex || folTex.map || null,
+      alphaTest: leafAlphaTex ? 0.4 : 0,
+      side: THREE.DoubleSide,
+      roughness: 0.82,
+      metalness: 0.02,
+      envMapIntensity: 0.65
     });
 
     // Flared gnarly root stump (stays grounded when felled)
@@ -385,6 +403,7 @@
         new THREE.Vector3(Math.cos(ra) * 1.05, -0.05, Math.sin(ra) * 1.05)
       ];
       var rootMesh = new THREE.Mesh(buildVariableTube(rootPts, function (u) { return 0.18 * (1 - u * 0.65); }, 8, 6), barkMat);
+      rootMesh.castShadow = true; rootMesh.receiveShadow = true;
       tg.add(rootMesh);
     }
 
@@ -394,7 +413,7 @@
 
     var leanX = (hash3(idx, 1, 2, seed) - 0.5) * 0.85;
     var leanZ = (hash3(idx, 4, 5, seed) - 0.5) * 0.85;
-    var h = 3.5 + hash3(idx, 7, 8, seed) * 1.1;
+    var h = 3.6 + hash3(idx, 7, 8, seed) * 1.25;
 
     var trunkPts = [
       new THREE.Vector3(0, 0, 0),
@@ -402,25 +421,56 @@
       new THREE.Vector3(-leanX * 0.15, h * 0.75, leanZ * 0.6),
       new THREE.Vector3(leanX * 0.35, h, -leanZ * 0.2)
     ];
-    var trunkGeo = buildVariableTube(trunkPts, function (u) { return (0.4 - u * 0.22); }, 12, 8);
+    var trunkGeo = buildVariableTube(trunkPts, function (u) { return (0.4 - u * 0.24); }, 12, 8);
     var trunk = new THREE.Mesh(trunkGeo, barkMat);
     trunk.castShadow = true; trunk.receiveShadow = true;
     pivot.add(trunk);
 
+    function addFoliageBough(cx, cy, cz, rad, bSeed) {
+      if (!leafAlphaTex) {
+        var fb = new THREE.Mesh(sculptOrganicGeo(new THREE.IcosahedronGeometry(rad * 0.72, 2), 0.24, 2.0, bSeed, 'canopy'), makePainterlyMat({
+          color: 0xffffff, map: folTex.map || null, bumpMap: folTex.bumpMap || null, roughness: 0.88, vertexColors: true
+        }));
+        fb.position.set(cx, cy, cz);
+        fb.castShadow = true; fb.receiveShadow = true;
+        pivot.add(fb);
+        return;
+      }
+      var cardCount = 5;
+      var cardGeo = new THREE.PlaneGeometry(rad * 1.95, rad * 1.75);
+      for (var c = 0; c < cardCount; c++) {
+        var card = new THREE.Mesh(cardGeo, leafCardMat);
+        var ox = (hash3(c, 1, 9, bSeed) - 0.5) * rad * 0.7;
+        var oy = (hash3(c, 2, 8, bSeed) - 0.4) * rad * 0.55;
+        var oz = (hash3(c, 3, 7, bSeed) - 0.5) * rad * 0.7;
+        card.position.set(cx + ox, cy + oy, cz + oz);
+        card.rotation.set(
+          (hash3(c, 4, 6, bSeed) - 0.5) * 1.35 + (c === 0 ? Math.PI * 0.38 : 0),
+          (c / cardCount) * Math.PI * 2 + bSeed,
+          (hash3(c, 5, 5, bSeed) - 0.5) * 0.9
+        );
+        card.castShadow = true;
+        card.receiveShadow = true;
+        pivot.add(card);
+      }
+    }
+
     var topPt = trunkPts[3];
     // Forked organic branches
-    var branchCount = realm.id === 2 ? 4 : 3;
+    var branchCount = realm.id === 2 ? 4 : 4;
     for (var b = 0; b < branchCount; b++) {
       var ba = (b / branchCount) * Math.PI * 2 + seed * 0.8;
-      var bx = topPt.x + Math.cos(ba) * (1.2 + (b % 2) * 0.4);
-      var bz = topPt.z + Math.sin(ba) * (1.2 + (b % 2) * 0.4);
-      var by = h * (0.72 + (b % 2) * 0.12) + (realm.id === 2 ? 0.5 : 0.65);
+      var bx = topPt.x + Math.cos(ba) * (1.28 + (b % 2) * 0.45);
+      var bz = topPt.z + Math.sin(ba) * (1.28 + (b % 2) * 0.45);
+      var by = h * (0.68 + (b % 2) * 0.14) + (realm.id === 2 ? 0.5 : 0.65);
       var bPts = [
-        new THREE.Vector3(topPt.x * 0.6, h * 0.68, topPt.z * 0.6),
-        new THREE.Vector3((topPt.x + bx) * 0.5, by + 0.2, (topPt.z + bz) * 0.5),
+        new THREE.Vector3(topPt.x * 0.6, h * 0.64, topPt.z * 0.6),
+        new THREE.Vector3((topPt.x + bx) * 0.52, by + 0.18, (topPt.z + bz) * 0.52),
         new THREE.Vector3(bx, by, bz)
       ];
-      pivot.add(new THREE.Mesh(buildVariableTube(bPts, function (u) { return 0.15 * (1 - u * 0.58); }, 8, 6), barkMat));
+      var branchMesh = new THREE.Mesh(buildVariableTube(bPts, function (u) { return 0.15 * (1 - u * 0.62); }, 8, 6), barkMat);
+      branchMesh.castShadow = true;
+      pivot.add(branchMesh);
 
       // Species-styled organic canopy cluster
       if (realm.id === 2) {
@@ -433,27 +483,17 @@
         frond.position.set(topPt.x, h + 0.05, topPt.z);
         frond.rotation.y = ba;
         frond.rotation.z = -0.15;
+        frond.castShadow = true;
         pivot.add(frond);
       } else {
-        var puffGeo = new THREE.IcosahedronGeometry(realm.id === 1 || realm.id === 3 ? 1.22 : 1.42, 2);
-        puffGeo.scale(1.15, realm.id === 1 || realm.id === 3 ? 0.82 : 0.88, 1.1);
-        sculptOrganicGeo(puffGeo, 0.26, 2.0, seed + b * 2.1, 'canopy');
-        var puff = new THREE.Mesh(puffGeo, leafMat);
-        puff.position.set(bx * 0.88, by + 0.45, bz * 0.88);
-        puff.castShadow = true; puff.receiveShadow = true;
-        pivot.add(puff);
+        addFoliageBough(bx * 0.92, by + 0.35, bz * 0.92, realm.id === 1 || realm.id === 3 ? 1.15 : 1.32, seed + b * 2.1);
       }
     }
 
-    // Crown top organic foliage billow
+    // Crown top organic foliage layers + upper fine twigs
     if (realm.id !== 2) {
-      var crownGeo = new THREE.IcosahedronGeometry(realm.id === 1 || realm.id === 3 ? 1.38 : 1.65, 2);
-      crownGeo.scale(1.08, realm.id === 1 || realm.id === 3 ? 1.18 : 0.9, 1.08);
-      sculptOrganicGeo(crownGeo, 0.28, 1.9, seed + 9.4, 'canopy');
-      var crown = new THREE.Mesh(crownGeo, leafMat);
-      crown.position.set(topPt.x, h + (realm.id === 1 || realm.id === 3 ? 1.15 : 0.85), topPt.z);
-      crown.castShadow = true; crown.receiveShadow = true;
-      pivot.add(crown);
+      addFoliageBough(topPt.x, h + (realm.id === 1 || realm.id === 3 ? 1.05 : 0.78), topPt.z, realm.id === 1 || realm.id === 3 ? 1.25 : 1.48, seed + 9.4);
+      addFoliageBough(topPt.x + 0.35, h + 1.15, topPt.z - 0.3, 1.05, seed + 14.2);
 
       // Astral / Crystal / Void realms get glowing blossoms/spores nestled in canopy
       if (realm.id >= 6 || realm.id === 4) {
@@ -485,23 +525,37 @@
   function buildOrganicCottage(x, z, rotY) {
     var PA = global.PainterlyArt;
     var cTex = PA ? PA.makeCottageTextures() : {};
-    var bTex = PA ? PA.makeBarkTexture('#5b3a22') : {};
+    var bTex = PA ? PA.makeBarkTexture('#4d321c') : {};
 
     var hg = new THREE.Group();
     hg.position.set(x, 0, z);
     hg.rotation.y = rotY;
 
-    var stoneMat = makePainterlyMat({ color: 0x8a877d, roughness: 0.94, vertexColors: true });
-    var wallMat = makePainterlyMat({ color: 0xffffff, map: cTex.wallMap || null, roughness: 0.9 });
+    var stoneMat = makePainterlyMat({ color: 0x7c786e, roughness: 0.94, vertexColors: true });
+    var wallMat = makePainterlyMat({
+      color: 0xffffff,
+      map: cTex.wallMap || null,
+      normalMap: cTex.wallNormal || null,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: cTex.wallRough || null,
+      roughness: cTex.wallRough ? 1.0 : 0.9
+    });
     var roofMat = makePainterlyMat({
       color: 0xffffff,
       map: cTex.roofMap || null,
-      bumpMap: cTex.roofBump || null,
-      bumpScale: 0.09,
-      roughness: 0.85
+      normalMap: cTex.roofNormal || null,
+      normalScale: new THREE.Vector2(1.05, 1.05),
+      roughnessMap: cTex.roofRough || null,
+      roughness: cTex.roofRough ? 1.0 : 0.86
     });
-    var timberMat = makePainterlyMat({ color: 0x6b4528, map: bTex.map || null, roughness: 0.9 });
-    var glowWinMat = makePainterlyMat({ color: 0xffe49e, emissive: 0xffb347, emissiveIntensity: 0.95, roughness: 0.3 });
+    var timberMat = makePainterlyMat({
+      color: 0x6b4528,
+      map: bTex.map || null,
+      normalMap: bTex.normalMap || null,
+      roughnessMap: bTex.roughnessMap || null,
+      roughness: bTex.roughnessMap ? 1.0 : 0.9
+    });
+    var glowWinMat = makePainterlyMat({ color: 0xffe094, emissive: 0xffa73b, emissiveIntensity: 0.95, roughness: 0.3 });
 
     // Mossy irregular stone foundation skirt
     var baseGeo = buildExtrudedContour(
@@ -512,6 +566,7 @@
     sculptOrganicGeo(baseGeo, 0.07, 1.8, 3.1 + x, 'stone');
     var base = new THREE.Mesh(baseGeo, stoneMat);
     base.position.y = 0.25;
+    base.castShadow = true; base.receiveShadow = true;
     hg.add(base);
 
     // Tapered organic timber-frame plaster body (gently wider at eaves)
@@ -792,13 +847,336 @@
 
   function buildOrganicBoulder(hexColor, scale, seed) {
     var PA = global.PainterlyArt;
-    var sTex = PA ? PA.makeCreatureTexture(hexColor || '#6e737b', 'stone') : {};
-    var mat = makePainterlyMat({ color: 0xffffff, map: sTex.map || null, bumpMap: sTex.bumpMap || null, bumpScale: 0.06, roughness: 0.94, vertexColors: true });
+    var sTex = PA ? PA.makeCreatureTexture(hexColor || '#6a6d72', 'stone') : {};
+    var mat = makePainterlyMat({
+      color: 0xffffff,
+      map: sTex.map || null,
+      normalMap: sTex.normalMap || null,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      roughnessMap: sTex.roughnessMap || null,
+      roughness: sTex.roughnessMap ? 1.0 : 0.94,
+      vertexColors: true
+    });
     var geo = sculptOrganicGeo(new THREE.IcosahedronGeometry(0.85, 2), 0.22, 2.4, seed || 4.1, 'stone');
     geo.scale(1.25, 0.72, 1.08);
     var m = new THREE.Mesh(geo, mat);
     m.scale.setScalar(scale || 1);
+    m.castShadow = true;
+    m.receiveShadow = true;
     return m;
+  }
+
+  /* ==================== WITCHER / ELDER SCROLLS LANDMARKS & ROADS ==================== */
+  function buildWindmill(x, z, rotY) {
+    var PA = global.PainterlyArt;
+    var cTex = PA ? PA.makeCottageTextures() : {};
+    var sTex = PA ? PA.makeCreatureTexture('#747066', 'stone') : {};
+    var bTex = PA ? PA.makeBarkTexture('#4a321d') : {};
+
+    var g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY || 0;
+
+    var stoneMat = makePainterlyMat({
+      color: 0xffffff,
+      map: sTex.map || null,
+      normalMap: sTex.normalMap || null,
+      normalScale: new THREE.Vector2(1.05, 1.05),
+      roughnessMap: sTex.roughnessMap || null,
+      roughness: sTex.roughnessMap ? 1.0 : 0.94
+    });
+    var wallMat = makePainterlyMat({
+      color: 0xffffff,
+      map: cTex.wallMap || null,
+      normalMap: cTex.wallNormal || null,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      roughnessMap: cTex.wallRough || null,
+      roughness: cTex.wallRough ? 1.0 : 0.9
+    });
+    var roofMat = makePainterlyMat({
+      color: 0xffffff,
+      map: cTex.roofMap || null,
+      normalMap: cTex.roofNormal || null,
+      normalScale: new THREE.Vector2(1.0, 1.0),
+      roughnessMap: cTex.roofRough || null,
+      roughness: cTex.roofRough ? 1.0 : 0.86
+    });
+    var timberMat = makePainterlyMat({
+      color: 0x624024,
+      map: bTex.map || null,
+      normalMap: bTex.normalMap || null,
+      roughnessMap: bTex.roughnessMap || null,
+      roughness: bTex.roughnessMap ? 1.0 : 0.9
+    });
+    var sailMat = makePainterlyMat({
+      color: 0xd4cbb4,
+      roughness: 0.92,
+      side: THREE.DoubleSide
+    });
+    var winMat = makePainterlyMat({ color: 0xffd788, emissive: 0xd9822b, emissiveIntensity: 0.72, roughness: 0.4 });
+
+    // Stone lower drum
+    var baseGeo = new THREE.CylinderGeometry(2.05, 2.35, 2.1, 12);
+    var base = new THREE.Mesh(baseGeo, stoneMat);
+    base.position.y = 1.05;
+    base.castShadow = true; base.receiveShadow = true;
+    g.add(base);
+
+    // Tapered plaster upper shaft
+    var bodyGeo = new THREE.CylinderGeometry(1.5, 2.02, 4.1, 12);
+    var body = new THREE.Mesh(bodyGeo, wallMat);
+    body.position.y = 4.15;
+    body.castShadow = true; body.receiveShadow = true;
+    g.add(body);
+
+    // Timber belt rings
+    [2.12, 4.2, 6.18].forEach(function (by, bi) {
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(2.05 - bi * 0.25, 0.11, 7, 16), timberMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = by;
+      ring.castShadow = true;
+      g.add(ring);
+    });
+
+    // Steep wooden conical mill cap
+    var capGeo = new THREE.ConeGeometry(1.86, 2.15, 12);
+    var cap = new THREE.Mesh(capGeo, roofMat);
+    cap.position.y = 7.2;
+    cap.castShadow = true; cap.receiveShadow = true;
+    g.add(cap);
+
+    // Timber doorway & warm lantern slit
+    var door = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.55, 0.22), timberMat);
+    door.position.set(0, 0.85, 2.15);
+    door.castShadow = true;
+    g.add(door);
+
+    var win = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.62), winMat);
+    win.position.set(0, 3.85, 1.85);
+    g.add(win);
+
+    // Axle hub + 4 weathered lattice windmill sails
+    var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.85, 10), timberMat);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.set(0, 5.65, 1.72);
+    hub.castShadow = true;
+    g.add(hub);
+
+    var rotor = new THREE.Group();
+    rotor.position.set(0, 5.65, 2.08);
+    for (var i = 0; i < 4; i++) {
+      var armWrap = new THREE.Group();
+      armWrap.rotation.z = (i * Math.PI) / 2;
+
+      var spar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.9, 0.14), timberMat);
+      spar.position.y = 1.95;
+      spar.castShadow = true;
+      armWrap.add(spar);
+
+      var sail = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 3.1), sailMat);
+      sail.position.set(0.48, 2.25, 0.04);
+      sail.rotation.y = 0.14;
+      sail.castShadow = true;
+      sail.receiveShadow = true;
+      armWrap.add(sail);
+
+      rotor.add(armWrap);
+    }
+    g.add(rotor);
+    g.userData.rotor = rotor;
+    return g;
+  }
+
+  function buildStoneWatchtower(x, z, rotY) {
+    var PA = global.PainterlyArt;
+    var sTex = PA ? PA.makeCreatureTexture('#6f6c64', 'stone') : {};
+    var bTex = PA ? PA.makeBarkTexture('#49311e') : {};
+
+    var g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY || 0;
+
+    var stoneMat = makePainterlyMat({
+      color: 0xffffff,
+      map: sTex.map || null,
+      normalMap: sTex.normalMap || null,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: sTex.roughnessMap || null,
+      roughness: sTex.roughnessMap ? 1.0 : 0.94
+    });
+    var timberMat = makePainterlyMat({
+      color: 0x5c3c22,
+      map: bTex.map || null,
+      normalMap: bTex.normalMap || null,
+      roughness: 0.9
+    });
+
+    // Plinth + tapered keep shaft + corbelled battlement deck
+    var plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.95, 1.4, 12), stoneMat);
+    plinth.position.y = 0.7;
+    plinth.castShadow = true; plinth.receiveShadow = true;
+    g.add(plinth);
+
+    var shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.55, 6.2, 12), stoneMat);
+    shaft.position.y = 4.4;
+    shaft.castShadow = true; shaft.receiveShadow = true;
+    g.add(shaft);
+
+    var deck = new THREE.Mesh(new THREE.CylinderGeometry(2.48, 2.18, 0.75, 12), stoneMat);
+    deck.position.y = 7.75;
+    deck.castShadow = true; deck.receiveShadow = true;
+    g.add(deck);
+
+    // Battlement merlons
+    for (var m = 0; m < 8; m++) {
+      var ma = (m / 8) * Math.PI * 2;
+      var merlon = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 0.42), stoneMat);
+      merlon.position.set(Math.sin(ma) * 2.18, 8.42, Math.cos(ma) * 2.18);
+      merlon.rotation.y = ma;
+      merlon.castShadow = true;
+      g.add(merlon);
+    }
+
+    // Arched oak door & arrow slits
+    var door = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.75, 0.25), timberMat);
+    door.position.set(0, 0.95, 2.58);
+    door.castShadow = true;
+    g.add(door);
+
+    var slitMat = makePainterlyMat({ color: 0xffd07a, emissive: 0xd97706, emissiveIntensity: 0.75, roughness: 0.35 });
+    [3.4, 5.6].forEach(function (sy) {
+      var slit = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.65), slitMat);
+      slit.position.set(0, sy, 2.38);
+      g.add(slit);
+    });
+
+    // Iron brazier flame beacon at summit
+    var brazier = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.28, 0.42, 8),
+      makePainterlyMat({ color: 0x3b3d42, metalness: 0.72, roughness: 0.55 })
+    );
+    brazier.position.y = 8.32;
+    g.add(brazier);
+
+    return g;
+  }
+
+  function buildDirtRoadRibbon(pts, width, getHeightFn, roadTex) {
+    if (!pts || pts.length < 2) return new THREE.Group();
+    var vecs = pts.map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); });
+    var curve = new THREE.CatmullRomCurve3(vecs);
+    var segs = 76;
+    var w = width || 3.4;
+
+    var pos = [];
+    var uvs = [];
+    var cols = [];
+    var indices = [];
+
+    for (var i = 0; i <= segs; i++) {
+      var t = i / segs;
+      var pt = curve.getPoint(t);
+      var tan = curve.getTangent(t).normalize();
+      var perpX = -tan.z;
+      var perpZ = tan.x;
+      var halfW = (w * 0.5) * (0.92 + Math.sin(t * 21.0) * 0.08);
+
+      // 3 vertices across road width (left shoulder, crown center, right shoulder)
+      for (var s = -1; s <= 1; s++) {
+        var rx = pt.x + perpX * halfW * s;
+        var rz = pt.z + perpZ * halfW * s;
+        var ry = getHeightFn(rx, rz) + (s === 0 ? 0.08 : 0.035);
+        pos.push(rx, ry, rz);
+        uvs.push(s === -1 ? 0 : (s === 0 ? 0.5 : 1.0), t * 1.4);
+        // Subtle darker muddy shoulder darkening
+        var shade = s === 0 ? 1.0 : 0.72;
+        cols.push(shade, shade * 0.96, shade * 0.92);
+      }
+
+      if (i < segs) {
+        var row = i * 3;
+        var next = (i + 1) * 3;
+        indices.push(row, row + 1, next);
+        indices.push(row + 1, next + 1, next);
+        indices.push(row + 1, row + 2, next + 1);
+        indices.push(row + 2, next + 2, next + 1);
+      }
+    }
+
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+
+    var mat = makePainterlyMat({
+      color: 0xffffff,
+      map: roadTex && roadTex.map ? roadTex.map : null,
+      normalMap: roadTex && roadTex.normalMap ? roadTex.normalMap : null,
+      normalScale: new THREE.Vector2(1.0, 1.0),
+      roughnessMap: roadTex && roadTex.roughnessMap ? roadTex.roughnessMap : null,
+      roughness: roadTex && roadTex.roughnessMap ? 1.0 : 0.96,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      vertexColors: true
+    });
+    var mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  function buildWoodenFence(pts, getHeightFn) {
+    var PA = global.PainterlyArt;
+    var bTex = PA ? PA.makeBarkTexture('#4d3521') : {};
+    var woodMat = makePainterlyMat({
+      color: 0xffffff,
+      map: bTex.map || null,
+      normalMap: bTex.normalMap || null,
+      roughnessMap: bTex.roughnessMap || null,
+      roughness: bTex.roughnessMap ? 1.0 : 0.94
+    });
+
+    var g = new THREE.Group();
+    if (!pts || pts.length < 2) return g;
+
+    var postGeo = new THREE.CylinderGeometry(0.085, 0.105, 1.05, 6);
+    for (var i = 0; i < pts.length; i++) {
+      var x1 = pts[i][0];
+      var z1 = pts[i][1];
+      var y1 = getHeightFn(x1, z1);
+      var post = new THREE.Mesh(postGeo, woodMat);
+      post.position.set(x1, y1 + 0.46, z1);
+      post.rotation.z = ((i % 3) - 1) * 0.04;
+      post.castShadow = true;
+      post.receiveShadow = true;
+      g.add(post);
+
+      if (i < pts.length - 1) {
+        var x2 = pts[i + 1][0];
+        var z2 = pts[i + 1][1];
+        var y2 = getHeightFn(x2, z2);
+        var pA = new THREE.Vector3(x1, y1, z1);
+        var pB = new THREE.Vector3(x2, y2, z2);
+        var dist = pA.distanceTo(pB);
+        var mid = pA.clone().lerp(pB, 0.5);
+        var yaw = Math.atan2(x2 - x1, z2 - z1);
+        [0.42, 0.78].forEach(function (rh) {
+          var rail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, dist + 0.12, 5), woodMat);
+          rail.rotation.x = Math.PI / 2;
+          var wrap = new THREE.Group();
+          wrap.position.set(mid.x, mid.y + rh, mid.z);
+          wrap.rotation.y = yaw;
+          rail.castShadow = true;
+          wrap.add(rail);
+          g.add(wrap);
+        });
+      }
+    }
+    return g;
   }
 
   /* ==================== ORGANIC MONSTER SCULPTOR (14 ARCHETYPES) ==================== */
@@ -814,13 +1192,16 @@
     var bodyMat = makePainterlyMat({
       color: 0xffffff,
       map: cTex.map || null,
-      bumpMap: cTex.bumpMap || null,
-      bumpScale: 0.05,
-      roughness: arch === 'slime' ? 0.25 : 0.85,
-      transparent: arch === 'slime' || arch === 'wraith',
-      opacity: arch === 'slime' ? 0.84 : (arch === 'wraith' ? 0.9 : 1),
-      emissive: (arch === 'wraith' || arch === 'elemental') ? new THREE.Color(def.color) : 0x000000,
-      emissiveIntensity: (arch === 'wraith' || arch === 'elemental') ? 0.35 : 0,
+      normalMap: cTex.normalMap || null,
+      normalScale: new THREE.Vector2(1.08, 1.08),
+      roughnessMap: cTex.roughnessMap || null,
+      roughness: arch === 'slime' ? 0.22 : (cTex.roughnessMap ? 1.0 : 0.88),
+      metalness: arch === 'golem' ? 0.08 : 0.03,
+      envMapIntensity: 0.9,
+      transparent: arch === 'slime',
+      opacity: arch === 'slime' ? 0.82 : 1,
+      emissive: arch === 'elemental' ? new THREE.Color(def.color) : 0x000000,
+      emissiveIntensity: arch === 'elemental' ? 0.22 : 0,
       vertexColors: arch !== 'slime'
     });
 
@@ -829,6 +1210,8 @@
 
     function attach(mesh, x, y, z, noOutline) {
       mesh.position.set(x || 0, y || 0, z || 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       if (!noOutline && arch !== 'slime' && arch !== 'wraith' && arch !== 'elemental') addSoftContour(mesh, 1.055);
       g.add(mesh);
       return mesh;
@@ -838,6 +1221,8 @@
       var piv = new THREE.Group();
       piv.position.set(hx, hy, hz);
       var m = new THREE.Mesh(buildVariableTube(pts, radFn, 9, 6), mat || bodyMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
       if (!noOutline) addSoftContour(m, 1.055);
       piv.add(m);
       g.add(piv);
@@ -845,10 +1230,10 @@
       return piv;
     }
 
-    var boneMat = makePainterlyMat({ color: 0xf2ead3, roughness: 0.72 });
-    var darkMat = makePainterlyMat({ color: 0x2c242b, roughness: 0.85 });
-    var steelMat = makePainterlyMat({ color: 0x94a3b8, roughness: 0.4, metalness: 0.65 });
-    var woodMat = makePainterlyMat({ color: 0x6b4423, roughness: 0.9 });
+    var boneMat = makePainterlyMat({ color: 0xd9cdb3, roughness: 0.78 });
+    var darkMat = makePainterlyMat({ color: 0x262124, roughness: 0.88 });
+    var steelMat = makePainterlyMat({ color: 0x7c8794, roughness: 0.36, metalness: 0.82, envMapIntensity: 1.3 });
+    var woodMat = makePainterlyMat({ color: 0x573b22, roughness: 0.92 });
 
     if (arch === 'slime') {
       // Melted organic dome with ruffled base & floating translucent core
@@ -859,8 +1244,8 @@
       var dome = attach(new THREE.Mesh(domeGeo, bodyMat), 0, 0, 0, true);
       anim.bodyPart = dome;
 
-      var coreCol = new THREE.Color(def.color).multiplyScalar(0.55);
-      var coreMat = makePainterlyMat({ color: coreCol, emissive: coreCol, emissiveIntensity: 0.6, roughness: 0.3 });
+      var coreCol = new THREE.Color(def.color).multiplyScalar(0.5);
+      var coreMat = makePainterlyMat({ color: coreCol, emissive: coreCol, emissiveIntensity: 0.35, roughness: 0.35 });
       var core = attach(new THREE.Mesh(sculptOrganicGeo(new THREE.IcosahedronGeometry(0.32, 1), 0.06, 3, 2), coreMat), 0, 0.56, 0, true);
       anim.floatParts.push(core);
     } else if (arch === 'spider') {
@@ -914,7 +1299,9 @@
         var wTail = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.14, -0.42), new THREE.Vector3(0, 0.02, -0.72)];
         var tailPiv = new THREE.Group();
         tailPiv.position.set(0, 0.76, -0.6);
-        tailPiv.add(new THREE.Mesh(buildVariableTube(wTail, function (u) { return 0.08 + Math.sin(u * Math.PI) * 0.07; }, 10, 7), bodyMat));
+        var tm = new THREE.Mesh(buildVariableTube(wTail, function (u) { return 0.08 + Math.sin(u * Math.PI) * 0.07; }, 10, 7), bodyMat);
+        tm.castShadow = true;
+        tailPiv.add(tm);
         g.add(tailPiv);
         anim.tailPart = tailPiv;
       } else {
@@ -945,21 +1332,25 @@
       attach(new THREE.Mesh(dHead, bodyMat), 0, 1.96, 0.88);
 
       if (arch === 'harpy') {
-        // Curved raptor beak & feathered head crest
         var beakPts = [new THREE.Vector3(0, 1.96, 1.22), new THREE.Vector3(0, 1.92, 1.45), new THREE.Vector3(0, 1.76, 1.48)];
-        attach(new THREE.Mesh(buildVariableTube(beakPts, function (u) { return 0.09 * (1 - u * 0.8); }, 6, 6), makePainterlyMat({ color: 0xf59e0b, roughness: 0.5 })), 0, 0, 0, true);
+        attach(new THREE.Mesh(buildVariableTube(beakPts, function (u) { return 0.09 * (1 - u * 0.8); }, 6, 6), makePainterlyMat({ color: 0xb68a3e, roughness: 0.65 })), 0, 0, 0, true);
         var crestPts = [new THREE.Vector3(0, 2.16, 0.84), new THREE.Vector3(0, 2.38, 0.55), new THREE.Vector3(0, 2.28, 0.28)];
         attach(new THREE.Mesh(buildVariableTube(crestPts, function (u) { return 0.08 * (1 - u * 0.7); }, 6, 6), bodyMat), 0, 0, 0, true);
       } else {
-        // Curved drake horns
         [-1, 1].forEach(function (hs) {
           var dhPts = [new THREE.Vector3(hs * 0.16, 2.12, 0.78), new THREE.Vector3(hs * 0.34, 2.36, 0.48)];
           attach(new THREE.Mesh(buildVariableTube(dhPts, function (u) { return 0.07 * (1 - u * 0.75); }, 6, 6), boneMat), 0, 0, 0, true);
         });
       }
 
-      var wingCol = new THREE.Color(def.color).multiplyScalar(0.8);
-      var wingMat = makePainterlyMat({ color: wingCol, roughness: 0.75, side: THREE.DoubleSide });
+      var wingMat = makePainterlyMat({
+        color: 0xc2b2a4,
+        map: cTex.map || null,
+        normalMap: cTex.normalMap || null,
+        roughnessMap: cTex.roughnessMap || null,
+        roughness: cTex.roughnessMap ? 1.0 : 0.82,
+        side: THREE.DoubleSide
+      });
       [-1, 1].forEach(function (side) {
         var wingGroup = new THREE.Group();
         wingGroup.position.set(side * 0.28, 1.48, 0.05);
@@ -969,7 +1360,8 @@
         ];
         var wGeo = buildExtrudedContour(wPts, 0.03, 0.01, 10, true);
         var wMesh = new THREE.Mesh(wGeo, wingMat);
-        addSoftContour(wMesh, 1.04);
+        wMesh.castShadow = true;
+        wMesh.receiveShadow = true;
         wingGroup.add(wMesh);
         g.add(wingGroup);
         anim.wings.push({ mesh: wingGroup, side: side });
@@ -978,22 +1370,33 @@
       var dtPts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.14, -0.14, -0.53), new THREE.Vector3(-0.08, 0.04, -1.07)];
       var dTailPiv = new THREE.Group();
       dTailPiv.position.set(0, 0.88, -0.35);
-      dTailPiv.add(new THREE.Mesh(buildVariableTube(dtPts, function (u) { return 0.16 * (1 - u * 0.82); }, 10, 7), bodyMat));
+      var dtm = new THREE.Mesh(buildVariableTube(dtPts, function (u) { return 0.16 * (1 - u * 0.82); }, 10, 7), bodyMat);
+      dtm.castShadow = true;
+      dTailPiv.add(dtm);
       g.add(dTailPiv);
       anim.tailPart = dTailPiv;
     } else if (arch === 'wraith' || arch === 'elemental') {
       if (arch === 'wraith') {
+        var wShroudTex = PA ? PA.makeCreatureTexture('#3c393e', 'organic') : {};
+        var shroudMat = makePainterlyMat({
+          color: 0xffffff,
+          map: wShroudTex.map || cTex.map || null,
+          normalMap: wShroudTex.normalMap || cTex.normalMap || null,
+          roughnessMap: wShroudTex.roughnessMap || cTex.roughnessMap || null,
+          roughness: 0.94,
+          vertexColors: true
+        });
         var shroudGeo = buildOrganicLathe(
           [[0.78, 0.18], [0.64, 0.65], [0.46, 1.35], [0.38, 1.92], [0.16, 2.2]],
           16, 0.12, 8.8, 'body'
         );
-        anim.bodyPart = attach(new THREE.Mesh(shroudGeo, bodyMat), 0, 0, 0, true);
+        anim.bodyPart = attach(new THREE.Mesh(shroudGeo, shroudMat), 0, 0, 0, true);
         var cowlGeo = sculptOrganicGeo(new THREE.SphereGeometry(0.42, 12, 10), 0.06, 3.6, 2.2, 'body');
         cowlGeo.scale(1, 1.15, 1.18);
-        attach(new THREE.Mesh(cowlGeo, bodyMat), 0, 2.15, 0.08, true);
+        attach(new THREE.Mesh(cowlGeo, shroudMat), 0, 2.15, 0.08, true);
         [-1, 1].forEach(function (side) {
           var armPts = [new THREE.Vector3(side * 0.35, 1.65, 0.1), new THREE.Vector3(side * 0.72, 1.42, 0.42), new THREE.Vector3(side * 0.62, 1.24, 0.68)];
-          attach(new THREE.Mesh(buildVariableTube(armPts, function (u) { return 0.12 * (1 - u * 0.7); }, 8, 6), bodyMat), 0, 0, 0, true);
+          attach(new THREE.Mesh(buildVariableTube(armPts, function (u) { return 0.12 * (1 - u * 0.7); }, 8, 6), shroudMat), 0, 0, 0, true);
         });
       } else {
         var coreGeo = sculptOrganicGeo(new THREE.IcosahedronGeometry(0.62, 2), 0.16, 2.8, 7.1, 'body');
@@ -1012,18 +1415,34 @@
       var cTorsoPts = [new THREE.Vector3(0, 0.96, -0.78), new THREE.Vector3(0, 1.05, 0), new THREE.Vector3(0, 1.16, 0.72)];
       anim.bodyPart = attach(new THREE.Mesh(buildVariableTube(cTorsoPts, function (u) { return 0.44 + Math.sin(u * Math.PI) * 0.22; }, 14, 12), bodyMat), 0, 0, 0);
 
-      var maneMat = makePainterlyMat({ color: 0xd97706, roughness: 0.9 });
+      var maneTex = PA ? PA.makeCreatureTexture('#4a311c', 'fur') : {};
+      var maneMat = makePainterlyMat({
+        color: 0xffffff,
+        map: maneTex.map || null,
+        normalMap: maneTex.normalMap || null,
+        roughnessMap: maneTex.roughnessMap || null,
+        roughness: maneTex.roughnessMap ? 1.0 : 0.92,
+        vertexColors: true
+      });
       var mane = attach(new THREE.Mesh(sculptOrganicGeo(new THREE.IcosahedronGeometry(0.56, 2), 0.12, 3.8, 1.5), maneMat), -0.42, 1.52, 0.96);
       mane.scale.set(1.05, 1.05, 0.85);
       var lHead = attach(new THREE.Mesh(sculptOrganicGeo(new THREE.SphereGeometry(0.36, 12, 10), 0.04, 4, 2), bodyMat), -0.42, 1.52, 1.16);
       lHead.scale.set(0.95, 0.9, 1.2);
 
-      var goatMat = makePainterlyMat({ color: 0xfde68a, roughness: 0.82 });
+      var goatTex = PA ? PA.makeCreatureTexture('#8d7c63', 'fur') : {};
+      var goatMat = makePainterlyMat({
+        color: 0xffffff,
+        map: goatTex.map || null,
+        normalMap: goatTex.normalMap || null,
+        roughnessMap: goatTex.roughnessMap || null,
+        roughness: goatTex.roughnessMap ? 1.0 : 0.88,
+        vertexColors: true
+      });
       var gHead = attach(new THREE.Mesh(sculptOrganicGeo(new THREE.SphereGeometry(0.34, 12, 10), 0.04, 4, 6), goatMat), 0.42, 1.55, 1.1);
       gHead.scale.set(0.85, 0.9, 1.25);
       [-1, 1].forEach(function (hs) {
         var ghPts = [new THREE.Vector3(0.42 + hs * 0.14, 1.78, 1.02), new THREE.Vector3(0.42 + hs * 0.34, 2.15, 0.82), new THREE.Vector3(0.42 + hs * 0.44, 2.24, 0.56)];
-        attach(new THREE.Mesh(buildVariableTube(ghPts, function (u) { return 0.075 * (1 - u * 0.72); }, 8, 6), darkMat), 0, 0, 0, true);
+        attach(new THREE.Mesh(buildVariableTube(ghPts, function (u) { return 0.075 * (1 - u * 0.72); }, 8, 6), boneMat), 0, 0, 0, true);
       });
 
       var sTailPts = [
@@ -1032,24 +1451,44 @@
         new THREE.Vector3(0.25, 0.85, -0.63),
         new THREE.Vector3(0.35, 1.12, -0.23)
       ];
-      var serpentMat = makePainterlyMat({ color: 0x22c55e, roughness: 0.68 });
+      var serpTex = PA ? PA.makeCreatureTexture('#3a482d', 'scales') : {};
+      var serpentMat = makePainterlyMat({
+        color: 0xffffff,
+        map: serpTex.map || null,
+        normalMap: serpTex.normalMap || null,
+        roughnessMap: serpTex.roughnessMap || null,
+        roughness: serpTex.roughnessMap ? 1.0 : 0.76,
+        vertexColors: true
+      });
       var cTailPiv = new THREE.Group();
       cTailPiv.position.set(0, 1.0, -0.82);
-      cTailPiv.add(new THREE.Mesh(buildVariableTube(sTailPts, function (u) { return 0.14 - u * 0.04; }, 14, 8), serpentMat));
+      var stm = new THREE.Mesh(buildVariableTube(sTailPts, function (u) { return 0.14 - u * 0.04; }, 14, 8), serpentMat);
+      stm.castShadow = true;
+      cTailPiv.add(stm);
       var viperHead = new THREE.Mesh(sculptOrganicGeo(new THREE.SphereGeometry(0.2, 10, 8), 0.03, 4, 9), serpentMat);
       viperHead.position.set(0.35, 1.12, -0.14);
       viperHead.scale.set(0.85, 0.7, 1.35);
+      viperHead.castShadow = true;
       cTailPiv.add(viperHead);
       g.add(cTailPiv);
       anim.tailPart = cTailPiv;
 
-      var cWingMat = makePainterlyMat({ color: 0x7c1d6f, roughness: 0.7, side: THREE.DoubleSide });
+      var cWingTex = PA ? PA.makeCreatureTexture('#483135', 'organic') : {};
+      var cWingMat = makePainterlyMat({
+        color: 0xc2b2aa,
+        map: cWingTex.map || null,
+        normalMap: cWingTex.normalMap || null,
+        roughnessMap: cWingTex.roughnessMap || null,
+        roughness: cWingTex.roughnessMap ? 1.0 : 0.8,
+        side: THREE.DoubleSide
+      });
       [-1, 1].forEach(function (side) {
         var wg = new THREE.Group();
         wg.position.set(side * 0.42, 1.42, 0.1);
         var wPts = [[0, 0], [side * 0.85, 0.75], [side * 1.75, 0.55], [side * 1.4, -0.1], [side * 0.9, -0.4], [0, -0.35]];
         var wm = new THREE.Mesh(buildExtrudedContour(wPts, 0.04, 0.01, 10, true), cWingMat);
-        addSoftContour(wm, 1.04);
+        wm.castShadow = true;
+        wm.receiveShadow = true;
         wg.add(wm);
         g.add(wg);
         anim.wings.push({ mesh: wg, side: side });
@@ -1086,11 +1525,9 @@
           var ePts = [new THREE.Vector3(side * 0.32, 2.08, 0), new THREE.Vector3(side * 0.75, 2.2, -0.08), new THREE.Vector3(side * 0.95, 2.04, -0.14)];
           attach(new THREE.Mesh(buildVariableTube(ePts, function (u) { return 0.11 * (1 - u * 0.8); }, 6, 6), bodyMat), 0, 0, 0);
         });
-        // Gnarled wooden club
         var clubPts = [new THREE.Vector3(0.54, 0.78, 0.28), new THREE.Vector3(0.56, 1.08, 0.72)];
         attach(new THREE.Mesh(buildVariableTube(clubPts, function (u) { return 0.05 + u * 0.08; }, 7, 6), woodMat), 0, 0, 0, true);
       } else if (arch === 'orc') {
-        // Protruding tusks & heavy curved cleaver with haft
         [-0.14, 0.14].forEach(function (tx) {
           var ot = [new THREE.Vector3(tx, 1.88, 0.34), new THREE.Vector3(tx * 1.15, 2.04, 0.44)];
           attach(new THREE.Mesh(buildVariableTube(ot, function (u) { return 0.045 * (1 - u * 0.8); }, 5, 5), boneMat), 0, 0, 0, true);
@@ -1101,7 +1538,6 @@
         axeBlade.rotation.y = Math.PI / 2;
         attach(axeBlade, 0.72, 0.92, 0.68);
       } else if (arch === 'skeleton') {
-        // Curved sabre
         var sabrePts = [new THREE.Vector3(0.54, 0.8, 0.26), new THREE.Vector3(0.5, 1.08, 0.75), new THREE.Vector3(0.45, 1.32, 0.98)];
         attach(new THREE.Mesh(buildVariableTube(sabrePts, function (u) { return 0.04 * (1 - u * 0.55); }, 8, 5), steelMat), 0, 0, 0, true);
       } else if (arch === 'minotaur') {
@@ -1117,7 +1553,7 @@
       } else if (arch === 'golem') {
         var runeCore = new THREE.Mesh(
           sculptOrganicGeo(new THREE.OctahedronGeometry(0.22, 0), 0.03, 5, 1),
-          makePainterlyMat({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.2, roughness: 0.3 })
+          makePainterlyMat({ color: 0x3b82a6, emissive: 0x25637d, emissiveIntensity: 0.75, roughness: 0.35 })
         );
         attach(runeCore, 0, 1.32, 0.56, true);
       }
@@ -1135,31 +1571,43 @@
       });
     }
 
-    // Glowing expressive eyes positioned per archetype
-    var eyeColor = def.temperament === 'hostile' ? 0xff2a2a : def.temperament === 'passive' ? 0x4ade80 : 0xffbe0b;
-    var eyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
-    var eyeY = arch === 'slime' ? 0.68 : arch === 'spider' ? 0.54 : (arch === 'wolf' || arch === 'boar' ? 1.04 : arch === 'drake' || arch === 'harpy' ? 2.02 : arch === 'chimera' ? 1.6 : arch === 'wraith' ? 2.18 : arch === 'elemental' ? 1.72 : 2.06);
-    var eyeZ = arch === 'slime' ? 0.72 : arch === 'spider' ? 0.70 : (arch === 'wolf' || arch === 'boar' ? 1.12 : arch === 'drake' || arch === 'harpy' ? 1.24 : arch === 'chimera' ? 1.50 : arch === 'wraith' ? 0.50 : arch === 'elemental' ? 0.62 : (arch === 'minotaur' ? 0.58 : arch === 'goblin' ? 0.46 : 0.43));
+    // Small anatomical recessed eyes with subtle predatory glint (no giant cartoon dots)
+    var eyeColor = def.temperament === 'hostile' ? 0xd96b27 : def.temperament === 'passive' ? 0x6ea35a : 0xc79232;
+    var eyeSocketMat = new THREE.MeshStandardMaterial({ color: 0x161314, roughness: 0.95 });
+    var eyeMat = new THREE.MeshStandardMaterial({
+      color: eyeColor,
+      emissive: eyeColor,
+      emissiveIntensity: def.temperament === 'hostile' ? 0.35 : 0.14,
+      roughness: 0.18,
+      metalness: 0.15
+    });
+    var eyeY = arch === 'slime' ? 0.68 : arch === 'spider' ? 0.53 : (arch === 'wolf' || arch === 'boar' ? 1.02 : arch === 'drake' || arch === 'harpy' ? 2.0 : arch === 'chimera' ? 1.58 : arch === 'wraith' ? 2.16 : arch === 'elemental' ? 1.7 : 2.04);
+    var eyeZ = arch === 'slime' ? 0.69 : arch === 'spider' ? 0.68 : (arch === 'wolf' || arch === 'boar' ? 1.1 : arch === 'drake' || arch === 'harpy' ? 1.21 : arch === 'chimera' ? 1.48 : arch === 'wraith' ? 0.46 : arch === 'elemental' ? 0.6 : (arch === 'minotaur' ? 0.55 : arch === 'goblin' ? 0.43 : 0.40));
+    function addAnatomicalEye(ex, ey, ez) {
+      var socket = new THREE.Mesh(new THREE.SphereGeometry(0.046, 7, 6), eyeSocketMat);
+      socket.scale.set(1.15, 0.78, 0.65);
+      socket.position.set(ex, ey, ez - 0.014);
+      g.add(socket);
+
+      var iris = new THREE.Mesh(new THREE.SphereGeometry(0.032, 7, 6), eyeMat);
+      iris.position.set(ex, ey, ez);
+      g.add(iris);
+    }
     if (arch === 'chimera') {
-      // Eyes for Lion head and Goat head
-      [[-0.54, 1.6, 1.5], [-0.3, 1.6, 1.5], [0.32, 1.62, 1.44], [0.52, 1.62, 1.44]].forEach(function (ep) {
-        var em = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), eyeMat);
-        em.position.set(ep[0], ep[1], ep[2]);
-        g.add(em);
+      [[-0.53, 1.58, 1.48], [-0.31, 1.58, 1.48], [0.33, 1.6, 1.42], [0.51, 1.6, 1.42]].forEach(function (ep) {
+        addAnatomicalEye(ep[0], ep[1], ep[2]);
       });
     } else {
-      [-0.13, 0.13].forEach(function (ex) {
-        var e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), eyeMat);
-        e.position.set(ex, eyeY, eyeZ);
-        g.add(e);
+      [-0.115, 0.115].forEach(function (ex) {
+        addAnatomicalEye(ex, eyeY, eyeZ);
       });
     }
 
-    // Boss crown & aura ring
+    // Grounded champion ring
     if (def.boss) {
       var aura = new THREE.Mesh(
-        new THREE.RingGeometry(0.95, 1.18, 24),
-        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+        new THREE.RingGeometry(0.95, 1.14, 24),
+        new THREE.MeshBasicMaterial({ color: 0xc29346, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false })
       );
       aura.rotation.x = -Math.PI / 2;
       aura.position.y = 0.05;
@@ -1192,14 +1640,21 @@
 
   function buildRemotePlayerAvatar() {
     var PA = global.PainterlyArt;
-    var cloakTex = PA ? PA.makeCreatureTexture('#38bdf8', 'organic') : {};
+    var cloakTex = PA ? PA.makeCreatureTexture('#3d5a73', 'organic') : {};
     var av = new THREE.Group();
-    var cloakMat = makePainterlyMat({ color: 0xffffff, map: cloakTex.map || null, roughness: 0.8 });
+    var cloakMat = makePainterlyMat({
+      color: 0xffffff,
+      map: cloakTex.map || null,
+      normalMap: cloakTex.normalMap || null,
+      roughnessMap: cloakTex.roughnessMap || null,
+      roughness: cloakTex.roughnessMap ? 1.0 : 0.85,
+      vertexColors: true
+    });
     var cloak = new THREE.Mesh(buildOrganicLathe([[0.48, 0.04], [0.42, 0.65], [0.36, 1.25], [0.22, 1.48]], 12, 0.03, 1.9), cloakMat);
-    addSoftContour(cloak, 1.05);
+    cloak.castShadow = true; cloak.receiveShadow = true;
     var hood = new THREE.Mesh(sculptOrganicGeo(new THREE.SphereGeometry(0.32, 10, 8), 0.03, 4, 3.1), cloakMat);
     hood.position.y = 1.66;
-    addSoftContour(hood, 1.05);
+    hood.castShadow = true; hood.receiveShadow = true;
     av.add(cloak, hood);
     return av;
   }
@@ -1219,6 +1674,10 @@
     buildGatherNode: buildGatherNode,
     buildLanternPost: buildLanternPost,
     buildOrganicBoulder: buildOrganicBoulder,
+    buildWindmill: buildWindmill,
+    buildStoneWatchtower: buildStoneWatchtower,
+    buildDirtRoadRibbon: buildDirtRoadRibbon,
+    buildWoodenFence: buildWoodenFence,
     buildOrganicMonsterMesh: buildOrganicMonsterMesh,
     buildRemotePlayerAvatar: buildRemotePlayerAvatar
   };

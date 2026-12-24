@@ -68,6 +68,53 @@
     return tex;
   }
 
+  /* Synthesize seamless Sobel tangent-space normalMap + PBR roughnessMap from a height canvas */
+  function buildPBRMapsFromHeight(heightCanvas, strength, roughMin, roughMax, repeatX, repeatY) {
+    var w = heightCanvas.width, h = heightCanvas.height;
+    var src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+    var nCan = makeCanvas(w, h), nCtx = nCan.getContext('2d');
+    var rCan = makeCanvas(w, h), rCtx = rCan.getContext('2d');
+    var nImg = nCtx.createImageData(w, h), rImg = rCtx.createImageData(w, h);
+    var nd = nImg.data, rd = rImg.data;
+    var str = strength !== undefined ? strength : 2.4;
+    var rLo = roughMin !== undefined ? roughMin : 0.48;
+    var rHi = roughMax !== undefined ? roughMax : 0.94;
+
+    function hAt(px, py) {
+      var wx = (px + w) % w, wy = (py + h) % h;
+      return src[(wy * w + wx) * 4] / 255;
+    }
+
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var tl = hAt(x - 1, y - 1), t = hAt(x, y - 1), tr = hAt(x + 1, y - 1);
+        var l  = hAt(x - 1, y),     c = hAt(x, y),     r  = hAt(x + 1, y);
+        var bl = hAt(x - 1, y + 1), b = hAt(x, y + 1), br = hAt(x + 1, y + 1);
+
+        var dx = (tr + 2 * r + br) - (tl + 2 * l + bl);
+        var dy = (bl + 2 * b + br) - (tl + 2 * t + tr);
+        var nx = -dx * str, ny = -dy * str, nz = 1.0;
+        var inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+        var idx = (y * w + x) * 4;
+
+        nd[idx]     = Math.round((nx * inv * 0.5 + 0.5) * 255);
+        nd[idx + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+        nd[idx + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
+        nd[idx + 3] = 255;
+
+        var rough = Math.round((rHi - c * (rHi - rLo)) * 255);
+        rd[idx] = rd[idx + 1] = rd[idx + 2] = Math.max(0, Math.min(255, rough));
+        rd[idx + 3] = 255;
+      }
+    }
+    nCtx.putImageData(nImg, 0, 0);
+    rCtx.putImageData(rImg, 0, 0);
+    return {
+      normalMap: finalizeTex(nCan, repeatX, repeatY, false),
+      roughnessMap: finalizeTex(rCan, repeatX, repeatY, false)
+    };
+  }
+
   /* Soft watercolor / oil brushstroke stamp wrapped seamlessly across tile edges */
   function drawWrappedStroke(ctx, w, h, x, y, len, thick, angle, colorStr) {
     for (var ox = -1; ox <= 1; ox++) {
@@ -174,24 +221,28 @@
       ctx.fill();
     }
 
-    // High-frequency pixel-level soil/grass micro-grain for crisp close-up realism
+    // High-frequency pixel-level soil/grass micro-grain + earthy desaturation for crisp realism
     var img = ctx.getImageData(0, 0, size, size);
     var bImg = bctx.getImageData(0, 0, size, size);
     var d = img.data, bd = bImg.data;
     for (var p = 0; p < d.length; p += 4) {
-      var n = (rand() - 0.5) * 26;
-      d[p] = Math.max(0, Math.min(255, d[p] * 0.88 + n));
-      d[p + 1] = Math.max(0, Math.min(255, d[p + 1] * 0.88 + n));
-      d[p + 2] = Math.max(0, Math.min(255, d[p + 2] * 0.86 + n));
-      var bn = Math.max(0, Math.min(255, bd[p] + n * 1.4));
+      var n = (rand() - 0.5) * 30;
+      var lum = d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114;
+      d[p]     = Math.max(0, Math.min(255, d[p] * 0.72 + lum * 0.22 + n));
+      d[p + 1] = Math.max(0, Math.min(255, d[p + 1] * 0.72 + lum * 0.20 + n));
+      d[p + 2] = Math.max(0, Math.min(255, d[p + 2] * 0.68 + lum * 0.16 + n));
+      var bn = Math.max(0, Math.min(255, bd[p] + n * 1.6));
       bd[p] = bd[p + 1] = bd[p + 2] = bn;
     }
     ctx.putImageData(img, 0, 0);
     bctx.putImageData(bImg, 0, 0);
 
+    var pbr = buildPBRMapsFromHeight(bc, 2.8, 0.78, 0.96, 36, 36);
     var out = {
       map: finalizeTex(c, 36, 36, true),
-      bumpMap: finalizeTex(bc, 36, 36, false)
+      bumpMap: finalizeTex(bc, 36, 36, false),
+      normalMap: pbr.normalMap,
+      roughnessMap: pbr.roughnessMap
     };
     texCache.set(key, out);
     return out;
@@ -210,43 +261,42 @@
 
     // Warm mossy mortar base
     var grad = ctx.createRadialGradient(256, 256, 30, 256, 256, 256);
-    grad.addColorStop(0, '#7a6f5d');
-    grad.addColorStop(0.78, '#665d4c');
-    grad.addColorStop(0.94, '#4d663c');
-    grad.addColorStop(1, 'rgba(77,102,60,0)');
+    grad.addColorStop(0, '#5e5546');
+    grad.addColorStop(0.78, '#4e473a');
+    grad.addColorStop(0.94, '#3e5230');
+    grad.addColorStop(1, 'rgba(62,82,48,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
-    bctx.fillStyle = '#555555';
+    bctx.fillStyle = '#484848';
     bctx.fillRect(0, 0, size, size);
 
-    // Concentric rings of hand-painted organic cobblestones
-    var rings = 9;
+    // Concentric rings of weathered cobblestones
+    var rings = 10;
     for (var r = 1; r <= rings; r++) {
       var rad = (r / (rings + 0.5)) * 238;
-      var stones = Math.max(8, Math.round(r * 7.5));
+      var stones = Math.max(8, Math.round(r * 7.8));
       for (var s = 0; s < stones; s++) {
         var ang = (s / stones) * Math.PI * 2 + (r % 2) * 0.15 + (rand() - 0.5) * 0.05;
         var sx = 256 + Math.cos(ang) * rad;
         var sy = 256 + Math.sin(ang) * rad;
-        var sw = 13 + rand() * 7;
-        var sh = 9 + rand() * 5;
-        var tone = 0.85 + rand() * 0.3;
-        var stoneCol = { r: 194 * tone, g: 181 * tone, b: 156 * tone };
-        if (r === rings) stoneCol = mixRgb(stoneCol, { r: 120, g: 138, b: 96 }, 0.35);
+        var sw = 12 + rand() * 7;
+        var sh = 8.5 + rand() * 4.5;
+        var tone = 0.78 + rand() * 0.34;
+        var stoneCol = { r: 168 * tone, g: 158 * tone, b: 140 * tone };
+        if (r === rings) stoneCol = mixRgb(stoneCol, { r: 96, g: 112, b: 74 }, 0.38);
 
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(ang + Math.PI * 0.5);
-        ctx.fillStyle = rgbStr(stoneCol, 0.94);
+        ctx.fillStyle = rgbStr(stoneCol, 0.96);
         ctx.beginPath();
         ctx.ellipse(0, 0, sw, sh, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(54,44,32,0.45)';
+        ctx.strokeStyle = 'rgba(36,30,22,0.58)';
         ctx.lineWidth = 2;
         ctx.stroke();
-        // Highlight brushstroke
-        ctx.fillStyle = rgbStr(shiftRgb(stoneCol, 1.18, 12), 0.45);
+        ctx.fillStyle = rgbStr(shiftRgb(stoneCol, 1.15, 8), 0.38);
         ctx.beginPath();
         ctx.ellipse(-sw * 0.2, -sh * 0.2, sw * 0.5, sh * 0.35, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -255,23 +305,26 @@
         bctx.save();
         bctx.translate(sx, sy);
         bctx.rotate(ang + Math.PI * 0.5);
-        bctx.fillStyle = '#d4d4d4';
+        bctx.fillStyle = '#dcdcdc';
         bctx.beginPath();
-        bctx.ellipse(0, 0, sw * 0.9, sh * 0.9, 0, 0, Math.PI * 2);
+        bctx.ellipse(0, 0, sw * 0.92, sh * 0.92, 0, 0, Math.PI * 2);
         bctx.fill();
         bctx.restore();
       }
     }
 
+    var pbr = buildPBRMapsFromHeight(bc, 3.2, 0.52, 0.92, 0, 0);
     var out = {
       map: finalizeTex(c, 0, 0, true),
-      bumpMap: finalizeTex(bc, 0, 0, false)
+      bumpMap: finalizeTex(bc, 0, 0, false),
+      normalMap: pbr.normalMap,
+      roughnessMap: pbr.roughnessMap
     };
     texCache.set(key, out);
     return out;
   }
 
-  /* Organic painted bark texture */
+  /* Organic weathered tree bark texture + normal/roughness */
   function makeBarkTexture(hexColor) {
     var key = 'bark_' + hexColor;
     if (texCache.has(key)) return texCache.get(key);
@@ -280,37 +333,39 @@
     var ctx = c.getContext('2d');
     var bc = makeCanvas(size, size);
     var bctx = bc.getContext('2d');
-    var base = hexToRgb(hexColor);
+    var base = shiftRgb(hexToRgb(hexColor), 0.85);
     var rand = seededRand(303 + base.r + base.g);
 
     ctx.fillStyle = rgbStr(base);
     ctx.fillRect(0, 0, size, size);
-    bctx.fillStyle = '#808080';
+    bctx.fillStyle = '#757575';
     bctx.fillRect(0, 0, size, size);
 
-    for (var i = 0; i < 190; i++) {
+    for (var i = 0; i < 240; i++) {
       var x = rand() * size;
       var y = rand() * size;
-      var len = 24 + rand() * 56;
-      var thick = 3 + rand() * 7;
+      var len = 24 + rand() * 58;
+      var thick = 2.5 + rand() * 6.5;
       var ang = Math.PI * 0.5 + (rand() - 0.5) * 0.22;
       var dark = rand() > 0.45;
-      var col = dark ? shiftRgb(base, 0.62) : shiftRgb(base, 1.24, 8);
-      drawWrappedStroke(ctx, size, size, x, y, len, thick, ang, rgbStr(col, 0.52));
-      drawWrappedStroke(bctx, size, size, x, y, len, thick, ang, dark ? 'rgba(40,40,40,0.5)' : 'rgba(215,215,215,0.45)');
+      var col = dark ? shiftRgb(base, 0.55) : shiftRgb(base, 1.24, 6);
+      drawWrappedStroke(ctx, size, size, x, y, len, thick, ang, rgbStr(col, 0.58));
+      drawWrappedStroke(bctx, size, size, x, y, len, thick, ang, dark ? 'rgba(30,30,30,0.6)' : 'rgba(228,228,228,0.52)');
     }
-    // Subtle moss / knot flecks
-    for (var k = 0; k < 24; k++) {
+    for (var k = 0; k < 28; k++) {
       var kx = rand() * size, ky = rand() * size;
-      ctx.fillStyle = 'rgba(72, 118, 58, 0.28)';
+      ctx.fillStyle = 'rgba(66, 98, 48, 0.34)';
       ctx.beginPath();
       ctx.ellipse(kx, ky, 6 + rand() * 10, 4 + rand() * 6, rand() * 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
+    var pbr = buildPBRMapsFromHeight(bc, 3.4, 0.78, 0.96, 1, 2);
     var out = {
       map: finalizeTex(c, 1, 2, true),
-      bumpMap: finalizeTex(bc, 1, 2, false)
+      bumpMap: finalizeTex(bc, 1, 2, false),
+      normalMap: pbr.normalMap,
+      roughnessMap: pbr.roughnessMap
     };
     texCache.set(key, out);
     return out;
@@ -468,35 +523,44 @@
     }
     ctx.putImageData(cImg, 0, 0);
 
+    var pbr = buildPBRMapsFromHeight(bc, kind === 'stone' ? 3.2 : 2.3, kind === 'scales' ? 0.42 : 0.7, 0.94, 1, 1);
     var out = {
       map: finalizeTex(c, 1, 1, true),
-      bumpMap: finalizeTex(bc, 1, 1, false)
+      bumpMap: finalizeTex(bc, 1, 1, false),
+      normalMap: pbr.normalMap,
+      roughnessMap: pbr.roughnessMap
     };
     texCache.set(key, out);
     return out;
   }
 
-  /* Cottage plaster & roof shingle textures */
+  /* Cottage plaster & roof shingle textures + PBR normal/roughness */
   function makeCottageTextures() {
     var key = 'cottage_tex';
     if (texCache.has(key)) return texCache.get(key);
     var rand = seededRand(404);
 
-    // Warm painterly stucco plaster
+    // Warm weathered stucco plaster
     var wc = makeCanvas(256, 256), wctx = wc.getContext('2d');
-    wctx.fillStyle = '#efe3c8';
+    var wbc = makeCanvas(256, 256), wbctx = wbc.getContext('2d');
+    wctx.fillStyle = '#ddd0b4';
     wctx.fillRect(0, 0, 256, 256);
-    for (var i = 0; i < 260; i++) {
-      var col = rand() > 0.5 ? 'rgba(255,248,232,0.35)' : 'rgba(205,186,154,0.3)';
-      drawWrappedStroke(wctx, 256, 256, rand() * 256, rand() * 256, 18 + rand() * 28, 6 + rand() * 10, rand() * Math.PI, col);
+    wbctx.fillStyle = '#808080';
+    wbctx.fillRect(0, 0, 256, 256);
+    for (var i = 0; i < 320; i++) {
+      var col = rand() > 0.5 ? 'rgba(242,232,212,0.35)' : 'rgba(176,158,128,0.32)';
+      var x = rand() * 256, y = rand() * 256, len = 14 + rand() * 24, th = 5 + rand() * 9, a = rand() * Math.PI;
+      drawWrappedStroke(wctx, 256, 256, x, y, len, th, a, col);
+      drawWrappedStroke(wbctx, 256, 256, x, y, len, th, a, rand() > 0.5 ? 'rgba(180,180,180,0.35)' : 'rgba(85,85,85,0.35)');
     }
+    var wPbr = buildPBRMapsFromHeight(wbc, 2.0, 0.82, 0.96, 1, 1);
 
-    // Scalloped terracotta / cedar roof shingles
+    // Scalloped terracotta / weathered cedar roof shingles
     var rc = makeCanvas(256, 256), rctx = rc.getContext('2d');
     var rbc = makeCanvas(256, 256), rbctx = rbc.getContext('2d');
-    rctx.fillStyle = '#8b372c';
+    rctx.fillStyle = '#6b2c24';
     rctx.fillRect(0, 0, 256, 256);
-    rbctx.fillStyle = '#707070';
+    rbctx.fillStyle = '#606060';
     rbctx.fillRect(0, 0, 256, 256);
     var rows = 10, cols = 9;
     var sw = 256 / cols, sh = 256 / rows;
@@ -504,74 +568,100 @@
       for (var c2 = -1; c2 <= cols; c2++) {
         var sx = c2 * sw + (r % 2) * sw * 0.5;
         var sy = r * sh;
-        var tone = 0.8 + rand() * 0.36;
-        var sCol = { r: 184 * tone, g: 76 * tone, b: 56 * tone };
-        if (rand() < 0.14) sCol = mixRgb(sCol, { r: 85, g: 120, b: 64 }, 0.45); // moss shingle
+        var tone = 0.72 + rand() * 0.34;
+        var sCol = { r: 158 * tone, g: 68 * tone, b: 50 * tone };
+        if (rand() < 0.16) sCol = mixRgb(sCol, { r: 74, g: 102, b: 56 }, 0.45);
         rctx.fillStyle = rgbStr(sCol);
         rctx.beginPath();
         rctx.roundRect ? rctx.roundRect(sx + 1, sy + 1, sw - 2, sh + 3, [2, 2, 10, 10]) : rctx.rect(sx + 1, sy + 1, sw - 2, sh + 2);
         rctx.fill();
-        rctx.strokeStyle = 'rgba(42,18,14,0.5)';
+        rctx.strokeStyle = 'rgba(34,14,10,0.58)';
         rctx.lineWidth = 1.6;
         rctx.stroke();
 
-        rbctx.fillStyle = '#c8c8c8';
+        rbctx.fillStyle = '#d4d4d4';
         rbctx.fillRect(sx + 2, sy + 2, sw - 4, sh - 2);
       }
     }
+    var rPbr = buildPBRMapsFromHeight(rbc, 3.0, 0.7, 0.94, 2, 2);
 
     var out = {
       wallMap: finalizeTex(wc, 1, 1, true),
+      wallNormal: wPbr.normalMap,
+      wallRough: wPbr.roughnessMap,
       roofMap: finalizeTex(rc, 2, 2, true),
-      roofBump: finalizeTex(rbc, 2, 2, false)
+      roofBump: finalizeTex(rbc, 2, 2, false),
+      roofNormal: rPbr.normalMap,
+      roofRough: rPbr.roughnessMap
     };
     texCache.set(key, out);
     return out;
   }
 
-  /* Hand-painted brushed steel & heraldic shield canvas maps */
+  /* Damascus steel sword & oak heraldic shield PBR maps */
   function makeGearTextures() {
     var key = 'gear_tex';
     if (texCache.has(key)) return texCache.get(key);
 
-    // Sword steel brushed Damascus swirls
+    // Sword steel brushed Damascus swirls + height map for brushed metal roughness/normals
     var sc = makeCanvas(128, 256), sctx = sc.getContext('2d');
+    var sbc = makeCanvas(128, 256), sbctx = sbc.getContext('2d');
     var sg = sctx.createLinearGradient(0, 0, 128, 0);
-    sg.addColorStop(0, '#c7d4e6');
-    sg.addColorStop(0.45, '#f2f7ff');
-    sg.addColorStop(0.5, '#8fa3bd');
-    sg.addColorStop(0.55, '#eef5ff');
-    sg.addColorStop(1, '#bccade');
+    sg.addColorStop(0, '#bfc9d8');
+    sg.addColorStop(0.45, '#eef4ff');
+    sg.addColorStop(0.5, '#7e90a8');
+    sg.addColorStop(0.55, '#e8f0fc');
+    sg.addColorStop(1, '#b6c2d2');
     sctx.fillStyle = sg;
     sctx.fillRect(0, 0, 128, 256);
-    for (var i = 0; i < 60; i++) {
-      sctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(95,115,145,0.18)';
-      sctx.lineWidth = 2;
+    sbctx.fillStyle = '#b4b4b4';
+    sbctx.fillRect(0, 0, 128, 256);
+    for (var i = 0; i < 75; i++) {
+      sctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(72,88,112,0.22)';
+      sctx.lineWidth = 1.8;
       sctx.beginPath();
-      var y = (i / 60) * 256;
+      var y = (i / 75) * 256;
       sctx.moveTo(0, y);
       sctx.bezierCurveTo(42, y - 12, 86, y + 12, 128, y);
       sctx.stroke();
-    }
 
-    // Wood-grain heraldic shield face
-    var shc = makeCanvas(256, 256), shctx = shc.getContext('2d');
-    shctx.fillStyle = '#9c6635';
-    shctx.fillRect(0, 0, 256, 256);
-    var rand = seededRand(818);
-    for (var j = 0; j < 140; j++) {
-      drawWrappedStroke(shctx, 256, 256, rand() * 256, rand() * 256, 40 + rand() * 60, 4 + rand() * 6, Math.PI * 0.5, rand() > 0.5 ? 'rgba(72,42,18,0.35)' : 'rgba(186,132,76,0.28)');
+      sbctx.strokeStyle = i % 2 === 0 ? 'rgba(235,235,235,0.35)' : 'rgba(90,90,90,0.35)';
+      sbctx.lineWidth = 1.5;
+      sbctx.beginPath();
+      sbctx.moveTo(0, y);
+      sbctx.bezierCurveTo(42, y - 12, 86, y + 12, 128, y);
+      sbctx.stroke();
     }
-    // Painted heraldic chevron & gold rings
-    shctx.strokeStyle = 'rgba(245, 200, 76, 0.55)';
+    var bPbr = buildPBRMapsFromHeight(sbc, 1.8, 0.22, 0.45, 1, 1);
+
+    // Wood-grain heraldic shield face + height
+    var shc = makeCanvas(256, 256), shctx = shc.getContext('2d');
+    var shbc = makeCanvas(256, 256), shbctx = shbc.getContext('2d');
+    shctx.fillStyle = '#7c4f28';
+    shctx.fillRect(0, 0, 256, 256);
+    shbctx.fillStyle = '#787878';
+    shbctx.fillRect(0, 0, 256, 256);
+    var rand = seededRand(818);
+    for (var j = 0; j < 180; j++) {
+      var sx = rand() * 256, sy = rand() * 256, slen = 40 + rand() * 60, sth = 3 + rand() * 5;
+      var dark = rand() > 0.5;
+      drawWrappedStroke(shctx, 256, 256, sx, sy, slen, sth, Math.PI * 0.5, dark ? 'rgba(48,28,12,0.42)' : 'rgba(154,106,62,0.3)');
+      drawWrappedStroke(shbctx, 256, 256, sx, sy, slen, sth, Math.PI * 0.5, dark ? 'rgba(55,55,55,0.4)' : 'rgba(185,185,185,0.35)');
+    }
+    shctx.strokeStyle = 'rgba(218, 174, 68, 0.65)';
     shctx.lineWidth = 10;
     shctx.beginPath();
     shctx.arc(128, 128, 76, 0, Math.PI * 2);
     shctx.stroke();
+    var shPbr = buildPBRMapsFromHeight(shbc, 2.4, 0.55, 0.88, 1, 1);
 
     var out = {
       bladeMap: finalizeTex(sc, 1, 1, true),
-      shieldMap: finalizeTex(shc, 1, 1, true)
+      bladeNormal: bPbr.normalMap,
+      bladeRough: bPbr.roughnessMap,
+      shieldMap: finalizeTex(shc, 1, 1, true),
+      shieldNormal: shPbr.normalMap,
+      shieldRough: shPbr.roughnessMap
     };
     texCache.set(key, out);
     return out;
@@ -750,12 +840,175 @@
     return tex;
   }
 
+  /* Crisp alpha-cutout tree branch & individual leaves texture for airy realistic trees */
+  function makeLeafBranchAlphaTexture(hexColor, accentColor) {
+    var key = 'leaf_alpha_' + hexColor + '_' + (accentColor || '');
+    if (texCache.has(key)) return texCache.get(key);
+    var size = 256;
+    var c = makeCanvas(size, size);
+    var ctx = c.getContext('2d');
+    var base = hexToRgb(hexColor);
+    var acc = hexToRgb(accentColor || '#e8e0c8');
+    var rand = seededRand(1107 + base.r * 3 + base.g * 7);
+
+    ctx.clearRect(0, 0, size, size);
+
+    // Subtle dark woody twigs radiating from center
+    ctx.strokeStyle = 'rgba(54, 38, 24, 0.9)';
+    ctx.lineCap = 'round';
+    for (var tw = 0; tw < 7; tw++) {
+      var ta = (tw / 7) * Math.PI * 2 + (rand() - 0.5) * 0.3;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(128, 128);
+      ctx.quadraticCurveTo(128 + Math.cos(ta + 0.25) * 42, 128 + Math.sin(ta + 0.25) * 42, 128 + Math.cos(ta) * 86, 128 + Math.sin(ta) * 86);
+      ctx.stroke();
+    }
+
+    // 72 overlapping pointed leaves with shadow-to-sunlight gradient
+    for (var i = 0; i < 72; i++) {
+      var rad = 14 + Math.pow(rand(), 0.7) * 92;
+      var ang = rand() * Math.PI * 2;
+      var lx = 128 + Math.cos(ang) * rad;
+      var ly = 128 + Math.sin(ang) * rad;
+      var lLen = 13 + rand() * 14;
+      var lWid = 5.5 + rand() * 5.5;
+      var lRot = ang + (rand() - 0.5) * 0.9;
+      var sunFactor = 0.72 + (1 - ly / size) * 0.42 + (rand() - 0.5) * 0.16;
+      var col = shiftRgb(base, sunFactor, sunFactor > 1.0 ? 8 : 0);
+      if (rand() < 0.08) col = mixRgb(col, acc, 0.28);
+
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(lRot);
+      ctx.fillStyle = rgbStr(col, 1);
+      ctx.beginPath();
+      ctx.moveTo(-lLen, 0);
+      ctx.quadraticCurveTo(0, -lWid, lLen, 0);
+      ctx.quadraticCurveTo(0, lWid, -lLen, 0);
+      ctx.fill();
+      ctx.strokeStyle = rgbStr(shiftRgb(col, 0.68), 0.5);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-lLen * 0.7, 0);
+      ctx.lineTo(lLen * 0.65, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    var tex = finalizeTex(c, 0, 0, true);
+    texCache.set(key, tex);
+    return tex;
+  }
+
+  /* Feathered country dirt road with wagon ruts, pebbles, and PBR normal/roughness maps */
+  function makeDirtRoadTextures(realm) {
+    var key = 'road_' + (realm ? realm.id : 0);
+    if (texCache.has(key)) return texCache.get(key);
+    var size = 256;
+    var c = makeCanvas(size, size);
+    var ctx = c.getContext('2d');
+    var bc = makeCanvas(size, size);
+    var bctx = bc.getContext('2d');
+    var rand = seededRand(1409 + (realm ? realm.id * 19 : 0));
+
+    var base = realm && realm.id >= 4 ? hexToRgb(realm.groundAlt || '#6a5b4a') : { r: 158, g: 130, b: 92 };
+    var mid = shiftRgb(base, 0.85);
+    var edge = shiftRgb(base, 0.64);
+
+    // Horizontal gradient with transparent feathered edges so road blends seamlessly into meadow grass
+    var g = ctx.createLinearGradient(0, 0, size, 0);
+    g.addColorStop(0.00, rgbStr(edge, 0));
+    g.addColorStop(0.14, rgbStr(edge, 0.78));
+    g.addColorStop(0.28, rgbStr(base, 0.96));
+    g.addColorStop(0.50, rgbStr(mid, 0.98));
+    g.addColorStop(0.72, rgbStr(base, 0.96));
+    g.addColorStop(0.86, rgbStr(edge, 0.78));
+    g.addColorStop(1.00, rgbStr(edge, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+
+    bctx.fillStyle = '#888888';
+    bctx.fillRect(0, 0, size, size);
+
+    // Subtle wagon ruts along u = 0.34 and 0.66
+    [size * 0.34, size * 0.66].forEach(function (rx) {
+      ctx.fillStyle = rgbStr(shiftRgb(base, 0.74), 0.38);
+      ctx.fillRect(rx - 10, 0, 20, size);
+      bctx.fillStyle = '#585858';
+      bctx.fillRect(rx - 9, 0, 18, size);
+    });
+
+    // Pebbles & organic soil grit
+    for (var i = 0; i < 320; i++) {
+      var px = 36 + rand() * (size - 72);
+      var py = rand() * size;
+      var pr = 1.5 + rand() * 3.5;
+      var col = rand() > 0.5 ? shiftRgb(base, 1.18, 8) : shiftRgb(base, 0.68);
+      ctx.fillStyle = rgbStr(col, 0.55);
+      ctx.beginPath();
+      ctx.ellipse(px, py, pr * 1.2, pr * 0.85, rand() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+
+      bctx.fillStyle = rand() > 0.5 ? 'rgba(220,220,220,0.4)' : 'rgba(65,65,65,0.4)';
+      bctx.beginPath();
+      bctx.arc(px, py, pr, 0, Math.PI * 2);
+      bctx.fill();
+    }
+
+    var pbr = buildPBRMapsFromHeight(bc, 2.5, 0.76, 0.96, 1, 10);
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 10);
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+
+    var out = {
+      map: tex,
+      normalMap: pbr.normalMap,
+      roughnessMap: pbr.roughnessMap
+    };
+    texCache.set(key, out);
+    return out;
+  }
+
+  /* Seamless animated water ripple normal map */
+  function makeWaterNormalMap() {
+    var key = 'water_normal';
+    if (texCache.has(key)) return texCache.get(key);
+    var size = 256;
+    var bc = makeCanvas(size, size);
+    var bctx = bc.getContext('2d');
+    var img = bctx.createImageData(size, size);
+    var d = img.data;
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        var u = (x / size) * Math.PI * 2;
+        var v = (y / size) * Math.PI * 2;
+        var h = Math.sin(u * 4 + v * 2) * 0.35 + Math.cos(u * 3 - v * 5) * 0.3 + Math.sin(u * 7 + v * 6) * 0.2 + Math.cos(u * 11 - v * 9) * 0.15;
+        var val = Math.max(0, Math.min(255, Math.round((h * 0.5 + 0.5) * 255)));
+        var idx = (y * size + x) * 4;
+        d[idx] = d[idx + 1] = d[idx + 2] = val;
+        d[idx + 3] = 255;
+      }
+    }
+    bctx.putImageData(img, 0, 0);
+    var pbr = buildPBRMapsFromHeight(bc, 1.4, 0.05, 0.15, 5, 5);
+    texCache.set(key, pbr.normalMap);
+    return pbr.normalMap;
+  }
+
   global.PainterlyArt = {
     makePainterlyGradient: makePainterlyGradient,
     makeTerrainTextures: makeTerrainTextures,
     makePlazaTexture: makePlazaTexture,
     makeBarkTexture: makeBarkTexture,
     makeFoliageTexture: makeFoliageTexture,
+    makeLeafBranchAlphaTexture: makeLeafBranchAlphaTexture,
+    makeDirtRoadTextures: makeDirtRoadTextures,
+    makeWaterNormalMap: makeWaterNormalMap,
     makeCreatureTexture: makeCreatureTexture,
     makeCottageTextures: makeCottageTextures,
     makeGearTextures: makeGearTextures,
