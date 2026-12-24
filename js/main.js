@@ -214,11 +214,14 @@
 
     function makeStarterItems() {
       return [
-        { uid: 'start_sword', name: 'Iron Broadsword', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, stats: { atk: 7 } },
-        { uid: 'start_shield', name: 'Oak Buckler', slot: 'shield', rarity: 'common', level: 1, upgradeLv: 0, stats: { armor: 5 } },
-        { uid: 'start_hatchet', name: 'Iron Woodcutter Hatchet', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'axe', toolTier: 0, stats: { atk: 8, woodYield: 12 } },
-        { uid: 'start_pick', name: 'Iron Miner Pickaxe', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 0, stats: { atk: 8, oreYield: 12 } },
-        { uid: 'start_wand', name: 'Apprentice Wand', slot: 'weapon', rarity: 'uncommon', level: 1, upgradeLv: 0, stats: { atk: 7, spellPower: 14, maxMp: 12 } }
+        { uid: 'start_sword', kind: 'gear', name: 'Iron Broadsword', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, stats: { atk: 7 } },
+        { uid: 'start_shield', kind: 'gear', name: 'Oak Buckler', slot: 'shield', rarity: 'common', level: 1, upgradeLv: 0, stats: { armor: 5 } },
+        { uid: 'start_helm', kind: 'gear', name: 'Traveler Leather Cap', slot: 'helmet', rarity: 'common', level: 1, upgradeLv: 0, stats: { armor: 3, maxHp: 12 } },
+        { uid: 'start_armor', kind: 'gear', name: 'Traveler Leather Tunic', slot: 'armor', rarity: 'common', level: 1, upgradeLv: 0, stats: { armor: 5, maxHp: 20 } },
+        { uid: 'start_boots', kind: 'gear', name: 'Worn Leather Boots', slot: 'boots', rarity: 'common', level: 1, upgradeLv: 0, stats: { armor: 2, moveSpeed: 3 } },
+        { uid: 'start_hatchet', kind: 'gear', name: 'Iron Woodcutter Hatchet', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'axe', toolTier: 0, stats: { atk: 8, woodYield: 12 } },
+        { uid: 'start_pick', kind: 'gear', name: 'Iron Miner Pickaxe', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 0, stats: { atk: 8, oreYield: 12 } },
+        { uid: 'start_wand', kind: 'gear', name: 'Apprentice Wand', slot: 'weapon', rarity: 'uncommon', level: 1, upgradeLv: 0, stats: { atk: 7, spellPower: 14, maxMp: 12 } }
       ];
     }
 
@@ -289,7 +292,7 @@
       cameraMode: 'third',
       discoveredWaystones: {},
       inventory: makeStarterItems(),
-      equipped: { weapon: 'start_sword', shield: 'start_shield', helmet: null, armor: null, gloves: null, boots: null, ring: null, amulet: null },
+      equipped: { weapon: 'start_sword', shield: 'start_shield', helmet: 'start_helm', armor: 'start_armor', gloves: null, boots: 'start_boots', ring: null, amulet: null },
       talents: {},
       bestiaryKills: {},
       uidCounter: 120
@@ -302,6 +305,7 @@
     var equipUiState = { slotFilter: 'all', compareUid: null, compareSecondUid: null, descUid: null, multiMode: false, selected: {} };
     var bagUiState = { catFilter: 'all', descKey: null, multiMode: false, selected: {} };
     var stallUiState = { tab: 'buy', multiMode: false, selected: {} };
+    var mapUiState = { cx: null, cz: null, halfSpan: 520, realm: -1 };
     var salvageBanner = { text: '', until: 0 };
     var talentUiState = { search: '', domain: 'All', filter: 'all', panX: 0, panY: 0, zoom: 0.72 };
     var talentResetConfirmUntil = 0;
@@ -668,28 +672,73 @@
         if (d.equipped && typeof d.equipped === 'object') state.equipped = Object.assign({}, state.equipped, d.equipped);
         if (d.bestiaryKills && typeof d.bestiaryKills === 'object') state.bestiaryKills = d.bestiaryKills;
 
-        // Migrate removed/legacy talent keys cleanly by refunding spent TP
+        // Migrate removed/legacy/disconnected talent keys cleanly by refunding spent TP (strict center-out from st_awakened)
         if (d.talents && typeof d.talents === 'object') {
-          var validSet = {};
-          getSkillTreeNodes().forEach(function (n) { validSet[n.id] = true; });
-          var cleanTalents = {};
+          var treeAll = getSkillTreeNodes();
+          var nodeMap = {};
+          treeAll.forEach(function (n) { nodeMap[n.id] = n; });
+          var rawOwned = {};
           var refunded = 0;
           Object.keys(d.talents).forEach(function (tk) {
             if (!d.talents[tk]) return;
-            if (!validSet[tk]) refunded += 1;
-            else cleanTalents[tk] = true;
+            if (!nodeMap[tk]) refunded += 1;
+            else rawOwned[tk] = true;
           });
-          state.talents = cleanTalents;
+          // Keep ONLY nodes connected outward from st_awakened; refund any floating legacy nodes
+          var connected = {};
+          if (rawOwned['st_awakened']) {
+            connected['st_awakened'] = true;
+            var changed = true;
+            while (changed) {
+              changed = false;
+              Object.keys(rawOwned).forEach(function (id) {
+                if (connected[id]) return;
+                var nd = nodeMap[id];
+                if (nd && nd.req && nd.req.some(function (r) { return !!connected[r]; })) {
+                  connected[id] = true;
+                  changed = true;
+                }
+              });
+            }
+          }
+          Object.keys(rawOwned).forEach(function (id) {
+            if (!connected[id]) refunded += (nodeMap[id] && nodeMap[id].cost) ? nodeMap[id].cost : 1;
+          });
+          state.talents = connected;
           if (refunded > 0) state.tp += refunded;
         }
         // Guarantee existing saves hold an Iron Hatchet & Iron Pickaxe
         if (getBestToolTier('axe').tier < 0) {
-          state.inventory.push({ uid: 'mig_hatchet', name: 'Iron Woodcutter Hatchet', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'axe', toolTier: 0, stats: { atk: 8, woodYield: 12 } });
+          state.inventory.push({ uid: 'mig_hatchet', kind: 'gear', name: 'Iron Woodcutter Hatchet', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'axe', toolTier: 0, stats: { atk: 8, woodYield: 12 } });
         }
         if (getBestToolTier('pickaxe').tier < 0) {
-          state.inventory.push({ uid: 'mig_pick', name: 'Iron Miner Pickaxe', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 0, stats: { atk: 8, oreYield: 12 } });
+          state.inventory.push({ uid: 'mig_pick', kind: 'gear', name: 'Iron Miner Pickaxe', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 0, stats: { atk: 8, oreYield: 12 } });
         }
+        reconcileEquippedSlots();
       } catch (_) {}
+    }
+
+    function reconcileEquippedSlots() {
+      if (!state.equipped || typeof state.equipped !== 'object') state.equipped = {};
+      if (!Array.isArray(state.inventory)) state.inventory = makeStarterItems();
+      for (var i = 0; i < SLOT_DEFS.length; i++) {
+        var sid = SLOT_DEFS[i].id;
+        var curUid = state.equipped[sid];
+        var found = curUid ? state.inventory.find(function (it) { return it && it.uid === curUid && it.slot === sid; }) : null;
+        if (!found) {
+          // If saved UID is missing or stale, auto-equip the best available item for this slot in inventory
+          var candidates = state.inventory.filter(function (it) { return it && it.slot === sid; });
+          if (candidates.length) {
+            candidates.sort(function (a, b) {
+              var ra = RARITY_ORDER.indexOf(a.rarity), rb = RARITY_ORDER.indexOf(b.rarity);
+              return (rb - ra) || ((b.level || 1) - (a.level || 1));
+            });
+            state.equipped[sid] = candidates[0].uid;
+          } else {
+            state.equipped[sid] = null;
+          }
+        }
+      }
     }
 
     /* ==================== BUFF & PROGRESSION ENGINE ==================== */
@@ -807,36 +856,46 @@
       cosmic: ['Astral','Nebula','Celestial','Starwoven']
     };
 
-    function pickRarity(isBoss) {
+    function pickRarity(isBoss, maxRarity) {
       var luck = (buffs.lootLuck || 0) * 0.003;
       var roll = Math.random();
+      var chosen = 'common';
       if (isBoss) {
-        if (roll < 0.09 + luck * 0.6) return 'cosmic';
-        if (roll < 0.24 + luck) return 'mythic';
-        if (roll < 0.48 + luck) return 'legendary';
-        if (roll < 0.78) return 'epic';
-        return 'rare';
+        if (roll < 0.09 + luck * 0.6) chosen = 'cosmic';
+        else if (roll < 0.24 + luck) chosen = 'mythic';
+        else if (roll < 0.48 + luck) chosen = 'legendary';
+        else if (roll < 0.78) chosen = 'epic';
+        else chosen = 'rare';
+      } else {
+        if (roll < 0.018 + luck * 0.35) chosen = 'cosmic';
+        else if (roll < 0.055 + luck * 0.7) chosen = 'mythic';
+        else if (roll < 0.13 + luck) chosen = 'legendary';
+        else if (roll < 0.26 + luck) chosen = 'epic';
+        else if (roll < 0.46) chosen = 'rare';
+        else if (roll < 0.72) chosen = 'uncommon';
+        else chosen = 'common';
       }
-      if (roll < 0.018 + luck * 0.35) return 'cosmic';
-      if (roll < 0.055 + luck * 0.7) return 'mythic';
-      if (roll < 0.13 + luck) return 'legendary';
-      if (roll < 0.26 + luck) return 'epic';
-      if (roll < 0.46) return 'rare';
-      if (roll < 0.72) return 'uncommon';
-      return 'common';
+      if (maxRarity) {
+        var maxIdx = RARITY_ORDER.indexOf(maxRarity);
+        var curIdx = RARITY_ORDER.indexOf(chosen);
+        if (maxIdx >= 0 && curIdx > maxIdx) chosen = RARITY_ORDER[maxIdx];
+      }
+      return chosen;
     }
 
     var WEAPON_VARIANTS = ['Broadsword', 'Longsword', 'Claymore', 'Arcane Wand', 'Crystal Staff', 'Battleaxe', 'Felling Axe', 'Miner Pickaxe', 'Elven Dagger', 'Magic Saber'];
     var SHIELD_VARIANTS = ['Round Shield', 'Steel Buckler', 'Norman Kite Shield', 'Heater Shield'];
     var HELM_VARIANTS = ['Knight Helmet', 'Great Helm', 'War Crown'];
 
-    function rollLootDrop(monsterDef) {
+    function rollLootDrop(monsterDef, opts) {
       var isBoss = !!(monsterDef && monsterDef.boss);
       var lv = monsterDef ? monsterDef.level : state.level;
-      if (!isBoss && Math.random() < 0.28) {
+      var maxRarity = (opts && opts.maxRarity) ? opts.maxRarity : null;
+      var forceGear = !!(opts && opts.forceGear);
+      if (!isBoss && !forceGear && Math.random() < 0.28) {
         return { kind: 'potion', name: 'Health Potion', rarity: 'uncommon', count: 1 + (Math.random() < 0.25 ? 1 : 0) };
       } else {
-        var rarity = pickRarity(isBoss);
+        var rarity = pickRarity(isBoss, maxRarity);
         var slotDef = SLOT_DEFS[Math.floor(Math.random() * SLOT_DEFS.length)];
         var mult = RARITY_MULT[rarity] * (1 + lv * 0.12);
         var stats = {};
@@ -1064,8 +1123,8 @@
        Stage 2 (Tap ARISE (Q) in the world to attempt the % Soul Capture roll — NOT a menu button!) */
     function getSoulOpportunityChancePct(def) {
       var sumLv = (state.skills && state.skills.summoning) ? state.skills.summoning.level : 1;
-      var base = def.boss ? 74 : (def.isDragon ? 58 : 44);
-      return Math.round(clamp(base + Math.min(18, (sumLv - 1) * 1.4) + Math.min(12, (buffs.soulCapture || 0) * 0.25), 35, 92));
+      var base = (def && def.boss) ? 24 : ((def && def.isDragon) ? 16 : 9);
+      return Math.round(clamp(base + Math.min(6, (sumLv - 1) * 0.45) + Math.min(4, (buffs.soulCapture || 0) * 0.08), 6, 36));
     }
 
     function spawnPostKillSoulOpportunity(def, x, z) {
@@ -3252,9 +3311,9 @@
       var mLen = Math.hypot(mx, mz);
       if (mLen > 1) { mx /= mLen; mz /= mLen; }
 
-      // Right-side joystick gently steers where you are looking when turning left/right while walking!
-      if (joyTouchId !== null && Math.abs(joyVec.x) > 0.14) {
-        camYaw -= joyVec.x * dt * 1.55;
+      // Left joystick gently steers camera when walking one-handed; yields cleanly to right-thumb look drag
+      if (joyTouchId !== null && lookTouchId === null && Math.abs(joyVec.x) > 0.22) {
+        camYaw -= joyVec.x * dt * 1.15;
       }
 
       var isRunningNow = (state.runningMode !== false) || !!(keys['ShiftLeft'] || keys['ShiftRight']);
@@ -4164,15 +4223,40 @@
 
     var selectedSkillTreeId = 'st_awakened';
 
+    function getCenterConnectedOwnedTalents() {
+      var tree = getSkillTreeNodes();
+      var nodeMap = {};
+      for (var i = 0; i < tree.length; i++) nodeMap[tree[i].id] = tree[i];
+      var connected = {};
+      if (!state.talents || !state.talents['st_awakened']) return connected;
+      connected['st_awakened'] = true;
+      var changed = true;
+      while (changed) {
+        changed = false;
+        for (var j = 0; j < tree.length; j++) {
+          var nd = tree[j];
+          if (connected[nd.id] || !state.talents[nd.id]) continue;
+          if (nd.req && nd.req.some(function (r) { return !!connected[r]; })) {
+            connected[nd.id] = true;
+            changed = true;
+          }
+        }
+      }
+      return connected;
+    }
+
     function canUnlockTreeNode(node) {
       if (!node || state.talents[node.id]) return false;
-      if (!node.req || !node.req.length) return true;
-      return node.req.some(function (rid) { return !!state.talents[rid]; });
+      if (node.id === 'st_awakened') return true;
+      if (!state.talents['st_awakened']) return false;
+      if (!node.req || !node.req.length) return false;
+      var connected = getCenterConnectedOwnedTalents();
+      return node.req.some(function (rid) { return !!connected[rid]; });
     }
 
     function unlockTreeNode(node) {
       if (!node || state.talents[node.id]) return false;
-      if (!canUnlockTreeNode(node)) { showToast('Unlock prerequisite node first!', 1800); return false; }
+      if (!canUnlockTreeNode(node)) { showToast("Talents must be unlocked outward from the center (Adventurer's Heart)!", 2200); return false; }
       if (state.tp < node.cost) { showToast('Need ' + node.cost + ' TP!', 1800); return false; }
       state.tp -= node.cost;
       state.talents[node.id] = 1;
@@ -4509,16 +4593,16 @@
         return;
       }
 
-      // ---- BUY WARES TAB (Balanced & Level-Gated — No Game-Breaking Exploits) ----
+      // ---- BUY WARES TAB (High Merchant Prices, Level-Gated, Zero Mythic/Cosmic from Stalls or NPCs) ----
       var wares = [];
       if (kind === 'weapons') {
         wares = [
-          { name: 'Iron Hunter Blade', desc: 'Balanced starter steel-edged sword · +10 ATK · +2% Crit', price: 48, reqLv: 1, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Iron Hunter Blade', slot: 'weapon', rarity: 'uncommon', level: 2, upgradeLv: 0, stats: { atk: 10, critChance: 2 } }); } },
-          { name: 'Steel Woodcutter Axe', desc: 'Tool Tier 2 · Chops Ironwood · +14 ATK (Req Lv 4)', price: 110, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Woodcutter Axe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'axe', toolTier: 1, stats: { atk: 14, woodYield: 22 } }); } },
-          { name: 'Steel Prospect Pickaxe', desc: 'Tool Tier 2 · Mines Iron & Copper · +15 ATK (Req Lv 4)', price: 115, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Prospect Pickaxe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 1, stats: { atk: 15, oreYield: 24 } }); } },
-          { name: 'Mithril Broadaxe', desc: 'Tool Tier 3 · Chops Ashen Cedar · +28 ATK (Req Lv 12)', price: 340, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Broadaxe', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'axe', toolTier: 2, stats: { atk: 28, woodYield: 36, critChance: 6 } }); } },
-          { name: 'Mithril Deep-Delver Pick', desc: 'Tool Tier 3 · Mines Mithril Ore · +29 ATK (Req Lv 12)', price: 360, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Deep-Delver Pick', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 2, stats: { atk: 29, oreYield: 38, armor: 6 } }); } },
-          { name: 'Pack of 3 Tempered Shards', desc: 'Forge tempering material for +3 to +6 upgrades (Req Lv 3)', price: 95, reqLv: 3, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 3; } }
+          { name: 'Iron Hunter Blade', desc: 'Balanced starter steel-edged sword · +10 ATK · +2% Crit (Uncommon)', price: 280, reqLv: 1, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Iron Hunter Blade', slot: 'weapon', rarity: 'uncommon', level: 2, upgradeLv: 0, stats: { atk: 10, critChance: 2 } }); } },
+          { name: 'Steel Woodcutter Axe', desc: 'Tool Tier 2 · Chops Ironwood · +14 ATK (Req Lv 4)', price: 750, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Woodcutter Axe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'axe', toolTier: 1, stats: { atk: 14, woodYield: 22 } }); } },
+          { name: 'Steel Prospect Pickaxe', desc: 'Tool Tier 2 · Mines Iron & Copper · +15 ATK (Req Lv 4)', price: 790, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Prospect Pickaxe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 1, stats: { atk: 15, oreYield: 24 } }); } },
+          { name: 'Mithril Broadaxe', desc: 'Tool Tier 3 · Chops Ashen Cedar · +28 ATK (Req Lv 12)', price: 2450, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Broadaxe', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'axe', toolTier: 2, stats: { atk: 28, woodYield: 36, critChance: 6 } }); } },
+          { name: 'Mithril Deep-Delver Pick', desc: 'Tool Tier 3 · Mines Mithril Ore · +29 ATK (Req Lv 12)', price: 2650, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Deep-Delver Pick', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 2, stats: { atk: 29, oreYield: 38, armor: 6 } }); } },
+          { name: 'Pack of 3 Tempered Shards', desc: 'Forge tempering material for +3 to +6 upgrades (Req Lv 3)', price: 560, reqLv: 3, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 3; } }
         ];
       } else if (kind === 'angler') {
         var cookList = (RS && RS.FISH_SPECIES) ? RS.FISH_SPECIES : [];
@@ -4526,45 +4610,44 @@
         var pickB = cookList[28] || { id: 'fish_fly_3', name: 'Cascade Salmon', heal: 29 };
         var pickC = cookList[82] || { id: 'fish_harpoon_7', name: 'Tidecutter Tuna', heal: 72 };
         wares = [
-          { name: '3x Cooked ' + pickA.name, desc: 'Ready-to-eat trail ration (+' + pickA.heal + ' HP each)', price: 24, reqLv: 1, buy: function () { state.cookedFish[pickA.id] = (state.cookedFish[pickA.id] || 0) + 3; } },
-          { name: '3x Cooked ' + pickB.name, desc: 'Mid-tier ration (+' + pickB.heal + ' HP each · Req Lv 4)', price: 65, reqLv: 4, buy: function () { state.cookedFish[pickB.id] = (state.cookedFish[pickB.id] || 0) + 3; } },
-          { name: '2x Cooked ' + pickC.name, desc: 'Heavy hunter meal (+' + pickC.heal + ' HP each · Req Lv 10)', price: 140, reqLv: 10, buy: function () { state.cookedFish[pickC.id] = (state.cookedFish[pickC.id] || 0) + 2; } },
-          { name: '2x Field Health Potions', desc: 'Emergency combat healing stock', price: 38, reqLv: 1, buy: function () { state.potions += 2; } }
+          { name: '3x Cooked ' + pickA.name, desc: 'Ready-to-eat trail ration (+' + pickA.heal + ' HP each)', price: 135, reqLv: 1, buy: function () { state.cookedFish[pickA.id] = (state.cookedFish[pickA.id] || 0) + 3; } },
+          { name: '3x Cooked ' + pickB.name, desc: 'Mid-tier ration (+' + pickB.heal + ' HP each · Req Lv 4)', price: 390, reqLv: 4, buy: function () { state.cookedFish[pickB.id] = (state.cookedFish[pickB.id] || 0) + 3; } },
+          { name: '2x Cooked ' + pickC.name, desc: 'Heavy hunter meal (+' + pickC.heal + ' HP each · Req Lv 10)', price: 860, reqLv: 10, buy: function () { state.cookedFish[pickC.id] = (state.cookedFish[pickC.id] || 0) + 2; } },
+          { name: '2x Field Health Potions', desc: 'Emergency combat healing stock', price: 220, reqLv: 1, buy: function () { state.potions += 2; } }
         ];
       } else if (kind === 'herbalist') {
         (RS && RS.SEEDS ? RS.SEEDS : []).slice(0, 6).forEach(function (sd) {
           wares.push({
             name: '2x ' + sd.name,
             desc: 'Farming Lv ' + sd.reqLv + ' to plant · Grows in ' + sd.growSec + 's',
-            price: sd.gold * 2,
+            price: Math.max(95, sd.gold * 10),
             reqLv: 1,
             buy: function () { state.seeds[sd.id] = (state.seeds[sd.id] || 0) + 2; }
           });
         });
-        wares.push({ name: '2x Field Health Potions', desc: 'Instant emergency potion stock', price: 38, reqLv: 1, buy: function () { state.potions += 2; } });
+        wares.push({ name: '2x Field Health Potions', desc: 'Instant emergency potion stock', price: 220, reqLv: 1, buy: function () { state.potions += 2; } });
       } else {
         wares = [
           {
             name: 'Sealed Adventurer Gear Crate',
-            desc: 'Unpacks 1 level-matched weapon or armor piece for your current Hero Lv (' + state.level + ')',
-            price: 85,
+            desc: 'Unpacks 1 level-matched weapon or armor piece (Common–Epic max · Mythic & Cosmic drop only from monsters, dragons & raids)',
+            price: 620,
             reqLv: 1,
             buy: function () {
-              var drop = null;
-              for (var tries = 0; tries < 8; tries++) {
-                var cand = rollLootDrop({ level: state.level, boss: false });
-                if (cand && cand.kind === 'gear') { drop = cand; break; }
+              var drop = rollLootDrop({ level: state.level, boss: false }, { forceGear: true, maxRarity: 'epic' });
+              if (!drop || drop.kind !== 'gear') {
+                drop = { uid: 'cr_' + (++state.uidCounter), kind: 'gear', name: 'Traveler Steel Blade', slot: 'weapon', rarity: 'uncommon', level: state.level, upgradeLv: 0, stats: { atk: Math.max(8, Math.round(7 * (1 + state.level * 0.14))) } };
               }
-              if (!drop) drop = { uid: 'cr_' + (++state.uidCounter), kind: 'gear', name: 'Traveler Steel Blade', slot: 'weapon', rarity: 'uncommon', level: state.level, upgradeLv: 0, stats: { atk: Math.max(8, Math.round(7 * (1 + state.level * 0.14))) } };
+              if (drop.rarity === 'mythic' || drop.rarity === 'cosmic' || drop.rarity === 'legendary') drop.rarity = 'epic';
               state.inventory.push(drop);
               showToast('Unpacked ' + drop.name + ' (' + drop.rarity.toUpperCase() + ')!', 2500);
             }
           },
-          { name: '3x Monster Fangs', desc: 'Upgrade material for +1 to +3 tempering', price: 50, reqLv: 1, buy: function () { state.upgradeMats.mat_fang = (state.upgradeMats.mat_fang || 0) + 3; } },
-          { name: '2x Tempered Shards', desc: 'Upgrade material for +3 to +6 tempering (Req Lv 4)', price: 72, reqLv: 4, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 2; } },
-          { name: '1x Runic Core', desc: 'Rare core for +5 to +8 equipment upgrades (Req Lv 8)', price: 150, reqLv: 8, buy: function () { state.upgradeMats.mat_core = (state.upgradeMats.mat_core || 0) + 1; } },
-          { name: 'Seed Variety Bundle', desc: '+2 Meadowleaf, +2 Bloodroot, +1 Frostbloom Seeds', price: 48, reqLv: 1, buy: function () { state.seeds.seed_meadowleaf = (state.seeds.seed_meadowleaf || 0) + 2; state.seeds.seed_bloodroot = (state.seeds.seed_bloodroot || 0) + 2; state.seeds.seed_frostbloom = (state.seeds.seed_frostbloom || 0) + 1; } },
-          { name: 'Sacred Incense Vial', desc: 'Restores Full Prayer Spirit immediately', price: 35, reqLv: 1, disabledIf: function () { return state.prayer >= state.maxPrayer; }, disabledText: 'Prayer Spirit Full', buy: function () { state.prayer = state.maxPrayer; } }
+          { name: '3x Monster Fangs', desc: 'Upgrade material for +1 to +3 tempering', price: 310, reqLv: 1, buy: function () { state.upgradeMats.mat_fang = (state.upgradeMats.mat_fang || 0) + 3; } },
+          { name: '2x Tempered Shards', desc: 'Upgrade material for +3 to +6 tempering (Req Lv 4)', price: 460, reqLv: 4, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 2; } },
+          { name: '1x Runic Core', desc: 'Rare core for +5 to +8 equipment upgrades (Req Lv 8)', price: 1050, reqLv: 8, buy: function () { state.upgradeMats.mat_core = (state.upgradeMats.mat_core || 0) + 1; } },
+          { name: 'Seed Variety Bundle', desc: '+2 Meadowleaf, +2 Bloodroot, +1 Frostbloom Seeds', price: 320, reqLv: 1, buy: function () { state.seeds.seed_meadowleaf = (state.seeds.seed_meadowleaf || 0) + 2; state.seeds.seed_bloodroot = (state.seeds.seed_bloodroot || 0) + 2; state.seeds.seed_frostbloom = (state.seeds.seed_frostbloom || 0) + 1; } },
+          { name: 'Sacred Incense Vial', desc: 'Restores Full Prayer Spirit immediately', price: 240, reqLv: 1, disabledIf: function () { return state.prayer >= state.maxPrayer; }, disabledText: 'Prayer Spirit Full', buy: function () { state.prayer = state.maxPrayer; } }
         ];
       }
 
@@ -4755,22 +4838,62 @@
         buffSec.appendChild(bStrip);
         body.appendChild(buffSec);
 
-        // 2. Equipped Loadout Strip (8 slots)
-        var eqStrip = document.createElement('div'); eqStrip.className = 'buff-strip';
+        // 2. Visual 8-Slot Equipped Loadout Grid (always shows actual equipped item & stats in each slot!)
+        reconcileEquippedSlots();
+        var eqSecHdr = document.createElement('div');
+        eqSecHdr.style.cssText = 'font-size:12px;font-weight:800;color:#fde68a;margin:6px 0 4px;';
+        var filledSlots = SLOT_DEFS.filter(function (sd) { return !!getEquippedItem(sd.id); }).length;
+        eqSecHdr.textContent = '🛡️ Equipped Gear Slots (' + filledSlots + ' / ' + SLOT_DEFS.length + ' Equipped — tap any slot to filter)';
+        body.appendChild(eqSecHdr);
+
+        var eqGrid = document.createElement('div'); eqGrid.className = 'equip-slots-grid';
         SLOT_DEFS.forEach(function (sd) {
           var it = getEquippedItem(sd.id);
-          var c = document.createElement('span'); c.className = 'buff-chip';
-          c.style.cursor = 'pointer';
-          c.textContent = sd.icon + ' ' + sd.label + ': ' + (it ? (it.name + (it.upgradeLv ? ' [+' + it.upgradeLv + ']' : '')) : 'Empty');
-          if (it && it.rarity === 'cosmic') c.classList.add('cosmic-text');
-          c.onclick = function () {
+          var isAct = equipUiState.slotFilter === sd.id;
+          var card = document.createElement('div');
+          card.className = 'equip-slot-card' + (it ? ' filled' : '') + (isAct ? ' active-filter' : '');
+          var hdr = document.createElement('div'); hdr.className = 'equip-slot-hdr';
+          hdr.innerHTML = '<span>' + sd.icon + ' ' + sd.label + '</span><span>' + (it ? ('Lv ' + (it.level || 1)) : 'Empty') + '</span>';
+          card.appendChild(hdr);
+
+          if (it) {
+            var nm = document.createElement('div'); nm.className = 'equip-slot-name';
+            nm.textContent = it.name + (it.upgradeLv ? ' [+' + it.upgradeLv + ']' : '');
+            if (it.rarity === 'cosmic') nm.classList.add('cosmic-text');
+            else nm.style.color = RARITY_COLORS[it.rarity] || '#f8fafc';
+            card.appendChild(nm);
+
+            var eff = getItemEffectiveStats(it);
+            var stLine = document.createElement('div'); stLine.className = 'equip-slot-stats';
+            stLine.textContent = Object.keys(eff).map(function (k) { return k + ' +' + eff[k]; }).join(' · ');
+            card.appendChild(stLine);
+          } else {
+            var emp = document.createElement('div'); emp.className = 'equip-slot-empty';
+            emp.textContent = 'No ' + sd.label.toLowerCase() + ' equipped';
+            card.appendChild(emp);
+            var availForSlot = state.inventory.filter(function (x) { return x && x.slot === sd.id; });
+            if (availForSlot.length) {
+              var qEq = document.createElement('button'); qEq.type = 'button'; qEq.className = 'pill-btn active';
+              qEq.style.cssText = 'margin-top:3px;padding:3px 7px;font-size:10.5px;';
+              qEq.textContent = 'Equip ' + availForSlot[0].name;
+              qEq.onclick = function (e) {
+                e.stopPropagation();
+                state.equipped[sd.id] = availForSlot[0].uid;
+                recomputeBuffs(); syncEquippedRigColors(); saveGame(); updateHUD();
+                openModal('equip');
+              };
+              card.appendChild(qEq);
+            }
+          }
+
+          card.onclick = function () {
             equipUiState.slotFilter = equipUiState.slotFilter === sd.id ? 'all' : sd.id;
             if (it) equipUiState.descUid = it.uid;
             openModal('equip');
           };
-          eqStrip.appendChild(c);
+          eqGrid.appendChild(card);
         });
-        body.appendChild(eqStrip);
+        body.appendChild(eqGrid);
 
         // 3. Toolbar: Slot Filter + Select Multiple + Bag Shortcut + Merchant Hint
         var tBar = document.createElement('div'); tBar.className = 'pill-bar';
@@ -6029,40 +6152,116 @@
       }
 
       if (kind === 'map') {
-        title.textContent = 'World Map — ' + REALMS[state.realm].name + ' (2.88km × 2.88km)';
-        var mapWrap = document.createElement('div'); mapWrap.style.textAlign = 'center';
-        var canvasMap = document.createElement('canvas');
-        canvasMap.id = 'world-map-canvas'; canvasMap.width = 360; canvasMap.height = 360;
-        canvasMap.style.cssText = 'width:100%;max-width:340px;height:auto;border-radius:10px;border:2px solid #475569;display:block;margin:0 auto 8px;';
-        mapWrap.appendChild(canvasMap);
-        var legend = document.createElement('div'); legend.style.cssText = 'font-size:11px;color:#cbd5e1;margin-bottom:8px;';
-        legend.textContent = 'Blue Castle = Walled Castle City · Gold = Village/Waystone · Red/Blue = Raid Gate';
-        mapWrap.appendChild(legend);
-        body.appendChild(mapWrap);
-        if (window.WorldEngine && window.WorldEngine.renderWorldMapCanvas) {
-          window.WorldEngine.renderWorldMapCanvas(canvasMap, state.realm, playerPos.x, playerPos.z, camYaw, null);
+        title.textContent = 'Cartographer Map — ' + REALMS[state.realm].name;
+        if (mapUiState.realm !== state.realm || mapUiState.cx === null) {
+          mapUiState.realm = state.realm;
+          mapUiState.cx = playerPos.x * 0.35;
+          mapUiState.cz = playerPos.z * 0.35;
+          mapUiState.halfSpan = 520;
         }
 
-        var wGrid = document.createElement('div'); wGrid.className = 'grid-cards';
+        var mapFrame = document.createElement('div'); mapFrame.id = 'world-map-wrap';
+        var canvasMap = document.createElement('canvas');
+        canvasMap.id = 'world-map-canvas';
+        canvasMap.width = 640;
+        canvasMap.height = 640;
+        mapFrame.appendChild(canvasMap);
+
+        var lastMapMeta = null;
+        function redrawMap() {
+          if (window.WorldEngine && window.WorldEngine.renderWorldMapCanvas) {
+            lastMapMeta = window.WorldEngine.renderWorldMapCanvas(canvasMap, state.realm, playerPos.x, playerPos.z, camYaw, mapUiState);
+            if (lastMapMeta) {
+              mapUiState.cx = lastMapMeta.cx;
+              mapUiState.cz = lastMapMeta.cz;
+              mapUiState.halfSpan = lastMapMeta.halfSpan;
+            }
+          }
+        }
+
+        var mCtrl = document.createElement('div'); mCtrl.className = 'map-controls';
+        [
+          ['+', function () { mapUiState.halfSpan = clamp(mapUiState.halfSpan * 0.72, 180, 1440); redrawMap(); }],
+          ['−', function () { mapUiState.halfSpan = clamp(mapUiState.halfSpan * 1.38, 180, 1440); redrawMap(); }],
+          ['Me', function () { mapUiState.cx = playerPos.x; mapUiState.cz = playerPos.z; mapUiState.halfSpan = 360; redrawMap(); }],
+          ['Full', function () { mapUiState.cx = 0; mapUiState.cz = 0; mapUiState.halfSpan = 1440; redrawMap(); }]
+        ].forEach(function (pair) {
+          var b = document.createElement('button'); b.type = 'button'; b.textContent = pair[0];
+          b.onclick = function (e) { e.stopPropagation(); pair[1](); };
+          mCtrl.appendChild(b);
+        });
+        mapFrame.appendChild(mCtrl);
+        body.appendChild(mapFrame);
+
         var pois = (window.WorldEngine && window.WorldEngine.getPoiSpecs) ? window.WorldEngine.getPoiSpecs(state.realm) : [];
+        function teleportToPoi(poi) {
+          state.discoveredWaystones[poi.id] = true;
+          playerPos.x = poi.x; playerPos.z = poi.z + (poi.kind === 'castle_city' ? 24 : 10);
+          playerPos.y = getTerrainHeight(playerPos.x, playerPos.z) + 1.75;
+          camPitch = -0.06; camYaw = 0;
+          if (activeStreamedWorld) activeStreamedWorld.updateStreaming(playerPos.x, playerPos.z, 0.016, animTime);
+          closeModal(); saveGame(); updateHUD();
+          showToast('Fast Traveled to ' + poi.name + '!', 2000);
+        }
+
+        // Interactive Drag-to-Pan + Tap any Village/Castle directly on the Map to Fast Travel!
+        var mDrag = false, mMoved = 0, mLastX = 0, mLastY = 0;
+        canvasMap.addEventListener('pointerdown', function (e) {
+          mDrag = true; mMoved = 0; mLastX = e.clientX; mLastY = e.clientY;
+          if (canvasMap.setPointerCapture) { try { canvasMap.setPointerCapture(e.pointerId); } catch (_) {} }
+        });
+        canvasMap.addEventListener('pointermove', function (e) {
+          if (!mDrag) return;
+          var rect = canvasMap.getBoundingClientRect();
+          var dx = e.clientX - mLastX, dy = e.clientY - mLastY;
+          mLastX = e.clientX; mLastY = e.clientY;
+          mMoved += Math.hypot(dx, dy);
+          var metersPerPx = (mapUiState.halfSpan * 2) / Math.max(120, rect.width);
+          mapUiState.cx -= dx * metersPerPx;
+          mapUiState.cz -= dy * metersPerPx;
+          redrawMap();
+        });
+        canvasMap.addEventListener('pointerup', function (e) {
+          if (!mDrag) return;
+          mDrag = false;
+          if (mMoved < 8 && lastMapMeta) {
+            var rect = canvasMap.getBoundingClientRect();
+            var fx = (e.clientX - rect.left) / rect.width;
+            var fz = (e.clientY - rect.top) / rect.height;
+            var wx = (lastMapMeta.cx - lastMapMeta.halfSpan) + fx * (lastMapMeta.halfSpan * 2);
+            var wz = (lastMapMeta.cz - lastMapMeta.halfSpan) + fz * (lastMapMeta.halfSpan * 2);
+            var hitRadius = Math.max(28, lastMapMeta.halfSpan * 0.09);
+            for (var pi = 0; pi < pois.length; pi++) {
+              if (Math.hypot(pois[pi].x - wx, pois[pi].z - wz) <= hitRadius) {
+                teleportToPoi(pois[pi]);
+                return;
+              }
+            }
+          }
+        });
+        canvasMap.addEventListener('wheel', function (e) {
+          e.preventDefault();
+          mapUiState.halfSpan = clamp(mapUiState.halfSpan * (e.deltaY < 0 ? 0.84 : 1.18), 180, 1440);
+          redrawMap();
+        }, { passive: false });
+
+        var legend = document.createElement('div'); legend.className = 'map-legend-bar';
+        ['🏰 Castle City', '🏠 Village / Waystone', '🌉 Bridge', '🌀 Raid Gate', '🟢 You (Drag to pan · Tap town to travel)'].forEach(function (lbl) {
+          var sp = document.createElement('span'); sp.className = 'map-legend-pill'; sp.textContent = lbl; legend.appendChild(sp);
+        });
+        body.appendChild(legend);
+        redrawMap();
+
+        var wGrid = document.createElement('div'); wGrid.className = 'grid-cards';
         pois.forEach(function (poi) {
           var card = document.createElement('div'); card.className = 'card';
-          var nm = document.createElement('strong'); nm.textContent = (poi.kind === 'castle_city' ? '🏰 ' : '🌀 ') + poi.name;
+          var nm = document.createElement('strong'); nm.textContent = (poi.kind === 'castle_city' ? '🏰 ' : '🏠 ') + poi.name;
           var d = Math.round(Math.hypot(poi.x - playerPos.x, poi.z - playerPos.z));
           var sub = document.createElement('span'); sub.style.fontSize = '11px'; sub.style.color = '#cbd5e1';
-          sub.textContent = (poi.kind === 'castle_city' ? 'Walled Castle City · ' : '') + '(' + poi.x + ', ' + poi.z + ') · ' + d + 'm';
+          sub.textContent = (poi.kind === 'castle_city' ? 'Walled Castle City · ' : 'Safe Settlement · ') + d + 'm away';
           var tp = document.createElement('button'); tp.type = 'button';
           tp.textContent = 'Fast Travel';
-          tp.onclick = function () {
-            state.discoveredWaystones[poi.id] = true;
-            // Land cleanly south of the Castle Gate or village center
-            playerPos.x = poi.x; playerPos.z = poi.z + (poi.kind === 'castle_city' ? 24 : 10);
-            playerPos.y = getTerrainHeight(playerPos.x, playerPos.z) + 1.75;
-            camPitch = -0.06; camYaw = 0;
-            if (activeStreamedWorld) activeStreamedWorld.updateStreaming(playerPos.x, playerPos.z, 0.016, animTime);
-            closeModal(); saveGame(); updateHUD();
-            showToast('Teleported to ' + poi.name + '!', 2000);
-          };
+          tp.onclick = function () { teleportToPoi(poi); };
           card.appendChild(nm); card.appendChild(sub); card.appendChild(tp); wGrid.appendChild(card);
         });
         body.appendChild(wGrid);

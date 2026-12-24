@@ -19,35 +19,47 @@
   function getCreekCenterX(z, realmIdx) {
     if (realmIdx === 2) return -180 + Math.sin(z * 0.0045) * 90; // Desert canyon wadi
     if (realmIdx === 4) return -85 + Math.sin(z * 0.0065) * 75 + Math.cos(z * 0.015) * 20; // Magma river
-    return -56 + Math.sin(z * 0.006) * 72 + Math.cos(z * 0.014) * 24;
+    return -64 + Math.sin(z * 0.006) * 68 + Math.cos(z * 0.014) * 22;
   }
 
   function getCrossCreekZ(x, realmIdx) {
     if (realmIdx === 4) return 150 + Math.sin(x * 0.006) * 58;
-    return 115 + Math.sin(x * 0.0055) * 65 + Math.cos(x * 0.013) * 20;
+    return 118 + Math.sin(x * 0.0055) * 62 + Math.cos(x * 0.013) * 18;
   }
 
   function getPondSpecs(realmIdx) {
-    var base = [
-      { x: 24,   z: 26,   r: 9.8 },
-      { x: 185,  z: -85,  r: 16 },
-      { x: -195, z: -135, r: 19 },
-      { x: -145, z: 260,  r: 22 },
-      { x: 270,  z: 215,  r: 18 },
-      { x: 420,  z: -340, r: 21 }
-    ];
+    var base;
     if (realmIdx === 2) { // Oasis pools
-      return [{ x: 26, z: 28, r: 10 }, { x: 210, z: -110, r: 15 }, { x: -240, z: 160, r: 18 }];
+      base = [{ x: 38, z: 36, r: 9.5 }, { x: 210, z: -110, r: 15 }, { x: -240, z: 160, r: 18 }];
+    } else if (realmIdx === 4) { // Magma caldera lakes
+      base = [{ x: 40, z: 36, r: 9.0 }, { x: -260, z: -120, r: 22 }, { x: 290, z: 220, r: 24 }];
+    } else {
+      var raw = [
+        { x: 36,   z: 36,   r: 9.2 },
+        { x: 185,  z: -85,  r: 16 },
+        { x: -195, z: -135, r: 19 },
+        { x: -145, z: 260,  r: 21 },
+        { x: 270,  z: 215,  r: 18 },
+        { x: 420,  z: -340, r: 21 }
+      ];
+      base = raw.map(function (p, i) {
+        if (realmIdx === 0 && i === 0) return { x: 36, z: 36, r: 9.2 };
+        return {
+          x: p.x + ((realmIdx * 37 + i * 19) % 24) - 12,
+          z: p.z + ((realmIdx * 23 + i * 31) % 24) - 12,
+          r: p.r
+        };
+      });
     }
-    if (realmIdx === 4) { // Magma caldera lakes
-      return [{ x: 28, z: 26, r: 9 }, { x: -260, z: -120, r: 22 }, { x: 290, z: 220, r: 24 }];
-    }
-    return base.map(function (p, i) {
-      return {
-        x: p.x + ((realmIdx * 37 + i * 19) % 28) - 14,
-        z: p.z + ((realmIdx * 23 + i * 31) % 28) - 14,
-        r: p.r
-      };
+    // Guarantee ZERO ponds overlap ANY village, hamlet, outpost, or castle city
+    var pois = getPoiSpecs(realmIdx);
+    return base.filter(function (pd) {
+      for (var i = 0; i < pois.length; i++) {
+        var poi = pois[i];
+        var minClear = poi.r + pd.r + 14;
+        if (Math.hypot(pd.x - poi.x, pd.z - poi.z) < minClear) return false;
+      }
+      return true;
     });
   }
 
@@ -104,43 +116,72 @@
     return gates;
   }
 
+  function getWaterLevel(realmIdx) {
+    return realmIdx === 4 ? -0.45 : -0.35;
+  }
+
   function getBridgeSpecs(realmIdx) {
-    var cx0 = getCreekCenterX(0, realmIdx);
+    var cx0 = getCreekCenterX(-52, realmIdx);
     var cxN = getCreekCenterX(-180, realmIdx);
     var cxS = getCreekCenterX(180, realmIdx);
     var czE = getCrossCreekZ(110, realmIdx);
-    var czW = getCrossCreekZ(-220, realmIdx);
+    var czW = getCrossCreekZ(-195, realmIdx);
     var style = realmIdx === 4 ? 'obsidian' : realmIdx === 6 ? 'crystal' : realmIdx === 5 ? 'boardwalk' : (realmIdx === 1 || realmIdx === 3) ? 'timber' : 'stone';
-    return [
-      { id: 'b0', x: cx0, z: 0,    yaw: 0,           len: 20, wid: 5.4, style: style },
-      { id: 'b1', x: cxN, z: -180, yaw: 0.08,        len: 20, wid: 5.2, style: style },
-      { id: 'b2', x: cxS, z: 180,  yaw: -0.06,       len: 20, wid: 5.2, style: style },
-      { id: 'b3', x: 110, z: czE,  yaw: Math.PI / 2, len: 20, wid: 5.4, style: style },
-      { id: 'b4', x: -220,z: czW,  yaw: Math.PI / 2, len: 20, wid: 5.2, style: style }
+    var raw = [
+      { id: 'b0', x: cx0,  z: -52,  yaw: 0,           len: 26, wid: 5.6, style: style },
+      { id: 'b1', x: cxN,  z: -180, yaw: 0.06,        len: 26, wid: 5.4, style: style },
+      { id: 'b2', x: cxS,  z: 180,  yaw: -0.05,       len: 26, wid: 5.4, style: style },
+      { id: 'b3', x: 110,  z: czE,  yaw: Math.PI / 2, len: 26, wid: 5.6, style: style },
+      { id: 'b4', x: -195, z: czW,  yaw: Math.PI / 2, len: 26, wid: 5.4, style: style }
     ];
+    // Anchor every bridge deck elevation cleanly above water level & matched to surrounding banks
+    var wl = getWaterLevel(realmIdx);
+    var pois = getPoiSpecs(realmIdx);
+    return raw.filter(function (b) {
+      for (var i = 0; i < pois.length; i++) {
+        if (Math.hypot(b.x - pois[i].x, b.z - pois[i].z) < pois[i].r + 16) return false;
+      }
+      return true;
+    }).map(function (b) {
+      b.baseY = wl + 0.85;
+      b.archH = 1.18;
+      return b;
+    });
+  }
+
+  /* Exact Three.js Y-rotation inverse: local (lx, lz) where planks span [-len/2..+len/2] along local X */
+  function worldToBridgeLocal(x, z, b) {
+    var dx = x - b.x, dz = z - b.z;
+    var cy = Math.cos(b.yaw), sy = Math.sin(b.yaw);
+    return {
+      lx: dx * cy - dz * sy,
+      lz: dx * sy + dz * cy
+    };
   }
 
   function getBridgeDeckElevation(x, z, realmIdx) {
     var bridges = getBridgeSpecs(realmIdx);
     for (var i = 0; i < bridges.length; i++) {
       var b = bridges[i];
-      var dx = x - b.x, dz = z - b.z;
-      var cy = Math.cos(-b.yaw), sy = Math.sin(-b.yaw);
-      var lx = dx * cy - dz * sy;
-      var lz = dx * sy + dz * cy;
+      var loc = worldToBridgeLocal(x, z, b);
       var halfL = b.len * 0.5;
       var halfW = b.wid * 0.5;
-      if (Math.abs(lx) <= halfL + 1.5 && Math.abs(lz) <= halfW + 0.4) {
-        var spanT = clamp(1 - Math.abs(lx) / halfL, 0, 1);
-        var arch = Math.sin(spanT * Math.PI * 0.5) * 1.15;
-        return { onBridge: true, y: 0.35 + arch, blend: smoothstep(halfL + 1.5, halfL - 0.5, Math.abs(lx)) };
+      if (Math.abs(loc.lx) <= halfL + 1.4 && Math.abs(loc.lz) <= halfW + 0.35) {
+        var spanT = clamp(1 - Math.abs(loc.lx) / halfL, 0, 1);
+        var arch = Math.sin(spanT * Math.PI * 0.5) * (b.archH || 1.18);
+        var deckY = (b.baseY !== undefined ? b.baseY : 0.5) + arch;
+        var blend = 1 - smoothstep(halfL - 0.8, halfL + 1.4, Math.abs(loc.lx));
+        return { onBridge: true, y: deckY, blend: blend, bridge: b, lx: loc.lx, lz: loc.lz };
       }
     }
     return null;
   }
 
-  function getTerrainHeight(x, z, realmIdx) {
+  /* Pure terrain mesh ground height — rivers flow cleanly UNDER bridges, villages & towns stay strictly high & dry! */
+  function getGroundHeight(x, z, realmIdx) {
     var r = realmIdx !== undefined ? realmIdx : 0;
+    var wl = getWaterLevel(r);
+
     // Macro rolling landscape + high ridges far out
     var h = Math.sin(x * 0.018 + r) * Math.cos(z * 0.017 - r * 0.5) * 5.2
           + Math.sin((x + z) * 0.0085 + r * 0.4) * 6.8
@@ -151,7 +192,7 @@
     } else if (r === 3 || r === 7) { // Peaks & Stormspire cliffs
       h = h * 1.55 + Math.max(0, Math.sin(x * 0.025) * Math.cos(z * 0.025)) * 12.0;
     } else if (r === 5) { // Low marshlands
-      h = h * 0.45 - 0.2;
+      h = h * 0.45 + 0.15;
     } else if (r === 8 || r === 9) { // Voidrift terraces & Astral plateau
       h = Math.round((h * 0.8) / 2.2) * 2.2 + Math.sin(x * 0.05) * 0.35;
     }
@@ -172,44 +213,80 @@
       }
     }
 
-    // Carve main creek & cross creek (skip near spawn plaza 0,0)
-    var distSpawn = Math.hypot(x, z);
-    if (distSpawn > 28) {
+    // Compute village/town/castle water-exclusion factor (0 inside every settlement -> 1 far away)
+    var pois = getPoiSpecs(r);
+    var waterAllowed = 1.0;
+    for (var ps = 0; ps < pois.length; ps++) {
+      var spoi = pois[ps];
+      var sdist = Math.hypot(x - spoi.x, z - spoi.z);
+      var safeInner = spoi.r + 12;
+      var safeOuter = spoi.r + 30;
+      if (sdist < safeOuter) {
+        waterAllowed = Math.min(waterAllowed, smoothstep(safeInner, safeOuter, sdist));
+      }
+    }
+
+    // Carve main creek & cross creek ONLY outside villages/towns/castles!
+    if (waterAllowed > 0.01) {
       var cX = getCreekCenterX(z, r);
       var cdx = Math.abs(x - cX);
-      if (cdx < 10.5) {
-        var cf = 1 - smoothstep(3.5, 10.5, cdx);
-        var bed = -1.75;
+      if (cdx < 11.0) {
+        var cf = (1 - smoothstep(3.8, 11.0, cdx)) * waterAllowed;
+        var bed = wl - 1.45;
         h = h * (1 - cf) + Math.min(h, bed) * cf;
       }
       var cZ = getCrossCreekZ(x, r);
       var cdz = Math.abs(z - cZ);
-      if (cdz < 9.5) {
-        var cf2 = 1 - smoothstep(3.2, 9.5, cdz);
-        h = h * (1 - cf2) + Math.min(h, -1.65) * cf2;
+      if (cdz < 10.0) {
+        var cf2 = (1 - smoothstep(3.4, 10.0, cdz)) * waterAllowed;
+        h = h * (1 - cf2) + Math.min(h, wl - 1.35) * cf2;
       }
     }
 
-    // Carve ponds
+    // Carve ponds ONLY outside villages/towns/castles
     var ponds = getPondSpecs(r);
     for (var pi = 0; pi < ponds.length; pi++) {
       var pd = ponds[pi];
       var dPond = Math.hypot(x - pd.x, z - pd.z);
       if (dPond < pd.r + 3.5) {
-        var pf = 1 - smoothstep(pd.r * 0.52, pd.r + 3.5, dPond);
-        h = h * (1 - pf) + (-1.55) * pf;
+        var pf = (1 - smoothstep(pd.r * 0.52, pd.r + 3.5, dPond)) * waterAllowed;
+        h = h * (1 - pf) + (wl - 1.25) * pf;
       }
     }
 
-    // Flatten village / POI plazas AFTER water carving so every settlement sits high & dry
-    var pois = getPoiSpecs(r);
+    // Grade bridge approach embankments cleanly to meet bridge ends while keeping river channel OPEN under bridge!
+    var bridges = getBridgeSpecs(r);
+    for (var bi = 0; bi < bridges.length; bi++) {
+      var b = bridges[bi];
+      var loc = worldToBridgeLocal(x, z, b);
+      var halfL = b.len * 0.5;
+      var halfW = b.wid * 0.5;
+      var absX = Math.abs(loc.lx);
+      var absZ = Math.abs(loc.lz);
+      if (absZ < halfW + 5.5) {
+        var latF = 1 - smoothstep(halfW + 0.5, halfW + 5.5, absZ);
+        if (absX < halfL - 2.4) {
+          // Ensure clean open waterway right beneath the bridge arch
+          var chF = (1 - smoothstep(halfL - 5.0, halfL - 2.4, absX)) * latF;
+          h = h * (1 - chF) + Math.min(h, wl - 1.35) * chF;
+        } else if (absX >= halfL - 1.2 && absX <= halfL + 9.0) {
+          // Smooth solid approach ramp meeting bridge end at b.baseY
+          var rampF = (1 - smoothstep(halfL + 1.2, halfL + 9.0, absX)) * smoothstep(halfL - 1.2, halfL + 0.4, absX) * latF;
+          h = h * (1 - rampF) + (b.baseY - 0.04) * rampF;
+        }
+      }
+    }
+
+    // Flatten village / town / castle plazas HIGH & DRY strictly above water level!
     for (var p = 0; p < pois.length; p++) {
       var poi = pois[p];
       var dist = Math.hypot(x - poi.x, z - poi.z);
-      if (dist < poi.r + 14) {
-        var flatTarget = (poi.id === 'haven' || p === 0) ? 0.0 : (1.85 + Math.abs(Math.sin(poi.x * 0.017 + poi.z * 0.013)) * 2.1);
-        var flatInner = poi.kind === 'castle_city' ? poi.r * 0.88 : poi.r * 0.78;
-        var f = 1 - smoothstep(flatInner, poi.r + 14, dist);
+      if (dist < poi.r + 20) {
+        var flatTarget = (poi.id === 'haven' || p === 0)
+          ? Math.max(0.05, wl + 0.52)
+          : Math.max(wl + 2.1, 1.9 + Math.abs(Math.sin(poi.x * 0.017 + poi.z * 0.013)) * 2.1);
+        var flatInner = poi.kind === 'castle_city' ? poi.r + 2.5 : poi.r + 1.5;
+        var f = 1 - smoothstep(flatInner, poi.r + 20, dist);
         h = h * (1 - f) + flatTarget * f;
       }
     }
@@ -220,21 +297,22 @@
       var dg = Math.hypot(x - gates[gi].x, z - gates[gi].z);
       if (dg < 16) {
         var gf = 1 - smoothstep(8, 16, dg);
-        h = h * (1 - gf) + Math.max(h, 1.2) * gf;
+        h = h * (1 - gf) + Math.max(h, wl + 1.65) * gf;
       }
-    }
-
-    // Elevate smoothly when walking on bridges!
-    var bridge = getBridgeDeckElevation(x, z, r);
-    if (bridge && bridge.onBridge) {
-      h = Math.max(h, h * (1 - bridge.blend) + bridge.y * bridge.blend);
     }
 
     return h;
   }
 
-  function getWaterLevel(realmIdx) {
-    return realmIdx === 4 ? -0.45 : -0.35;
+  /* Walkable elevation (returns bridge deck surface when standing on a bridge, otherwise pure ground height) */
+  function getTerrainHeight(x, z, realmIdx) {
+    var r = realmIdx !== undefined ? realmIdx : 0;
+    var h = getGroundHeight(x, z, r);
+    var bridge = getBridgeDeckElevation(x, z, r);
+    if (bridge && bridge.onBridge) {
+      h = Math.max(h, h * (1 - bridge.blend) + bridge.y * bridge.blend);
+    }
+    return h;
   }
 
   /* ==================== MATERIAL & TEXTURE FACTORIES ==================== */
@@ -262,42 +340,53 @@
       railMat = OM.makePainterlyMat({ color: 0xb8b2a6, map: sTex.map || null, roughness: 0.92 });
     }
 
-    // Arched bridge planks/stone span
-    var segs = 12;
+    var baseY = b.baseY !== undefined ? b.baseY : 0.5;
+    var archH = b.archH || 1.18;
+
+    // Arched bridge planks/stone span matching getBridgeDeckElevation exactly!
+    var segs = 14;
     var segLen = b.len / segs;
     for (var i = 0; i < segs; i++) {
       var lx = -b.len * 0.5 + (i + 0.5) * segLen;
       var t = clamp(1 - Math.abs(lx) / (b.len * 0.5), 0, 1);
-      var archY = 0.32 + Math.sin(t * Math.PI * 0.5) * 1.15;
-      var slope = (lx < 0 ? 1 : -1) * Math.cos(t * Math.PI * 0.5) * 0.11;
-      var plank = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.12, 0.34, b.wid), deckMat);
-      plank.position.set(lx, archY - 0.16, 0);
+      var archY = baseY + Math.sin(t * Math.PI * 0.5) * archH;
+      var slope = (lx < 0 ? 1 : -1) * Math.cos(t * Math.PI * 0.5) * 0.12;
+      var plank = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.14, 0.34, b.wid), deckMat);
+      plank.position.set(lx, archY - 0.17, 0);
       plank.rotation.z = slope;
       plank.castShadow = true; plank.receiveShadow = true;
       grp.add(plank);
 
-      if (i % 2 === 0) {
+      if (i % 2 === 0 || i === segs - 1) {
         [-b.wid * 0.46, b.wid * 0.46].forEach(function (pz) {
-          var post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.05, 0.28), railMat);
-          post.position.set(lx, archY + 0.45, pz);
+          var post = new THREE.Mesh(new THREE.BoxGeometry(0.30, 1.12, 0.30), railMat);
+          post.position.set(lx, archY + 0.48, pz);
           post.castShadow = true;
           grp.add(post);
         });
       }
-      if (i === 2 || i === segs - 3) {
+      if (i === 0 || i === 3 || i === segs - 4 || i === segs - 1) {
         [-b.wid * 0.4, b.wid * 0.4].forEach(function (pz) {
-          var pier = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 3.2, 7), deckMat);
-          pier.position.set(lx, archY - 1.6, pz);
+          var pier = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.48, 3.8, 8), deckMat);
+          pier.position.set(lx, archY - 1.9, pz);
+          pier.castShadow = true; pier.receiveShadow = true;
           grp.add(pier);
         });
       }
     }
-    // Bridge side rails
-    [-b.wid * 0.46, b.wid * 0.46].forEach(function (rz) {
-      var rail = new THREE.Mesh(new THREE.BoxGeometry(b.len, 0.14, 0.18), railMat);
-      rail.position.set(0, 1.45, rz);
-      grp.add(rail);
-    });
+    // Arched side handrails following the bridge curve cleanly
+    for (var rSeg = 0; rSeg < segs; rSeg++) {
+      var rlx = -b.len * 0.5 + (rSeg + 0.5) * segLen;
+      var rt = clamp(1 - Math.abs(rlx) / (b.len * 0.5), 0, 1);
+      var rArchY = baseY + Math.sin(rt * Math.PI * 0.5) * archH;
+      var rSlope = (rlx < 0 ? 1 : -1) * Math.cos(rt * Math.PI * 0.5) * 0.12;
+      [-b.wid * 0.46, b.wid * 0.46].forEach(function (rz) {
+        var rail = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.14, 0.14, 0.18), railMat);
+        rail.position.set(rlx, rArchY + 0.96, rz);
+        rail.rotation.z = rSlope;
+        grp.add(rail);
+      });
+    }
     return grp;
   }
 
@@ -542,7 +631,7 @@
       for (var i = 0; i < pos.count; i++) {
         var lx = pos.getX(i), lz = pos.getZ(i);
         var wx = x0 + lx, wz = z0 + lz;
-        var wy = getTerrainHeight(wx, wz, rIdx);
+        var wy = getGroundHeight(wx, wz, rIdx);
         pos.setY(i, wy);
         if (wy < minTerrainY) minTerrainY = wy;
 
@@ -657,12 +746,21 @@
         }
       }
 
-      // 4. Bridges whose center falls in this chunk
+      // 4. Bridges whose center falls in this chunk (with side-railing guard colliders so crossing stays dry & smooth)
       var bridges = getBridgeSpecs(rIdx);
       for (var bi = 0; bi < bridges.length; bi++) {
         var br = bridges[bi];
         if (Math.abs(br.x - x0) <= halfC && Math.abs(br.z - z0) <= halfC) {
           cg.add(createBridgeMesh(br, rIdx));
+          var cyB = Math.cos(br.yaw), syB = Math.sin(br.yaw);
+          var railOff = br.wid * 0.5 + 0.25;
+          for (var rp = -br.len * 0.44; rp <= br.len * 0.44 + 0.01; rp += 3.2) {
+            [-railOff, railOff].forEach(function (rlz) {
+              var wxR = br.x + rp * cyB + rlz * syB;
+              var wzR = br.z - rp * syB + rlz * cyB;
+              activeColliders.push({ type: 'circle', x: wxR, z: wzR, r: 0.34, chunkKey: key });
+            });
+          }
         }
       }
 
@@ -1075,102 +1173,341 @@
     }
   }
 
-  /* ==================== PAINTERLY OVERHEAD WORLD MAP RENDERER ==================== */
-  function renderWorldMapCanvas(canvas, realmIdx, px, pz, pyaw, activeQuests) {
+  /* ==================== OVERHAULED CARTOGRAPHER TOPOGRAPHIC WORLD MAP ==================== */
+  var mapOffscreen = null;
+  function renderWorldMapCanvas(canvas, realmIdx, px, pz, pyaw, viewOpts) {
     if (!canvas) return;
     var ctx = canvas.getContext('2d');
     var w = canvas.width, h = canvas.height;
-    ctx.fillStyle = realmIdx === 4 ? '#2b1917' : realmIdx === 3 ? '#c8dceb' : realmIdx === 2 ? '#c79c59' : realmIdx >= 6 ? '#1c1836' : '#3d542d';
-    ctx.fillRect(0, 0, w, h);
+    var opts = viewOpts || {};
+    var halfSpan = clamp(opts.halfSpan || 520, 180, WORLD_HALF);
+    var cx = opts.cx !== undefined ? clamp(opts.cx, -WORLD_HALF + halfSpan, WORLD_HALF - halfSpan) : clamp(px * 0.35, -WORLD_HALF + halfSpan, WORLD_HALF - halfSpan);
+    var cz = opts.cz !== undefined ? clamp(opts.cz, -WORLD_HALF + halfSpan, WORLD_HALF - halfSpan) : clamp(pz * 0.35, -WORLD_HALF + halfSpan, WORLD_HALF - halfSpan);
 
     function toMap(wx, wz) {
-      return [((wx + WORLD_HALF) / (WORLD_HALF * 2)) * w, ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * h];
+      return [((wx - (cx - halfSpan)) / (halfSpan * 2)) * w, ((wz - (cz - halfSpan)) / (halfSpan * 2)) * h];
     }
 
-    // Terrain contour grid sampling (64x64 quick contour)
-    var step = 8;
-    for (var y = 0; y < h; y += step) {
-      for (var x = 0; x < w; x += step) {
-        var wx = (x / w) * (WORLD_HALF * 2) - WORLD_HALF;
-        var wz = (y / h) * (WORLD_HALF * 2) - WORLD_HALF;
-        var elev = getTerrainHeight(wx, wz, realmIdx);
-        var wl = getWaterLevel(realmIdx);
-        if (elev < wl + 0.1) {
-          ctx.fillStyle = realmIdx === 4 ? '#ea580c' : '#2563eb';
-        } else if (realmIdx === 4 && elev > 24) {
-          ctx.fillStyle = elev > 42 ? '#f97316' : '#572a24';
+    // Per-realm rich cartographic biome palette: [lowRGB, midRGB, highRGB, waterDeepRGB, waterShallowRGB]
+    var palettes = {
+      0: [[74, 114, 62],  [102, 140, 74], [148, 152, 114], [32, 92, 152],  [66, 146, 198]],
+      1: [[46, 86, 62],   [68, 108, 76],  [118, 134, 118], [28, 82, 132],  [62, 132, 174]],
+      2: [[194, 146, 84], [218, 174, 106],[172, 122, 74],  [32, 124, 146], [76, 176, 184]],
+      3: [[176, 202, 224],[214, 230, 244],[244, 249, 255], [46, 108, 162], [116, 176, 214]],
+      4: [[58, 44, 42],   [86, 60, 52],   [128, 72, 54],   [228, 72, 18],  [255, 148, 42]],
+      5: [[56, 82, 58],   [76, 104, 72],  [104, 122, 90],  [36, 74, 62],   [64, 108, 92]],
+      6: [[54, 48, 96],   [82, 70, 132],  [136, 106, 186], [42, 78, 156],  [96, 146, 226]],
+      7: [[68, 84, 102],  [98, 114, 134], [148, 164, 184], [34, 76, 124],  [72, 122, 174]],
+      8: [[44, 26, 66],   [72, 42, 104],  [124, 66, 164],  [92, 24, 132],  [158, 56, 206]],
+      9: [[36, 44, 98],   [64, 76, 148],  [122, 138, 206], [28, 54, 128],  [82, 136, 224]]
+    };
+    var pal = palettes[realmIdx] || palettes[0];
+    var wl = getWaterLevel(realmIdx);
+
+    // 1. Smooth Shaded Topographic Terrain Relief (180x180 ImageData with NW hillshading & contours)
+    var gridN = 180;
+    if (!mapOffscreen) {
+      mapOffscreen = document.createElement('canvas');
+      mapOffscreen.width = gridN;
+      mapOffscreen.height = gridN;
+    }
+    var octx = mapOffscreen.getContext('2d');
+    var img = octx.createImageData(gridN, gridN);
+    var data = img.data;
+    var stepW = (halfSpan * 2) / gridN;
+    var elevBuf = new Float32Array(gridN * gridN);
+    for (var gy = 0; gy < gridN; gy++) {
+      var wz = (cz - halfSpan) + (gy + 0.5) * stepW;
+      for (var gx = 0; gx < gridN; gx++) {
+        var wx = (cx - halfSpan) + (gx + 0.5) * stepW;
+        elevBuf[gy * gridN + gx] = getGroundHeight(wx, wz, realmIdx);
+      }
+    }
+    for (var py = 0; py < gridN; py++) {
+      for (var pxI = 0; pxI < gridN; pxI++) {
+        var idx = py * gridN + pxI;
+        var e = elevBuf[idx];
+        var eL = elevBuf[py * gridN + Math.max(0, pxI - 1)];
+        var eU = elevBuf[Math.max(0, py - 1) * gridN + pxI];
+        var rC, gC, bC;
+
+        if (e < wl) {
+          var depth = clamp((wl - e) / 1.4, 0, 1);
+          rC = pal[4][0] * (1 - depth) + pal[3][0] * depth;
+          gC = pal[4][1] * (1 - depth) + pal[3][1] * depth;
+          bC = pal[4][2] * (1 - depth) + pal[3][2] * depth;
+          // Subtle shoreline foam highlight
+          if (depth < 0.16) {
+            rC = rC * 0.72 + 235 * 0.28;
+            gC = gC * 0.72 + 245 * 0.28;
+            bC = bC * 0.72 + 255 * 0.28;
+          }
+        } else if (realmIdx === 4 && e > 36) {
+          // Glowing volcano caldera rim & magma core
+          var vt = clamp((e - 36) / 22, 0, 1);
+          rC = 148 + vt * 107; gC = 64 + vt * 76; bC = 42 - vt * 20;
         } else {
-          var alpha = clamp((elev + 4) / 28, 0, 0.36);
-          ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(2) + ')';
+          var t = clamp((e - wl) / 16, 0, 1);
+          var lo = t < 0.5 ? pal[0] : pal[1];
+          var hi = t < 0.5 ? pal[1] : pal[2];
+          var lt = t < 0.5 ? (t * 2) : ((t - 0.5) * 2);
+          rC = lo[0] + (hi[0] - lo[0]) * lt;
+          gC = lo[1] + (hi[1] - lo[1]) * lt;
+          bC = lo[2] + (hi[2] - lo[2]) * lt;
+
+          // Directional NW sun hillshading
+          var slopeX = (e - eL) / Math.max(1, stepW);
+          var slopeY = (e - eU) / Math.max(1, stepW);
+          var shade = clamp(1.0 + (-slopeX * 0.9 - slopeY * 0.9) * 0.52, 0.68, 1.30);
+          rC *= shade; gC *= shade; bC *= shade;
+
+          // Subtle topographic contour line every 4.5m elevation
+          var modE = ((e % 4.5) + 4.5) % 4.5;
+          if (modE < 0.22) {
+            rC *= 0.87; gC *= 0.87; bC *= 0.87;
+          }
+          // Subtle shoreline sand/bank band
+          if (e < wl + 0.55) {
+            rC = rC * 0.82 + 194 * 0.18;
+            gC = gC * 0.82 + 178 * 0.18;
+            bC = bC * 0.82 + 140 * 0.18;
+          }
         }
-        ctx.fillRect(x, y, step, step);
+        var p4 = idx * 4;
+        data[p4]     = clamp(Math.round(rC), 0, 255);
+        data[p4 + 1] = clamp(Math.round(gC), 0, 255);
+        data[p4 + 2] = clamp(Math.round(bC), 0, 255);
+        data[p4 + 3] = 255;
       }
     }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(mapOffscreen, 0, 0, w, h);
 
-    // Draw Bridges
-    var bridges = getBridgeSpecs(realmIdx);
-    ctx.strokeStyle = '#fde68a';
-    ctx.lineWidth = 3;
-    for (var b = 0; b < bridges.length; b++) {
-      var bp = toMap(bridges[b].x, bridges[b].z);
-      ctx.strokeRect(bp[0] - 4, bp[1] - 4, 8, 8);
+    // 2. Subtle Cartographic Coordinate Grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 245, 220, 0.09)';
+    ctx.lineWidth = 1;
+    for (var gl = 1; gl < 6; gl++) {
+      var gxLine = (gl / 6) * w;
+      var gyLine = (gl / 6) * h;
+      ctx.beginPath(); ctx.moveTo(gxLine, 0); ctx.lineTo(gxLine, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, gyLine); ctx.lineTo(w, gyLine); ctx.stroke();
     }
+    ctx.restore();
 
-    // Draw Villages / Castle Cities / POIs
+    // 3. Illustrated Roads connecting main village/outpost to surrounding settlements & bridges
     var pois = getPoiSpecs(realmIdx);
-    ctx.font = 'bold 9px sans-serif';
-    ctx.textAlign = 'center';
-    for (var p = 0; p < pois.length; p++) {
-      var poi = pois[p];
-      var mp = toMap(poi.x, poi.z);
-      if (poi.kind === 'castle_city') {
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(mp[0] - 6, mp[1] - 5, 12, 10);
-        ctx.fillRect(mp[0] - 7, mp[1] - 8, 3, 4);
-        ctx.fillRect(mp[0] - 1.5, mp[1] - 8, 3, 4);
-        ctx.fillRect(mp[0] + 4, mp[1] - 8, 3, 4);
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
-        ctx.strokeRect(mp[0] - 6, mp[1] - 5, 12, 10);
-      } else {
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath(); ctx.arc(mp[0], mp[1], 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.stroke();
+    var bridges = getBridgeSpecs(realmIdx);
+    if (pois.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 224, 178, 0.55)';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([6, 5]);
+      var hub = toMap(pois[0].x, pois[0].z);
+      for (var rp = 1; rp < pois.length; rp++) {
+        var dst = toMap(pois[rp].x, pois[rp].z);
+        var midX = (hub[0] + dst[0]) * 0.5 + ((rp % 2 === 0 ? 1 : -1) * 18);
+        var midY = (hub[1] + dst[1]) * 0.5 + ((rp % 2 === 0 ? -1 : 1) * 14);
+        ctx.beginPath();
+        ctx.moveTo(hub[0], hub[1]);
+        ctx.quadraticCurveTo(midX, midY, dst[0], dst[1]);
+        ctx.stroke();
       }
-      ctx.fillStyle = '#fff';
-      ctx.fillText(poi.name, mp[0], mp[1] + (p === 0 ? 15 : (p % 2 === 1 ? -10 : 14)));
+      ctx.restore();
     }
 
-    // Draw Dungeon Raid Gates
+    // 4. Volcano Craters (Realm 4)
+    var vols = getVolcanoSpecs(realmIdx);
+    for (var v = 0; v < vols.length; v++) {
+      var vp = toMap(vols[v].x, vols[v].z);
+      if (vp[0] < -20 || vp[0] > w + 20 || vp[1] < -20 || vp[1] > h + 20) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(vp[0], vp[1], Math.max(6, (vols[v].craterR / (halfSpan * 2)) * w), 0, Math.PI * 2);
+      ctx.fillStyle = '#ff5722';
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Angled Bridges spanning rivers cleanly
+    for (var b = 0; b < bridges.length; b++) {
+      var br = bridges[b];
+      var bp = toMap(br.x, br.z);
+      if (bp[0] < -24 || bp[0] > w + 24 || bp[1] < -24 || bp[1] > h + 24) continue;
+      var bLenPx = Math.max(14, (br.len / (halfSpan * 2)) * w * 1.15);
+      var bWidPx = Math.max(5.5, (br.wid / (halfSpan * 2)) * w * 1.4);
+      ctx.save();
+      ctx.translate(bp[0], bp[1]);
+      ctx.rotate(-br.yaw);
+      ctx.fillStyle = '#e7c98f';
+      ctx.strokeStyle = '#2b1b0e';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-bLenPx * 0.5, -bWidPx * 0.5, bLenPx, bWidPx);
+      ctx.strokeRect(-bLenPx * 0.5, -bWidPx * 0.5, bLenPx, bWidPx);
+      ctx.restore();
+    }
+
+    // Helper for crisp pill-backed labels
+    function drawMapLabel(text, lx, ly, color) {
+      ctx.save();
+      ctx.font = '800 11.5px system-ui, -apple-system, sans-serif';
+      var tw = ctx.measureText(text).width;
+      var padX = 6, boxH = 17;
+      var bx = clamp(lx - tw * 0.5 - padX, 6, w - tw - padX * 2 - 6);
+      var by = clamp(ly - boxH * 0.5, 6, h - boxH - 6);
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.84)';
+      ctx.strokeStyle = 'rgba(232, 198, 128, 0.52)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, tw + padX * 2, boxH, 6);
+      else ctx.rect(bx, by, tw + padX * 2, boxH);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color || '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + (tw + padX * 2) * 0.5, by + boxH * 0.5 + 0.5);
+      ctx.restore();
+    }
+
+    // 6. Dungeon Raid Gates (glowing portals)
     var gates = getRaidGateSpecs(realmIdx);
     for (var g = 0; g < gates.length; g++) {
       var gp = toMap(gates[g].x, gates[g].z);
+      if (gp[0] < -20 || gp[0] > w + 20 || gp[1] < -20 || gp[1] > h + 20) continue;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(gp[0], gp[1], 10, 0, Math.PI * 2);
+      ctx.fillStyle = gates[g].red ? 'rgba(239,68,68,0.28)' : 'rgba(56,189,248,0.28)';
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(gp[0], gp[1], 5.5, 0, Math.PI * 2);
       ctx.fillStyle = gates[g].red ? '#ef4444' : '#38bdf8';
-      ctx.beginPath(); ctx.arc(gp[0], gp[1], 4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffe4e6';
-      ctx.fillText(gates[g].rank + ' Gate', gp[0], gp[1] + (g === 0 ? -11 : -8));
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.restore();
+      drawMapLabel(gates[g].rank + ' Gate', gp[0], gp[1] - 17, gates[g].red ? '#fca5a5' : '#bae6fd');
     }
 
-    // Player Position + Facing Arrow
+    // 7. Villages, Hamlets & Walled Castle Cities
+    for (var p = 0; p < pois.length; p++) {
+      var poi = pois[p];
+      var mp = toMap(poi.x, poi.z);
+      if (mp[0] < -24 || mp[0] > w + 24 || mp[1] < -24 || mp[1] > h + 24) continue;
+      ctx.save();
+      if (poi.kind === 'castle_city') {
+        // Soft aura + fortified battlement crest
+        ctx.beginPath(); ctx.arc(mp[0], mp[1], 16, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)'; ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+        ctx.fillRect(mp[0] - 9, mp[1] - 6, 18, 13);
+        ctx.fillRect(mp[0] - 10, mp[1] - 11, 4.5, 6);
+        ctx.fillRect(mp[0] - 2.2, mp[1] - 11, 4.5, 6);
+        ctx.fillRect(mp[0] + 5.5, mp[1] - 11, 4.5, 6);
+        ctx.strokeRect(mp[0] - 9, mp[1] - 6, 18, 13);
+        // Gate doorway
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(mp[0] - 2.5, mp[1] + 1, 5, 6);
+      } else {
+        // Warm golden village/waystone house emblem
+        ctx.beginPath(); ctx.arc(mp[0], mp[1], 12, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.25)'; ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(mp[0], mp[1] - 8);
+        ctx.lineTo(mp[0] + 8, mp[1] - 1);
+        ctx.lineTo(mp[0] + 6, mp[1] - 1);
+        ctx.lineTo(mp[0] + 6, mp[1] + 7);
+        ctx.lineTo(mp[0] - 6, mp[1] + 7);
+        ctx.lineTo(mp[0] - 6, mp[1] - 1);
+        ctx.lineTo(mp[0] - 8, mp[1] - 1);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+      drawMapLabel(poi.name, mp[0], mp[1] + 19, poi.kind === 'castle_city' ? '#7dd3fc' : '#fde68a');
+    }
+
+    // 8. Hero Position + Directional Sight Cone
     var pp = toMap(px, pz);
+    if (pp[0] >= -20 && pp[0] <= w + 20 && pp[1] >= -20 && pp[1] <= h + 20) {
+      ctx.save();
+      ctx.translate(pp[0], pp[1]);
+      ctx.rotate(-pyaw);
+      // Translucent view cone
+      var coneGrad = ctx.createRadialGradient(0, 0, 2, 0, -24, 34);
+      coneGrad.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+      coneGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = coneGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 34, -Math.PI * 0.72, -Math.PI * 0.28);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing player chevron
+      ctx.fillStyle = '#4ade80';
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -10); ctx.lineTo(7.5, 7); ctx.lineTo(0, 3.2); ctx.lineTo(-7.5, 7); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 9. Antique Vignette Frame + Compass Rose + Dynamic Scale Bar
+    var vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.38, w * 0.5, h * 0.5, w * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(10, 12, 18, 0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    // Compass Rose (Top-Right)
     ctx.save();
-    ctx.translate(pp[0], pp[1]);
-    ctx.rotate(-pyaw);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(0, 3); ctx.lineTo(-6, 6); ctx.closePath();
-    ctx.fill(); ctx.stroke();
+    var rx = w - 34, ry = 34;
+    ctx.beginPath(); ctx.arc(rx, ry, 20, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(12, 16, 28, 0.8)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(232, 198, 128, 0.65)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#f87171';
+    ctx.beginPath(); ctx.moveTo(rx, ry - 14); ctx.lineTo(rx + 4, ry); ctx.lineTo(rx - 4, ry); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath(); ctx.moveTo(rx, ry + 14); ctx.lineTo(rx + 4, ry); ctx.lineTo(rx - 4, ry); ctx.closePath(); ctx.fill();
+    ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fde68a'; ctx.fillText('N', rx, ry - 15.5);
     ctx.restore();
+
+    // Scale Bar (Bottom-Left)
+    ctx.save();
+    var meterSpan = halfSpan <= 320 ? 100 : (halfSpan <= 700 ? 200 : 400);
+    var barPx = (meterSpan / (halfSpan * 2)) * w;
+    var sx = 14, sy = h - 18;
+    ctx.fillStyle = 'rgba(12, 16, 28, 0.82)';
+    ctx.fillRect(sx - 4, sy - 14, barPx + 14, 22);
+    ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + barPx, sy);
+    ctx.moveTo(sx, sy - 4); ctx.lineTo(sx, sy + 2);
+    ctx.moveTo(sx + barPx, sy - 4); ctx.lineTo(sx + barPx, sy + 2);
+    ctx.stroke();
+    ctx.font = '800 10px system-ui, sans-serif'; ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'left'; ctx.fillText(meterSpan + 'm', sx + 2, sy - 4);
+    ctx.restore();
+
+    return { cx: cx, cz: cz, halfSpan: halfSpan, w: w, h: h };
   }
 
   global.WorldEngine = {
     WORLD_HALF: WORLD_HALF,
     CHUNK_SIZE: CHUNK_SIZE,
+    getGroundHeight: getGroundHeight,
     getTerrainHeight: getTerrainHeight,
     getWaterLevel: getWaterLevel,
     getPoiSpecs: getPoiSpecs,
+    getPondSpecs: getPondSpecs,
     getBridgeSpecs: getBridgeSpecs,
+    getBridgeDeckElevation: getBridgeDeckElevation,
     getRaidGateSpecs: getRaidGateSpecs,
     createStreamedWorld: createStreamedWorld,
     renderWorldMapCanvas: renderWorldMapCanvas

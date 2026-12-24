@@ -362,11 +362,11 @@
       },
       Blood: {
         icons: ['🩸', '❤️', '🦇', '💖', '🧱', '🏰'],
-        subNames: ['Leech', 'Sanguine', 'Fortitude', 'Regrowth', 'Thorns', 'Immortal'],
-        prefixes: ['Crimson', 'Vital', 'Sanguine', 'Unbroken', 'Enduring', 'Robust', 'Draining', 'Feral', 'Hearty', 'Stalwart', 'Scarlet', 'Resolute', 'Iron', 'Undying', 'Bloodbound'],
-        nouns: ['Pulse', 'Vein', 'Fang', 'Shell', 'Resolve', 'Vigour', 'Siphon', 'Aegis', 'Marrow', 'Pact'],
+        subNames: ['Vitality', 'Sanguine', 'Fortitude', 'Regrowth', 'Thorns', 'Immortal'],
+        prefixes: ['Crimson', 'Vital', 'Sanguine', 'Unbroken', 'Enduring', 'Robust', 'Tempered', 'Feral', 'Hearty', 'Stalwart', 'Scarlet', 'Resolute', 'Iron', 'Undying', 'Bloodbound'],
+        nouns: ['Pulse', 'Vein', 'Heart', 'Shell', 'Resolve', 'Vigour', 'Bastion', 'Aegis', 'Marrow', 'Pact'],
         stats: [
-          { k: 'lifesteal', v: 0.4, u: '%', l: 'Lifesteal' },
+          { k: 'maxHp', v: 16, u: '', l: 'Vitality HP' },
           { k: 'maxHp', v: 14, u: '', l: 'Max HP' },
           { k: 'armor', v: 2, u: '', l: 'Armor' },
           { k: 'hpRegen', v: 0.35, u: '/s', l: 'HP Regen' },
@@ -374,11 +374,11 @@
           { k: 'potPower', v: 2.0, u: '%', l: 'Heal Power' }
         ],
         notables: [
-          { name: 'Sanguine Fang', icon: '🩸', cost: 1, effects: { lifesteal: 3, maxHp: 20 }, summary: '+3% Lifesteal · +20 Max HP' },
-          { name: 'Soul Leech', icon: '🦇', cost: 2, effects: { lifesteal: 4, atk: 12 }, summary: '+4% Lifesteal · +12 Attack Power' },
+          { name: 'Crimson Vitality', icon: '❤️', cost: 1, effects: { maxHp: 32, hpRegen: 0.8 }, summary: '+32 Max HP · +0.8 HP/s' },
           { name: 'Ironclad Stance', icon: '🛡️', cost: 2, effects: { armor: 14, maxHp: 50 }, summary: '+14 Armor · +50 Max HP' },
-          { name: 'Unbroken Resolve', icon: '❤️', cost: 2, effects: { maxHp: 85, hpRegen: 2.2, dodge: 4 }, summary: '+85 Max HP · +2.2 HP/s · +4% Dodge' },
-          { name: 'Blood Sovereign', icon: '👑', cost: 3, effects: { lifesteal: 5, maxHp: 110, armor: 20 }, summary: '+5% Lifesteal · +110 Max HP · +20 Armor' }
+          { name: 'Unbroken Resolve', icon: '💖', cost: 2, effects: { maxHp: 85, hpRegen: 2.2, dodge: 4 }, summary: '+85 Max HP · +2.2 HP/s · +4% Dodge' },
+          { name: 'Soul Leech', icon: '🦇', cost: 5, effects: { lifesteal: 2.5, atk: 12 }, summary: '+2.5% Soul Leech (Lifesteal) · +12 Attack Power' },
+          { name: 'Blood Sovereign', icon: '👑', cost: 7, effects: { lifesteal: 4, maxHp: 110, armor: 20 }, summary: '+4% Soul Leech (Lifesteal) · +110 Max HP · +20 Armor' }
         ]
       },
       Arcane: {
@@ -411,16 +411,16 @@
           { k: 'soulCapture', v: 0.6, u: '%', l: 'Soul Capture %' },
           { k: 'summonDmg', v: 2.0, u: '%', l: 'Summon ATK' },
           { k: 'maxMp', v: 5, u: '', l: 'Max Mana' },
-          { k: 'lifesteal', v: 0.25, u: '%', l: 'Soul Leech' },
+          { k: 'prayerMax', v: 3, u: '', l: 'Spirit Pool' },
           { k: 'atk', v: 2, u: '', l: 'Shadow Might' },
           { k: 'prayerXpBonus', v: 2.0, u: '%', l: 'Soul Burial XP' }
         ],
         notables: [
           { id: 'st_arise_1', name: 'Soul Binder', icon: '💀', cost: 1, effects: { maxShadows: 1, soulCapture: 12 }, summary: 'Unlock Arise Roster · Max 1 Summon · +12% Beast Soul Capture' },
           { id: 'st_arise_2', name: 'Twin Vessel', icon: '👥', cost: 1, effects: { maxShadows: 1, soulCapture: 14, summonDmg: 16 }, summary: 'Max 2 Simultaneous Summons · +14% Soul Capture · +16% Summon ATK' },
-          { id: 'st_arise_3', name: 'Soul Resonance', icon: '🔗', cost: 2, effects: { soulCapture: 16, summonDmg: 18, lifesteal: 2 }, summary: '+16% Beast Soul Capture · +18% Summon ATK · +2% Lifesteal' },
-          { name: 'Dragon Soul Tether', icon: '🐉', cost: 2, effects: { soulCapture: 14, summonDmg: 22, bossDmg: 10 }, summary: '+14% Soul Capture · +22% Summon ATK · +10% Boss Dmg' },
-          { id: 'st_arise_cap', name: 'Sovereign Pact', icon: '👾', cost: 2, effects: { maxShadows: 1, soulCapture: 20, summonDmg: 28 }, summary: 'Fully Unlocked: 3 Simultaneous Summons · +20% Capture · +28% Summon ATK' }
+          { id: 'st_arise_3', name: 'Soul Resonance', icon: '🔗', cost: 2, effects: { soulCapture: 16, summonDmg: 20, maxMp: 22 }, summary: '+16% Beast Soul Capture · +20% Summon ATK · +22 Max Mana' },
+          { name: 'Abyssal Soul Leech', icon: '🦇', cost: 5, effects: { lifesteal: 2.0, soulCapture: 14, summonDmg: 22, bossDmg: 10 }, summary: '+2% Soul Leech (Lifesteal) · +14% Soul Capture · +22% Summon ATK' },
+          { id: 'st_arise_cap', name: 'Sovereign Pact', icon: '👾', cost: 3, effects: { maxShadows: 1, soulCapture: 20, summonDmg: 28 }, summary: 'Fully Unlocked: 3 Simultaneous Summons · +20% Capture · +28% Summon ATK' }
         ]
       },
       Devotion: {
@@ -504,14 +504,14 @@
           { name: 'Dragonfire Ward', icon: '🛡️', cost: 2, effects: { armor: 18, maxHp: 60 }, summary: '+18 Armor · +60 Max HP against Dragon Breath' },
           { name: 'Master Tempering', icon: '🔨', cost: 2, effects: { atk: 16, armor: 12, critChance: 5 }, summary: '+16 Attack · +12 Armor · +5% Crit Chance' },
           { name: 'Scalebreaker Surge', icon: '🔥', cost: 2, effects: { bossDmg: 24, critDmg: 26 }, summary: '+24% Boss & Dragon Dmg · +26% Crit Damage' },
-          { name: 'Bane of the Elder Wyrm', icon: '👑', cost: 3, effects: { bossDmg: 38, atk: 24, armor: 22, lifesteal: 3 }, summary: '+38% Boss & Dragon Dmg · +24 ATK · +22 ARM · +3% LS' }
+          { name: 'Bane of the Elder Wyrm', icon: '👑', cost: 6, effects: { bossDmg: 38, atk: 24, armor: 22, lifesteal: 2.5 }, summary: '+38% Boss & Dragon Dmg · +24 ATK · +22 ARM · +2.5% Soul Leech' }
         ]
       }
     };
 
     // Each of the 8 domains spans a 45-degree wedge of 150 uniquely placed connected nodes
-    // Layout per domain: 10 concentric rings (r = 120 .. 1110), 15 nodes per ring across 3 sub-lanes x 5 cluster spokes,
-    // cleanly linked inward to parents & neighboring spokes! 8 * 150 + 1 = 1,201 nodes exact.
+    // Strict center-out architecture: ONLY ring 0 col 7 connects directly to st_awakened (center root),
+    // ring 0 branches left/right outward from col 7, and rings 1..9 strictly require ring - 1 inward parents!
     for (var di = 0; di < SKILL_DOMAINS.length; di++) {
       var dom = SKILL_DOMAINS[di];
       var spec = domainSpecs[dom.id];
@@ -522,10 +522,8 @@
       for (var ring = 0; ring < 10; ring++) {
         ringIds[ring] = [];
         var radius = 125 + ring * 105;
-        // 15 nodes per ring: arranged cleanly in 3 mini-tiers (offset radius slightly so labels never crowd)
         for (var col = 0; col < 15; col++) {
           var subLane = Math.floor(col / 5); // 0, 1, 2
-          var localIdx = col % 5;            // 0..4
           var tFrac = (col + 0.5) / 15 - 0.5; // -0.467 .. +0.467
           var ang = baseRad + tFrac * wedgeSpan;
           var rJitter = ((col % 3) - 1) * 26;
@@ -536,6 +534,8 @@
           var isNotable = (col === 7 && (ring === 0 || ring === 2 || ring === 4 || ring === 7 || ring === 9));
           var notableIdx = ring === 0 ? 0 : ring === 2 ? 1 : ring === 4 ? 2 : ring === 7 ? 3 : 4;
           var isMiniNotable = !isNotable && (col === 2 || col === 12) && (ring === 3 || ring === 6 || ring === 9);
+          // Rare deep-rim Soul Leech minor nodes (ring 7..9 edge tips in Blood & Arise only, 4 TP each)
+          var isDeepLeech = !isNotable && !isMiniNotable && ring >= 7 && (col === 0 || col === 14) && (dom.id === 'Blood' || dom.id === 'Arise');
 
           var nodeId, nodeName, nodeIcon, nodeCost, nodeEff, nodeSum, nodeTier;
           if (isNotable && spec.notables[notableIdx]) {
@@ -547,6 +547,14 @@
             nodeEff = Object.assign({}, nt.effects);
             nodeSum = nt.summary;
             nodeTier = notableIdx === 4 ? 'keystone' : 'notable';
+          } else if (isDeepLeech) {
+            nodeId = 'st_' + dom.id.toLowerCase() + '_n' + seq;
+            nodeName = (dom.id === 'Blood' ? 'Crimson Soul Siphon' : 'Phantom Soul Siphon') + ' R' + (ring + 1) + '-' + (col === 0 ? 'L' : 'R');
+            nodeIcon = '🦇';
+            nodeCost = 4;
+            nodeTier = 'notable';
+            nodeEff = { lifesteal: 0.65, maxHp: 18 };
+            nodeSum = '+0.65% Soul Leech (Lifesteal) · +18 Max HP';
           } else {
             nodeId = 'st_' + dom.id.toLowerCase() + '_n' + seq;
             var pref = spec.prefixes[(ring * 5 + col) % spec.prefixes.length];
@@ -574,11 +582,12 @@
             }
           }
 
-          // Parent connections: ring 0 connects to root or ring 0 center hub; outer rings connect to same col + occasional bridge
+          // Strict Center-Out Parent Connections:
+          // Ring 0 col 7 -> st_awakened; ring 0 left/right chain strictly outward from col 7;
+          // Rings 1..9 strictly require inward ring - 1 parent!
           var reqs = [];
           if (ring === 0) {
             if (col === 7) reqs.push('st_awakened');
-            else if (col === 2 || col === 12) reqs.push('st_awakened');
             else if (col < 7) reqs.push('__PENDING_R0_' + (col + 1));
             else reqs.push('__PENDING_R0_' + (col - 1));
           } else {
@@ -597,6 +606,7 @@
             name: nodeName,
             branch: dom.id,
             tier: nodeTier,
+            ring: ring,
             icon: nodeIcon,
             x: rx,
             y: ry,
