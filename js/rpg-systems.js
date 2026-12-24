@@ -751,6 +751,145 @@
     return { mesh: mesh, mat: mat, life: duration || 1.0, onFire: null };
   }
 
+  /* ==================== 30 NAMED WORLD BOSSES (3 UNIQUE BOSSES PER REALM) ==================== */
+  var NAMED_WORLD_BOSSES = [
+    // Realm 0: Emerald Meadows (Lv 8 - 18)
+    { id: 'nb_0_1', realm: 0, name: 'Vaelkor, Briar Sovereign',     title: 'Lord of the Thorngrove',   archetype: 'treant',         level: 9,   x: 129,  z: -91,  hpMult: 3.8, atkMult: 1.85, scale: 1.65, color: '#2d6a3e', fightStyle: 'slam',   breathHex: '#4ade80' },
+    { id: 'nb_0_2', realm: 0, name: 'Gromak Iron-Tusk',             title: 'Warlord of the Wild Boars', archetype: 'boar',           level: 13,  x: -128, z: -165, hpMult: 4.1, atkMult: 1.95, scale: 1.68, color: '#7c3f26', fightStyle: 'charge', breathHex: '#f59e0b' },
+    { id: 'nb_0_3', realm: 0, name: 'Aurex the Verdant Wyrm',       title: 'Crowned Meadow Dragon',    archetype: 'dragon_emerald', level: 18,  x: 245,  z: 110,  hpMult: 4.6, atkMult: 2.05, scale: 1.82, color: '#16a34a', fightStyle: 'dragon', breathHex: '#34d399' },
+    // Realm 1: Whispering Pines (Lv 22 - 34)
+    { id: 'nb_1_1', realm: 1, name: 'Grimfang the Pale Alpha',      title: 'Stalker of Silverpine',    archetype: 'werewolf',       level: 23,  x: -140, z: -155, hpMult: 4.2, atkMult: 1.95, scale: 1.68, color: '#475569', fightStyle: 'skirmish', breathHex: '#94a3b8' },
+    { id: 'nb_1_2', realm: 1, name: 'Sylvaris the Rot-Weaver',      title: 'Broodmother of Pines',     archetype: 'spider',         level: 28,  x: 164,  z: 170,  hpMult: 4.4, atkMult: 2.00, scale: 1.72, color: '#3f2e4d', fightStyle: 'venom',  breathHex: '#84cc16' },
+    { id: 'nb_1_3', realm: 1, name: 'Malakor Venomwing',            title: 'Blighted Canopy Wyrm',     archetype: 'dragon_venom',   level: 34,  x: -215, z: -260, hpMult: 4.9, atkMult: 2.12, scale: 1.86, color: '#365314', fightStyle: 'dragon', breathHex: '#84cc16' },
+    // Realm 2: Sunscorch Dunes (Lv 40 - 54)
+    { id: 'nb_2_1', realm: 2, name: 'Kharzul the Sand-Reaver',      title: 'Scourge of the Red Dunes', archetype: 'orc',            level: 41,  x: 159,  z: 140,  hpMult: 4.4, atkMult: 2.02, scale: 1.74, color: '#9a3412', fightStyle: 'slam',   breathHex: '#fb923c' },
+    { id: 'nb_2_2', realm: 2, name: 'Veyra the Sun-Cursed',         title: 'Sovereign Bone Duelist',   archetype: 'skeleton',       level: 47,  x: -155, z: -165, hpMult: 4.6, atkMult: 2.08, scale: 1.68, color: '#d6c7a1', fightStyle: 'duelist',breathHex: '#facc15' },
+    { id: 'nb_2_3', realm: 2, name: 'Solarius, Apex Sunwyrm',       title: 'Tyrant of the Zenith',     archetype: 'dragon_solar',   level: 54,  x: 265,  z: -80,  hpMult: 5.1, atkMult: 2.18, scale: 1.92, color: '#d97706', fightStyle: 'dragon', breathHex: '#fde047' },
+    // Realm 3: Frostfang Peaks (Lv 60 - 76)
+    { id: 'nb_3_1', realm: 3, name: 'Boreas the Glacier Titan',     title: 'Awakened Runic Colossus',  archetype: 'golem',          level: 62,  x: -145, z: -150, hpMult: 4.8, atkMult: 2.05, scale: 1.85, color: '#64748b', fightStyle: 'slam',   breathHex: '#38bdf8' },
+    { id: 'nb_3_2', realm: 3, name: 'Kraghor Frost-Horn',           title: 'Chieftain of the Peaks',   archetype: 'minotaur',       level: 69,  x: 155,  z: 145,  hpMult: 4.9, atkMult: 2.15, scale: 1.82, color: '#475569', fightStyle: 'charge', breathHex: '#7dd3fc' },
+    { id: 'nb_3_3', realm: 3, name: 'Cryovex the Rime Monarch',     title: 'Ancient Glacial Dragon',   archetype: 'dragon_frost',   level: 76,  x: -235, z: -245, hpMult: 5.3, atkMult: 2.22, scale: 1.94, color: '#0284c7', fightStyle: 'dragon', breathHex: '#38bdf8' },
+    // Realm 4: Ashen Caldera (Lv 82 - 98)
+    { id: 'nb_4_1', realm: 4, name: 'Ignivar Cinder-Breaker',       title: 'Forgeborn War-Chief',      archetype: 'minotaur',       level: 83,  x: 150,  z: 140,  hpMult: 5.0, atkMult: 2.14, scale: 1.84, color: '#7f1d1d', fightStyle: 'charge', breathHex: '#ff4500' },
+    { id: 'nb_4_2', realm: 4, name: 'Pyraxia the Molten Maw',       title: 'Caldera Flame Wyrm',       archetype: 'dragon_crimson', level: 90,  x: -148, z: -180, hpMult: 5.4, atkMult: 2.25, scale: 1.94, color: '#b91c1c', fightStyle: 'dragon', breathHex: '#ff4500' },
+    { id: 'nb_4_3', realm: 4, name: 'Chimera Prime, Ashen Bane',    title: 'Three-Headed Caldera God', archetype: 'chimera',        level: 98,  x: 260,  z: -95,  hpMult: 5.8, atkMult: 2.35, scale: 2.02, color: '#7c2d12', fightStyle: 'dragon', breathHex: '#ff2a00' },
+    // Realm 5: Sunken Marsh (Lv 104 - 122)
+    { id: 'nb_5_1', realm: 5, name: 'Bogrot the Elder Root',        title: 'Heart of the Drowned Fen', archetype: 'treant',         level: 105, x: -140, z: -155, hpMult: 5.1, atkMult: 2.15, scale: 1.82, color: '#274d35', fightStyle: 'slam',   breathHex: '#4ade80' },
+    { id: 'nb_5_2', realm: 5, name: 'Marrow-King Ozzrak',           title: 'Risen Bonecrest Dragon',   archetype: 'dragon_undead',  level: 113, x: 155,  z: 145,  hpMult: 5.5, atkMult: 2.28, scale: 1.96, color: '#a8a29e', fightStyle: 'dragon', breathHex: '#38bdf8' },
+    { id: 'nb_5_3', realm: 5, name: 'Vexmira, Plague Sovereign',    title: 'Empress of the Mire',      archetype: 'dragon_venom',   level: 122, x: -230, z: -245, hpMult: 5.8, atkMult: 2.35, scale: 1.98, color: '#3f6212', fightStyle: 'dragon', breathHex: '#84cc16' },
+    // Realm 6: Crystal Caverns (Lv 126 - 144)
+    { id: 'nb_6_1', realm: 6, name: 'Amethystus the Faceted',       title: 'Living Prism Sentinel',    archetype: 'gargoyle',       level: 128, x: 145,  z: 140,  hpMult: 5.2, atkMult: 2.22, scale: 1.80, color: '#7e22ce', fightStyle: 'venom',  breathHex: '#c084fc' },
+    { id: 'nb_6_2', realm: 6, name: 'Quartz-Lord Thalor',           title: 'Crystal Core Juggernaut',  archetype: 'golem',          level: 136, x: -130, z: -155, hpMult: 5.6, atkMult: 2.28, scale: 1.90, color: '#6366f1', fightStyle: 'slam',   breathHex: '#60a5fa' },
+    { id: 'nb_6_3', realm: 6, name: 'Zephryx, Cavern Tempest',      title: 'Crystalline Storm Wyrm',   archetype: 'dragon_storm',   level: 144, x: 274,  z: -80,  hpMult: 6.0, atkMult: 2.40, scale: 1.98, color: '#2563eb', fightStyle: 'dragon', breathHex: '#60a5fa' },
+    // Realm 7: Stormspire Ridge (Lv 148 - 166)
+    { id: 'nb_7_1', realm: 7, name: 'Valkorion, Thunder-Knight',    title: 'Champion of the Squall',   archetype: 'abyssal',        level: 150, x: -125, z: -155, hpMult: 5.4, atkMult: 2.28, scale: 1.78, color: '#1d4ed8', fightStyle: 'duelist',breathHex: '#38bdf8' },
+    { id: 'nb_7_2', realm: 7, name: 'Tempestus Sky-Render',         title: 'Sovereign of Lightning',   archetype: 'dragon_storm',   level: 158, x: 155,  z: 145,  hpMult: 5.8, atkMult: 2.38, scale: 1.98, color: '#1e40af', fightStyle: 'dragon', breathHex: '#38bdf8' },
+    { id: 'nb_7_3', realm: 7, name: 'Drakthar, Elder of Storms',    title: 'Ancient Ridge Wyrm',       archetype: 'dragon_elder',   level: 166, x: -235, z: -245, hpMult: 6.2, atkMult: 2.45, scale: 2.04, color: '#4c1d95', fightStyle: 'dragon', breathHex: '#c084fc' },
+    // Realm 8: Voidrift Wastes (Lv 170 - 186)
+    { id: 'nb_8_1', realm: 8, name: 'Malgrim, Abyssal Executioner', title: 'Rift-Walker Vanguard',     archetype: 'abyssal',        level: 172, x: 145,  z: 140,  hpMult: 5.7, atkMult: 2.35, scale: 1.82, color: '#581c87', fightStyle: 'duelist',breathHex: '#e879f9' },
+    { id: 'nb_8_2', realm: 8, name: 'Umbrathor, Eclipse Dragon',    title: 'Devourer of Light',        archetype: 'dragon_shadow',  level: 179, x: -155, z: -165, hpMult: 6.1, atkMult: 2.45, scale: 2.00, color: '#3b0764', fightStyle: 'dragon', breathHex: '#a855f7' },
+    { id: 'nb_8_3', realm: 8, name: 'Kaelgor, Sovereign of Ruin',   title: 'Voidrift Chimera',         archetype: 'chimera',        level: 186, x: 255,  z: -95,  hpMult: 6.5, atkMult: 2.52, scale: 2.08, color: '#701a75', fightStyle: 'dragon', breathHex: '#ff2bd6' },
+    // Realm 9: Astral Sanctum (Lv 190 - 200)
+    { id: 'nb_9_1', realm: 9, name: 'Aetherion, Star-Sovereign',    title: 'Celestial Solar Dragon',   archetype: 'dragon_solar',   level: 192, x: -131, z: -155, hpMult: 6.2, atkMult: 2.48, scale: 2.02, color: '#ca8a04', fightStyle: 'dragon', breathHex: '#fde047' },
+    { id: 'nb_9_2', realm: 9, name: 'Vexis, Eternal Void-Wyrm',     title: 'Keeper of the Final Gate', archetype: 'dragon_elder',   level: 196, x: 155,  z: 145,  hpMult: 6.6, atkMult: 2.58, scale: 2.08, color: '#831843', fightStyle: 'dragon', breathHex: '#ff2bd6' },
+    { id: 'nb_9_3', realm: 9, name: 'Nyxaria, Apex Chimera',        title: 'Supreme Boss of Realms',   archetype: 'chimera',        level: 200, x: -235, z: -245, hpMult: 7.2, atkMult: 2.70, scale: 2.15, color: '#581c87', fightStyle: 'dragon', breathHex: '#ff2bd6' }
+  ];
+
+  /* ==================== DAILY HUNTER TRIALS (RANDOMIZED EACH CALENDAR DAY) ==================== */
+  var DAILY_MODIFIERS = [
+    { id: 'blood_moon',  icon: '🩸', name: 'Crimson Surge',       desc: 'Named World Bosses & Night creatures grant +25% bonus trial rewards today.' },
+    { id: 'iron_hunt',   icon: '⚔️', name: 'Vanguard Reckoning',  desc: 'Combat trials demand fierce discipline — complete all 4 for the Grand Trial Chest.' },
+    { id: 'dragon_hunt', icon: '🐉', name: 'Wyrmslayer Mandate',  desc: 'Dragons stir across every realm. Hunt Named Bosses and claim Sovereign TP.' },
+    { id: 'night_watch', icon: '🌙', name: 'Nocturnal Vigil',     desc: 'Nightfall empowers monsters with higher toughness and richer loot drops.' },
+    { id: 'artisan_day', icon: '⚒️', name: 'Guildmaster Quota',   desc: 'Gather, fish, cook, and temper gear alongside monster hunting for massive XP.' }
+  ];
+
+  var DAILY_CHALLENGE_TEMPLATES = [
+    { key: 'kill',      icon: '⚔️', title: 'Realm Purge',         descFn: function (g) { return 'Slay ' + g + ' monsters across any realm'; }, baseGoal: 12, scaleGoal: 0.08, xpMult: 1.0, goldMult: 1.0, tp: 1 },
+    { key: 'nightKill', icon: '🌙', title: 'Nightfall Hunter',    descFn: function (g) { return 'Slay ' + g + ' night-empowered monsters after dark'; }, baseGoal: 5, scaleGoal: 0.04, xpMult: 1.35, goldMult: 1.3, tp: 2 },
+    { key: 'namedBoss', icon: '👑', title: 'Named Boss Bounty',   descFn: function (g) { return 'Defeat ' + g + ' Named World Boss' + (g > 1 ? 'es' : '') + ' marked on the Map'; }, baseGoal: 1, scaleGoal: 0.01, xpMult: 1.8, goldMult: 1.75, tp: 2 },
+    { key: 'dragon',    icon: '🐉', title: 'Draconic Cull',       descFn: function (g) { return 'Slay ' + g + ' Dragons or Wyverns'; }, baseGoal: 2, scaleGoal: 0.02, xpMult: 1.45, goldMult: 1.4, tp: 2 },
+    { key: 'mine',      icon: '⛏️', title: 'Deep Vein Quota',     descFn: function (g) { return 'Mine ' + g + ' ore veins with a Pickaxe'; }, baseGoal: 6, scaleGoal: 0.03, xpMult: 0.85, goldMult: 0.9, tp: 1 },
+    { key: 'chop',      icon: '🪓', title: 'Timberline Mandate',  descFn: function (g) { return 'Chop ' + g + ' trees with a Hatchet or Axe'; }, baseGoal: 6, scaleGoal: 0.03, xpMult: 0.85, goldMult: 0.9, tp: 1 },
+    { key: 'fish',      icon: '🎣', title: 'Shoreline Angler',    descFn: function (g) { return 'Catch ' + g + ' fish from rivers or ponds'; }, baseGoal: 5, scaleGoal: 0.03, xpMult: 0.9, goldMult: 0.95, tp: 1 },
+    { key: 'cook',      icon: '🔥', title: 'Hearth Provisions',   descFn: function (g) { return 'Cook ' + g + ' fish over a Hearth or Campfire'; }, baseGoal: 4, scaleGoal: 0.02, xpMult: 0.85, goldMult: 0.9, tp: 1 },
+    { key: 'bury',      icon: '🙏', title: 'Rites of the Fallen', descFn: function (g) { return 'Bury ' + g + ' Soul Remains for Prayer XP'; }, baseGoal: 4, scaleGoal: 0.03, xpMult: 1.0, goldMult: 1.0, tp: 1 },
+    { key: 'forge',     icon: '🔨', title: 'Master Tempering',    descFn: function (g) { return 'Forge or Temper ' + g + ' piece' + (g > 1 ? 's' : '') + ' of gear in Town'; }, baseGoal: 1, scaleGoal: 0.01, xpMult: 1.1, goldMult: 1.1, tp: 1 },
+    { key: 'harvest',   icon: '🌿', title: 'Apothecary Yield',    descFn: function (g) { return 'Harvest ' + g + ' matured herb crop' + (g > 1 ? 's' : ''); }, baseGoal: 2, scaleGoal: 0.015, xpMult: 0.95, goldMult: 0.95, tp: 1 },
+    { key: 'gate',      icon: '🌀', title: 'Dungeon Gate Clear',  descFn: function (g) { return 'Breach & clear ' + g + ' Raid Gate' + (g > 1 ? 's' : ''); }, baseGoal: 1, scaleGoal: 0.005, xpMult: 1.65, goldMult: 1.6, tp: 2 }
+  ];
+
+  function hashDateSeed(dateKey) {
+    var s = String(dateKey || '2026-01-01');
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0) || 1337;
+  }
+
+  function generateDailyChallenges(dateKey, heroLevel) {
+    var lv = Math.max(1, Math.min(200, heroLevel || 1));
+    var seed = hashDateSeed(dateKey);
+    function nextRand() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    var mod = DAILY_MODIFIERS[Math.floor(nextRand() * DAILY_MODIFIERS.length)];
+    // Always guarantee at least 1 combat/boss trial + 1 night/dragon trial + 2 random varied trials (4 total per day)
+    var combatPool = DAILY_CHALLENGE_TEMPLATES.slice(0, 4);
+    var otherPool = DAILY_CHALLENGE_TEMPLATES.slice(4);
+    function shuffle(arr) {
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(nextRand() * (i + 1));
+        var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    }
+    var picked = shuffle(combatPool).slice(0, 2).concat(shuffle(otherPool).slice(0, 2));
+    var baseXp = Math.round(180 + Math.pow(lv, 1.48) * 34);
+    var baseGold = Math.round(140 + lv * 22);
+
+    var tasks = picked.map(function (tpl, idx) {
+      var goal = Math.max(1, Math.round(tpl.baseGoal + lv * tpl.scaleGoal));
+      if (tpl.key === 'namedBoss') goal = Math.min(3, goal);
+      if (tpl.key === 'gate') goal = Math.min(2, goal);
+      if (tpl.key === 'forge') goal = Math.min(3, goal);
+      return {
+        id: 'dt_' + dateKey + '_' + idx + '_' + tpl.key,
+        key: tpl.key,
+        icon: tpl.icon,
+        title: tpl.title,
+        desc: tpl.descFn(goal),
+        goal: goal,
+        prog: 0,
+        claimed: false,
+        rewards: {
+          xp: Math.round(baseXp * tpl.xpMult),
+          gold: Math.round(baseGold * tpl.goldMult),
+          prayerXp: Math.round(45 + lv * 2.5),
+          tp: tpl.tp
+        }
+      };
+    });
+
+    return {
+      dateKey: dateKey,
+      modifier: mod,
+      tasks: tasks,
+      grandClaimed: false,
+      grandRewards: {
+        xp: Math.round(baseXp * 2.4),
+        gold: Math.round(baseGold * 2.6),
+        prayerXp: Math.round(120 + lv * 4),
+        tp: 3
+      }
+    };
+  }
+
   global.RpgSystems = {
     HUNTER_RANKS: HUNTER_RANKS,
     SOUL_REMAINS: SOUL_REMAINS,
@@ -765,6 +904,9 @@
     BREW_RECIPES: BREW_RECIPES,
     UPGRADE_MATS: UPGRADE_MATS,
     MONSTER_LOOT_CATALOG: MONSTER_LOOT_CATALOG,
+    NAMED_WORLD_BOSSES: NAMED_WORLD_BOSSES,
+    DAILY_MODIFIERS: DAILY_MODIFIERS,
+    generateDailyChallenges: generateDailyChallenges,
     getUpgradeCost: getUpgradeCost,
     PRAYERS: PRAYERS,
     SKILL_DOMAINS: SKILL_DOMAINS,

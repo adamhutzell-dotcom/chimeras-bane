@@ -34,10 +34,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=12" defer></script>
+  <script src="js/GLTFLoader.js?v=13" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=12">
+  <link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -78,9 +78,10 @@
     <div id="top-hud">
       <div class="stat-card">
         <div class="mini-stats">
-          <span id="hud-lv">Lv 1</span>
+          <span id="hud-lv">Lv 1/200</span>
           <span id="hud-rank">E-Rank</span>
           <span id="hud-realm">Meadows</span>
+          <span id="hud-daynight" class="mini-stat-pill" title="Day / Night Cycle (Night makes foes harder & boosts drops)" style="cursor:pointer;">☀️ Day</span>
           <span class="mini-stat-pill" title="Gold">
             <svg class="hud-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#eab308" stroke="#422006" stroke-width="1.6"/><circle cx="10" cy="10" r="4.2" fill="none" stroke="#fef08a" stroke-width="1.2"/></svg>
             <span id="hud-gold">0</span>
@@ -559,10 +560,10 @@
   </script>
 
   <!-- World Streaming, RPG Progression, Painterly PBR & 3D Models + Main Game Script (ZERO top-level THREE. calls!) -->
-  <script src="js/painterly-textures.js?v=12" defer></script>
-  <script src="js/organic-models.js?v=12" defer></script>
-  <script src="js/world-engine.js?v=12" defer></script>
-  <script src="js/rpg-systems.js?v=12" defer></script>
-  <script src="js/main.js?v=12" defer></script>
+  <script src="js/painterly-textures.js?v=13" defer></script>
+  <script src="js/organic-models.js?v=13" defer></script>
+  <script src="js/world-engine.js?v=13" defer></script>
+  <script src="js/rpg-systems.js?v=13" defer></script>
+  <script src="js/main.js?v=13" defer></script>
 </body>
 </html>

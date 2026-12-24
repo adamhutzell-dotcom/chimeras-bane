@@ -1390,6 +1390,26 @@
       drawMapLabel(gates[g].rank + ' Gate', gp[0], gp[1] - 17, gates[g].red ? '#fca5a5' : '#bae6fd');
     }
 
+    // 6b. Named World Boss Lairs (crimson-gold crown emblems!)
+    var namedBosses = (global.RpgSystems && global.RpgSystems.NAMED_WORLD_BOSSES)
+      ? global.RpgSystems.NAMED_WORLD_BOSSES.filter(function (nb) { return nb.realm === realmIdx; })
+      : [];
+    for (var nbi = 0; nbi < namedBosses.length; nbi++) {
+      var nb = namedBosses[nbi];
+      var nbp = toMap(nb.x, nb.z);
+      if (nbp[0] < -24 || nbp[0] > w + 24 || nbp[1] < -24 || nbp[1] > h + 24) continue;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(nbp[0], nbp[1], 13, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.34)'; ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(nbp[0], nbp[1], 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#991b1b'; ctx.fill();
+      ctx.font = '800 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fde047'; ctx.fillText('👑', nbp[0], nbp[1] + 0.5);
+      ctx.restore();
+      drawMapLabel('👑 ' + nb.name.split(',')[0] + ' (Lv ' + nb.level + ')', nbp[0], nbp[1] - 18, '#fde047');
+    }
+
     // 7. Villages, Hamlets & Walled Castle Cities
     for (var p = 0; p < pois.length; p++) {
       var poi = pois[p];

@@ -8,18 +8,24 @@
     var NODE_COUNT = 24;
     var MONSTER_COUNT = 56;
     var PICKUP_RANGE = 5.0;
+    var MAX_HERO_LEVEL = 200;
+
+    function getXpToNextLevel(lv) {
+      if (lv >= MAX_HERO_LEVEL) return 0;
+      return Math.floor(210 * Math.pow(Math.max(1, lv), 1.56) + 95 * Math.max(1, lv));
+    }
 
     var REALMS = [
-      { id: 0, name: 'Emerald Meadows',  minLv: 1,  sky: '#7aa9cf', fog: '#b5c8d1', ground: '#4e5f34', groundAlt: '#3f4e2a', tree: '#3b4d27', trunk: '#4b3726', accent: '#c9b468', archPool: ['treant','wolf','boar','goblin','spider','dragon_emerald'] },
-      { id: 1, name: 'Whispering Pines', minLv: 5,  sky: '#6ca6c1', fog: '#94bccf', ground: '#3e6e48', groundAlt: '#335c3b', tree: '#1d5336', trunk: '#533522', accent: '#80e5ff', archPool: ['wolf','boar','spider','goblin','treant','werewolf','dragon_emerald','dragon_venom'] },
-      { id: 2, name: 'Sunscorch Dunes',  minLv: 10, sky: '#ffbe76', fog: '#f5cfa0', ground: '#d4a359', groundAlt: '#bc8d47', tree: '#7f8c39', trunk: '#7d5b34', accent: '#ff7b00', archPool: ['spider','skeleton','orc','boar','gargoyle','wyvern','dragon_solar','dragon_crimson'] },
-      { id: 3, name: 'Frostfang Peaks',  minLv: 16, sky: '#9fc5e8', fog: '#c8dff2', ground: '#d7e6f5', groundAlt: '#b8cfe6', tree: '#3b6d7c', trunk: '#4f4038', accent: '#00f6ff', archPool: ['wolf','werewolf','golem','minotaur','gargoyle','wyvern','dragon_frost'] },
-      { id: 4, name: 'Ashen Caldera',    minLv: 22, sky: '#593330', fog: '#7c453e', ground: '#4a3d3c', groundAlt: '#382d2d', tree: '#5e2f28', trunk: '#261e1d', accent: '#ff5226', archPool: ['orc','golem','wyvern','minotaur','abyssal','dragon_crimson','dragon_elder','chimera'] },
-      { id: 5, name: 'Sunken Marsh',     minLv: 28, sky: '#4b6e68', fog: '#66887f', ground: '#465e46', groundAlt: '#354935', tree: '#2f5946', trunk: '#423828', accent: '#7cffb2', archPool: ['treant','spider','skeleton','werewolf','boar','dragon_venom','dragon_undead','chimera'] },
-      { id: 6, name: 'Crystal Caverns',  minLv: 35, sky: '#2f2957', fog: '#483e7a', ground: '#4f487a', groundAlt: '#3d3763', tree: '#69c2ff', trunk: '#3a345c', accent: '#ff66f0', archPool: ['gargoyle','golem','spider','skeleton','dragon_frost','dragon_storm','chimera'] },
-      { id: 7, name: 'Stormspire Ridge', minLv: 42, sky: '#34495e', fog: '#526c84', ground: '#5a6b7c', groundAlt: '#485766', tree: '#2d566d', trunk: '#3d3a3a', accent: '#6be7ff', archPool: ['gargoyle','golem','werewolf','abyssal','dragon_storm','dragon_elder','chimera'] },
-      { id: 8, name: 'Voidrift Wastes',  minLv: 50, sky: '#1e1033', fog: '#321a52', ground: '#38244f', groundAlt: '#2b1a3d', tree: '#9c27b0', trunk: '#20132e', accent: '#ff2bd6', archPool: ['abyssal','minotaur','orc','skeleton','dragon_shadow','dragon_undead','dragon_elder','chimera'] },
-      { id: 9, name: 'Astral Sanctum',   minLv: 60, sky: '#141338', fog: '#242263', ground: '#2c316e', groundAlt: '#212557', tree: '#56e2ff', trunk: '#4f3b8f', accent: '#ffe66d', archPool: ['abyssal','golem','gargoyle','dragon_solar','dragon_shadow','dragon_elder','chimera'] }
+      { id: 0, name: 'Emerald Meadows',  minLv: 1,   sky: '#7aa9cf', fog: '#b5c8d1', ground: '#4e5f34', groundAlt: '#3f4e2a', tree: '#3b4d27', trunk: '#4b3726', accent: '#c9b468', archPool: ['treant','wolf','boar','goblin','spider','dragon_emerald'] },
+      { id: 1, name: 'Whispering Pines', minLv: 15,  sky: '#6ca6c1', fog: '#94bccf', ground: '#3e6e48', groundAlt: '#335c3b', tree: '#1d5336', trunk: '#533522', accent: '#80e5ff', archPool: ['wolf','boar','spider','goblin','treant','werewolf','dragon_emerald','dragon_venom'] },
+      { id: 2, name: 'Sunscorch Dunes',  minLv: 32,  sky: '#ffbe76', fog: '#f5cfa0', ground: '#d4a359', groundAlt: '#bc8d47', tree: '#7f8c39', trunk: '#7d5b34', accent: '#ff7b00', archPool: ['spider','skeleton','orc','boar','gargoyle','wyvern','dragon_solar','dragon_crimson'] },
+      { id: 3, name: 'Frostfang Peaks',  minLv: 52,  sky: '#9fc5e8', fog: '#c8dff2', ground: '#d7e6f5', groundAlt: '#b8cfe6', tree: '#3b6d7c', trunk: '#4f4038', accent: '#00f6ff', archPool: ['wolf','werewolf','golem','minotaur','gargoyle','wyvern','dragon_frost'] },
+      { id: 4, name: 'Ashen Caldera',    minLv: 74,  sky: '#593330', fog: '#7c453e', ground: '#4a3d3c', groundAlt: '#382d2d', tree: '#5e2f28', trunk: '#261e1d', accent: '#ff5226', archPool: ['orc','golem','wyvern','minotaur','abyssal','dragon_crimson','dragon_elder','chimera'] },
+      { id: 5, name: 'Sunken Marsh',     minLv: 96,  sky: '#4b6e68', fog: '#66887f', ground: '#465e46', groundAlt: '#354935', tree: '#2f5946', trunk: '#423828', accent: '#7cffb2', archPool: ['treant','spider','skeleton','werewolf','boar','dragon_venom','dragon_undead','chimera'] },
+      { id: 6, name: 'Crystal Caverns',  minLv: 120, sky: '#2f2957', fog: '#483e7a', ground: '#4f487a', groundAlt: '#3d3763', tree: '#69c2ff', trunk: '#3a345c', accent: '#ff66f0', archPool: ['gargoyle','golem','spider','skeleton','dragon_frost','dragon_storm','chimera'] },
+      { id: 7, name: 'Stormspire Ridge', minLv: 144, sky: '#34495e', fog: '#526c84', ground: '#5a6b7c', groundAlt: '#485766', tree: '#2d566d', trunk: '#3d3a3a', accent: '#6be7ff', archPool: ['gargoyle','golem','werewolf','abyssal','dragon_storm','dragon_elder','chimera'] },
+      { id: 8, name: 'Voidrift Wastes',  minLv: 168, sky: '#1e1033', fog: '#321a52', ground: '#38244f', groundAlt: '#2b1a3d', tree: '#9c27b0', trunk: '#20132e', accent: '#ff2bd6', archPool: ['abyssal','minotaur','orc','skeleton','dragon_shadow','dragon_undead','dragon_elder','chimera'] },
+      { id: 9, name: 'Astral Sanctum',   minLv: 186, sky: '#141338', fog: '#242263', ground: '#2c316e', groundAlt: '#212557', tree: '#56e2ff', trunk: '#4f3b8f', accent: '#ffe66d', archPool: ['abyssal','golem','gargoyle','dragon_solar','dragon_shadow','dragon_elder','chimera'] }
     ];
 
     var SLOT_DEFS = [
@@ -125,7 +131,7 @@
       return 'neutral';
     }
 
-    /* Build BESTIARY across all 23 archetypes (14 classic + 9 dragon variants = 410 creatures) */
+    /* Build BESTIARY across all 23 archetypes + 30 unique Named World Bosses (440 creatures, Lv 1..200) */
     var BESTIARY = (function () {
       var list = [];
       var idx = 0;
@@ -136,7 +142,7 @@
         for (var v = 0; v < count; v++) {
           var realmIdx = isDragon ? v : Math.min(9, Math.floor((v / count) * 10));
           var isBoss = (v === count - 1) || ((arch.id === 'chimera' || arch.id === 'dragon_elder') && v % 3 === 2);
-          var lv = Math.max(1, REALMS[realmIdx].minLv + (v % 5) + (isBoss ? 3 : 0) + (isDragon ? 2 : 0));
+          var lv = Math.min(MAX_HERO_LEVEL, Math.max(1, REALMS[realmIdx].minLv + (v % 12) + (isBoss ? 5 : 0) + (isDragon ? 3 : 0)));
           var tint = isDragon ? (0.86 + ((v * 13 + a * 19) % 28) / 100) : (0.72 + ((v * 17 + a * 31) % 52) / 100);
           var rPrefs = REALM_BESTIARY_PREFIXES[realmIdx] || REALM_BESTIARY_PREFIXES[0];
           var pref = rPrefs[(v + a) % rPrefs.length];
@@ -152,15 +158,46 @@
             boss: isBoss,
             color: tintHexStr(arch.baseHex, tint),
             temperament: pickMonsterTemperament(arch.id, isBoss, idx + 7),
-            maxHp: Math.round((42 + lv * 22) * arch.hp * (isBoss ? 2.4 : 1)),
-            atk: Math.round((5 + lv * 2.4) * arch.atk * (isBoss ? 1.45 : 1)),
-            speed: arch.speed,
-            scale: arch.scale * (isBoss ? 1.24 : 1),
-            xp: Math.round((24 + lv * 10) * (isBoss ? 3.2 : (isDragon ? 1.85 : 1))),
-            gold: Math.round((9 + lv * 4) * (isBoss ? 3.5 : (isDragon ? 2.1 : 1)))
+            maxHp: Math.round((95 + lv * 42 + Math.pow(lv, 1.32) * 4.5) * arch.hp * (isBoss ? 3.4 : 1)),
+            atk: Math.round((10 + lv * 3.8 + Math.pow(lv, 1.15) * 0.65) * arch.atk * (isBoss ? 1.85 : 1)),
+            speed: arch.speed * (isBoss ? 1.08 : 1),
+            scale: arch.scale * (isBoss ? 1.28 : 1),
+            xp: Math.round((28 + lv * 14 + Math.pow(lv, 1.2) * 2.2) * (isBoss ? 3.6 : (isDragon ? 1.95 : 1))),
+            gold: Math.round((12 + lv * 5) * (isBoss ? 4.0 : (isDragon ? 2.2 : 1)))
           });
           idx++;
         }
+      }
+      // Register all 30 Named World Bosses (3 unique bosses per map!)
+      var nbList = (window.RpgSystems && window.RpgSystems.NAMED_WORLD_BOSSES) ? window.RpgSystems.NAMED_WORLD_BOSSES : [];
+      for (var ni = 0; ni < nbList.length; ni++) {
+        var nb = nbList[ni];
+        var nbArch = ARCHETYPES.find(function (ar) { return ar.id === nb.archetype; }) || ARCHETYPES[0];
+        var nbIsDragon = nb.archetype.indexOf('dragon_') === 0 || nb.archetype === 'wyvern';
+        var nLv = Math.min(MAX_HERO_LEVEL, nb.level);
+        list.push({
+          id: nb.id,
+          name: '👑 ' + nb.name,
+          title: nb.title,
+          namedBoss: true,
+          boss: true,
+          archetype: nb.archetype,
+          isDragon: nbIsDragon,
+          breathHex: nb.breathHex || nbArch.breathHex || '#ff4500',
+          fightStyle: nb.fightStyle || nbArch.fightStyle || 'dragon',
+          realm: nb.realm,
+          level: nLv,
+          lairX: nb.x,
+          lairZ: nb.z,
+          color: nb.color || nbArch.baseHex,
+          temperament: 'hostile',
+          maxHp: Math.round((125 + nLv * 48 + Math.pow(nLv, 1.34) * 5.2) * nbArch.hp * (nb.hpMult || 4.2)),
+          atk: Math.round((12 + nLv * 4.2 + Math.pow(nLv, 1.16) * 0.72) * nbArch.atk * (nb.atkMult || 2.0)),
+          speed: nbArch.speed * 1.12,
+          scale: nb.scale || (nbArch.scale * 1.45),
+          xp: Math.round((85 + nLv * 38 + Math.pow(nLv, 1.35) * 6.5) * 2.2),
+          gold: Math.round((75 + nLv * 24) * 2.4)
+        });
       }
       return list;
     })();
@@ -247,7 +284,7 @@
       maxRealmUnlocked: 0,
       level: 1,
       xp: 0,
-      xpToNext: 80,
+      xpToNext: getXpToNextLevel(1),
       gold: 35,
       wood: 0,
       ore: 0,
@@ -291,6 +328,9 @@
       villagerWaresSeed: 1,
       cameraMode: 'third',
       discoveredWaystones: {},
+      worldTime: 0.16,
+      daily: null,
+      namedBossKills: {},
       inventory: makeStarterItems(),
       equipped: { weapon: 'start_sword', shield: 'start_shield', helmet: 'start_helm', armor: 'start_armor', gloves: null, boots: 'start_boots', ring: null, amulet: null },
       talents: {},
@@ -427,6 +467,7 @@
       playTone(520, 0.14, 'sine', 0.07);
       if (playerPos && worldGroup) spawnPainterlyBurst(playerPos.x, playerPos.y - 0.8, playerPos.z, '#7dd3fc', 10, 1.8);
       showToast('Buried ' + amt + 'x ' + (def ? def.name : 'Soul') + ' (+' + (xpEach * amt) + ' Prayer XP)', 2100);
+      advanceDailyTrial('bury', amt);
       saveGame();
       updateHUD();
       return true;
@@ -501,6 +542,12 @@
     }
 
     function advanceQuest(key, amt, optRealm) {
+      // Forward matching gameplay actions to today's randomized Daily Hunter Trials
+      if (key === 'mine' || key === 'chop' || key === 'fish' || key === 'cook' || key === 'harvest' || key === 'forge' || key === 'gate') {
+        advanceDailyTrial(key, amt);
+      } else if (key === 'upgrade') {
+        advanceDailyTrial('forge', amt);
+      }
       var RS = window.RpgSystems;
       if (!RS || state.questIdx >= RS.QUEST_CHAPTERS.length) return;
       var q = RS.QUEST_CHAPTERS[state.questIdx];
@@ -550,6 +597,137 @@
         recomputeBuffs();
         saveGame();
       }
+    }
+
+    /* ==================== DAY / NIGHT CYCLE & RANDOMIZED DAILY TRIALS ==================== */
+    var DAY_CYCLE_SECONDS = 420; // 7-minute full Day/Night cycle
+    var lastNightState = false;
+
+    function isNightTime() {
+      var t = (typeof state.worldTime === 'number' && isFinite(state.worldTime)) ? ((state.worldTime % 1) + 1) % 1 : 0.16;
+      return t >= 0.58 && t < 0.96;
+    }
+
+    function getDayPhaseInfo() {
+      var t = (typeof state.worldTime === 'number' && isFinite(state.worldTime)) ? ((state.worldTime % 1) + 1) % 1 : 0.16;
+      var night = t >= 0.58 && t < 0.96;
+      // Smooth nocturnal intensity 0 (broad daylight) -> 1 (deep night)
+      var nightFactor = 0;
+      if (t >= 0.52 && t < 0.64) nightFactor = (t - 0.52) / 0.12;
+      else if (t >= 0.64 && t < 0.92) nightFactor = 1;
+      else if (t >= 0.92) nightFactor = 1 - (t - 0.92) / 0.08;
+      else if (t < 0.04) nightFactor = 0.25 * (1 - t / 0.04);
+      nightFactor = clamp(nightFactor, 0, 1);
+
+      var icon = '☀️', label = 'Day';
+      if (t >= 0.96 || t < 0.08) { icon = '🌅'; label = 'Dawn'; }
+      else if (t >= 0.48 && t < 0.58) { icon = '🌇'; label = 'Dusk'; }
+      else if (night) { icon = '🌙'; label = 'Night'; }
+
+      var secsUntilChange = night
+        ? Math.max(1, Math.round((0.96 - t) * DAY_CYCLE_SECONDS))
+        : Math.max(1, Math.round(((t < 0.58 ? 0.58 - t : 1.58 - t)) * DAY_CYCLE_SECONDS));
+
+      return {
+        isNight: night,
+        icon: icon,
+        label: label,
+        nightFactor: nightFactor,
+        sunMult: 1 - nightFactor * 0.68,
+        hemiMult: 1 - nightFactor * 0.48,
+        secsUntilChange: secsUntilChange
+      };
+    }
+
+    function getTodayDateKey() {
+      var d = new Date();
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function ensureDailyTrials() {
+      var RS = window.RpgSystems;
+      if (!RS || !RS.generateDailyChallenges) return null;
+      var today = getTodayDateKey();
+      if (!state.daily || state.daily.dateKey !== today || !Array.isArray(state.daily.tasks) || !state.daily.tasks.length) {
+        state.daily = RS.generateDailyChallenges(today, state.level);
+        saveGame();
+      }
+      return state.daily;
+    }
+
+    function advanceDailyTrial(key, amt) {
+      var daily = ensureDailyTrials();
+      if (!daily || !daily.tasks) return;
+      var delta = Math.max(1, amt || 1);
+      var anyCompleted = false;
+      for (var i = 0; i < daily.tasks.length; i++) {
+        var t = daily.tasks[i];
+        if (t.key !== key || t.claimed) continue;
+        var prev = t.prog || 0;
+        if (prev >= t.goal) continue;
+        t.prog = Math.min(t.goal, prev + delta);
+        if (prev < t.goal && t.prog >= t.goal) {
+          anyCompleted = true;
+          showToast('📋 Daily Trial Ready: ' + t.title + '! Claim in Quests.', 3200);
+          playTone(698, 0.14, 'triangle', 0.07);
+        }
+      }
+      if (anyCompleted) saveGame();
+    }
+
+    function claimDailyTask(taskId) {
+      var daily = ensureDailyTrials();
+      if (!daily || !daily.tasks) return false;
+      var t = daily.tasks.find(function (x) { return x.id === taskId; });
+      if (!t || t.claimed || (t.prog || 0) < t.goal) return false;
+      t.claimed = true;
+      var rw = t.rewards || {};
+      var bloodMult = (daily.modifier && daily.modifier.id === 'blood_moon' && (t.key === 'namedBoss' || t.key === 'nightKill')) ? 1.25 : 1.0;
+      var xpG = Math.round((rw.xp || 0) * bloodMult);
+      var goldG = Math.round((rw.gold || 0) * bloodMult);
+      var prXp = Math.round((rw.prayerXp || 0) * bloodMult);
+      var tpG = rw.tp || 1;
+      if (xpG) state.xp += xpG;
+      if (goldG) state.gold += goldG;
+      if (prXp) grantPrayerXp(prXp, 'Daily');
+      state.tp += tpG;
+      playTone(659, 0.14, 'triangle', 0.08);
+      setTimeout(function () { playTone(880, 0.2, 'triangle', 0.08); }, 110);
+      showToast('Claimed ' + t.title + ': +' + xpG + ' XP, +' + goldG + 'g, +' + tpG + ' TP!', 3000);
+      checkLevelUp();
+      recomputeBuffs();
+      saveGame();
+      updateHUD();
+      return true;
+    }
+
+    function claimDailyGrandBonus() {
+      var daily = ensureDailyTrials();
+      if (!daily || !daily.tasks || daily.grandClaimed) return false;
+      var allDone = daily.tasks.every(function (t) { return (t.prog || 0) >= t.goal; });
+      if (!allDone) return false;
+      daily.grandClaimed = true;
+      var gr = daily.grandRewards || {};
+      if (gr.xp) state.xp += gr.xp;
+      if (gr.gold) state.gold += gr.gold;
+      if (gr.prayerXp) grantPrayerXp(gr.prayerXp, 'Daily Chest');
+      state.tp += (gr.tp || 3);
+      if (!state.lootBag) state.lootBag = {};
+      state.lootBag.ml_talent_orb = (state.lootBag.ml_talent_orb || 0) + 1;
+      var bonusGear = rollLootDrop({ boss: true, level: Math.min(MAX_HERO_LEVEL, state.level + 2) }, { forceGear: true });
+      if (bonusGear) state.inventory.push(bonusGear);
+      playTone(587, 0.16, 'triangle', 0.09);
+      setTimeout(function () { playTone(784, 0.18, 'triangle', 0.09); }, 120);
+      setTimeout(function () { playTone(1046, 0.26, 'triangle', 0.10); }, 240);
+      showToast('🎁 GRAND DAILY CHEST! +' + (gr.xp || 0) + ' XP, +' + (gr.gold || 0) + 'g, +' + (gr.tp || 3) + ' TP, Talent Orb & ' + (bonusGear ? bonusGear.name : 'Epic Gear') + '!', 4200);
+      checkLevelUp();
+      recomputeBuffs();
+      saveGame();
+      updateHUD();
+      return true;
     }
 
     function playTone(freq, dur, type, vol) {
@@ -629,6 +807,7 @@
           upgradeMats: state.upgradeMats, soulRemains: state.soulRemains, lootBag: state.lootBag, farmSlots: state.farmSlots,
           capturedSouls: state.capturedSouls,
           cameraMode: state.cameraMode, discoveredWaystones: state.discoveredWaystones,
+          worldTime: state.worldTime, daily: state.daily, namedBossKills: state.namedBossKills,
           inventory: state.inventory, equipped: state.equipped,
           talents: state.talents, bestiaryKills: state.bestiaryKills,
           uidCounter: state.uidCounter
@@ -643,14 +822,19 @@
         if (!raw) return;
         var d = JSON.parse(raw);
         if (!d || typeof d !== 'object') return;
-        ['realm','maxRealmUnlocked','level','xp','xpToNext','gold','wood','ore','potions','tp','uidCounter','questIdx','shadowCharges','prayer'].forEach(function (k) {
+        ['realm','maxRealmUnlocked','level','xp','xpToNext','gold','wood','ore','potions','tp','uidCounter','questIdx','shadowCharges','prayer','worldTime'].forEach(function (k) {
           if (typeof d[k] === 'number' && isFinite(d[k])) state[k] = d[k];
         });
+        state.level = clamp(Math.floor(state.level || 1), 1, MAX_HERO_LEVEL);
+        state.xpToNext = state.level >= MAX_HERO_LEVEL ? 0 : getXpToNextLevel(state.level);
+        if (state.level >= MAX_HERO_LEVEL) state.xp = 0;
         if (typeof d.runningMode === 'boolean') state.runningMode = d.runningMode;
         if (typeof d.rank === 'string') state.rank = d.rank;
         if (typeof d.cameraMode === 'string') state.cameraMode = d.cameraMode;
         if (typeof d.fishingMethod === 'string') state.fishingMethod = d.fishingMethod;
         if (d.questProg && typeof d.questProg === 'object') state.questProg = d.questProg;
+        if (d.daily && typeof d.daily === 'object') state.daily = d.daily;
+        if (d.namedBossKills && typeof d.namedBossKills === 'object') state.namedBossKills = d.namedBossKills;
         if (d.activePrayers && typeof d.activePrayers === 'object') state.activePrayers = d.activePrayers;
         if (d.skills && typeof d.skills === 'object') {
           state.skills = Object.assign(makeDefaultSkills(), d.skills);
@@ -817,12 +1001,22 @@
     }
 
     function checkLevelUp() {
+      if (state.level >= MAX_HERO_LEVEL) {
+        state.level = MAX_HERO_LEVEL;
+        state.xp = 0;
+        state.xpToNext = 0;
+        return;
+      }
       var leveled = false;
-      while (state.xp >= state.xpToNext) {
+      var tpEarned = 0;
+      while (state.level < MAX_HERO_LEVEL && state.xp >= state.xpToNext) {
         state.xp -= state.xpToNext;
         state.level += 1;
-        state.tp += 2;
-        state.xpToNext = Math.floor(80 * Math.pow(state.level, 1.38));
+        var stepTp = (state.level % 5 === 0) ? 2 : 1;
+        state.tp += stepTp;
+        tpEarned += stepTp;
+        state.xpToNext = state.level >= MAX_HERO_LEVEL ? 0 : getXpToNextLevel(state.level);
+        if (state.level >= MAX_HERO_LEVEL) state.xp = 0;
         leveled = true;
         for (var r = 0; r < REALMS.length; r++) {
           if (state.level >= REALMS[r].minLv && r > state.maxRealmUnlocked) {
@@ -839,7 +1033,8 @@
         playTone(523, 0.14, 'triangle', 0.08);
         setTimeout(function () { playTone(659, 0.16, 'triangle', 0.08); }, 110);
         setTimeout(function () { playTone(784, 0.25, 'triangle', 0.09); }, 230);
-        showToast('LEVEL UP! Lv ' + state.level + ' (+2 TP)', 2500);
+        var capLabel = state.level >= MAX_HERO_LEVEL ? ' (MAX CAP 200!)' : (' (+' + tpEarned + ' TP)');
+        showToast('LEVEL UP! Lv ' + state.level + '/200' + capLabel, 2600);
         spawnFloatText('LEVEL ' + state.level + '!', '#ffe06b');
         saveGame();
       }
@@ -857,7 +1052,8 @@
     };
 
     function pickRarity(isBoss, maxRarity) {
-      var luck = (buffs.lootLuck || 0) * 0.003;
+      var nightLuck = isNightTime() ? 10 : 0;
+      var luck = ((buffs.lootLuck || 0) + nightLuck) * 0.003;
       var roll = Math.random();
       var chosen = 'common';
       if (isBoss) {
@@ -1045,9 +1241,11 @@
       else if (arch === 'treant' || arch === 'golem' || arch === 'gargoyle' || r >= 3) matId = Math.random() < 0.58 ? 'mat_core' : 'mat_shard';
       else if (arch === 'orc' || arch === 'skeleton' || arch === 'spider' || r >= 1) matId = Math.random() < 0.68 ? 'mat_shard' : 'mat_fang';
 
-      var matChance = (def.boss || isDragon) ? 1.0 : clamp(0.72 + (buffs.lootLuck || 0) * 0.008, 0.65, 0.98);
+      var nightOn = isNightTime();
+      var matChance = (def.boss || isDragon) ? 1.0 : clamp(0.72 + (nightOn ? 0.14 : 0) + (buffs.lootLuck || 0) * 0.008, 0.65, 0.99);
       if (Math.random() < matChance) {
-        var matAmt = (def.boss || arch === 'dragon_elder') ? 3 : (isDragon ? 2 : 1);
+        var matAmt = def.namedBoss ? 4 : ((def.boss || arch === 'dragon_elder') ? 3 : (isDragon ? 2 : 1));
+        if (nightOn && Math.random() < 0.35) matAmt += 1;
         state.upgradeMats[matId] = (state.upgradeMats[matId] || 0) + matAmt;
         var mObj = (RS.UPGRADE_MATS || []).find(function (u) { return u.id === matId; });
         lootHighlights.push('+' + matAmt + ' ' + (mObj ? mObj.name : matId));
@@ -1060,9 +1258,9 @@
       else if (isDragon) soulId = 'soul_dragon';
       else if (def.boss || arch === 'abyssal' || arch === 'minotaur' || arch === 'chimera' || r >= 5) soulId = 'soul_abyss';
       else if (arch === 'orc' || arch === 'skeleton' || arch === 'golem' || arch === 'treant' || arch === 'werewolf' || r >= 2) soulId = 'soul_feral';
-      state.soulRemains[soulId] = (state.soulRemains[soulId] || 0) + (def.boss ? 2 : 1);
+      state.soulRemains[soulId] = (state.soulRemains[soulId] || 0) + (def.namedBoss ? 3 : (def.boss ? 2 : 1));
 
-      // 3. Rich Useful Monster Loot Rolls (2–3 rolls normal, 4–6 rolls Dragon/Boss!)
+      // 3. Rich Useful Monster Loot Rolls (2–3 rolls normal, 4–6 rolls Dragon/Boss, boosted at Night!)
       var cat = RS.MONSTER_LOOT_CATALOG || [];
       if (cat.length) {
         // Guaranteed signature part/scale drop matching monster species!
@@ -1076,8 +1274,8 @@
           wyvern: 'ml_emerald_sc', dragon_elder: 'ml_elder_heart', chimera: 'ml_elder_heart'
         };
         var sigId = sigMap[arch];
-        if (sigId && (isDragon || def.boss || Math.random() < 0.72)) {
-          state.lootBag[sigId] = (state.lootBag[sigId] || 0) + (def.boss ? 2 : 1);
+        if (sigId && (isDragon || def.boss || Math.random() < (nightOn ? 0.84 : 0.72))) {
+          state.lootBag[sigId] = (state.lootBag[sigId] || 0) + (def.namedBoss ? 3 : (def.boss ? 2 : 1));
           var sigObj = cat.find(function (x) { return x.id === sigId; });
           if (sigObj) lootHighlights.push(sigObj.icon + ' ' + sigObj.name);
         }
@@ -1085,13 +1283,13 @@
         // Extra varied useful loot rolls (buff oils, gems, pouches, scrolls, treasures!)
         var maxTier = clamp(Math.floor(r / 2) + (def.boss ? 2 : (isDragon ? 2 : 1)), 1, 5);
         var eligible = cat.filter(function (x) { return x.tier <= maxTier && (x.id !== 'ml_talent_orb' || def.boss || isDragon); });
-        var extraRolls = def.boss ? 4 : (isDragon ? 3 : 2);
-        var luckBonus = (buffs.lootLuck || 0) * 0.01;
+        var extraRolls = (def.namedBoss ? 5 : (def.boss ? 4 : (isDragon ? 3 : 2))) + (nightOn && Math.random() < 0.45 ? 1 : 0);
+        var luckBonus = (buffs.lootLuck || 0) * 0.01 + (nightOn ? 0.15 : 0);
         for (var er = 0; er < extraRolls; er++) {
-          if (er > 0 && Math.random() > clamp(0.68 + luckBonus, 0.65, 0.96)) continue;
+          if (er > 0 && Math.random() > clamp(0.68 + luckBonus, 0.65, 0.98)) continue;
           var pick = eligible[Math.floor(Math.random() * eligible.length)];
           if (!pick) continue;
-          if (pick.id === 'ml_talent_orb' && Math.random() > 0.22) continue;
+          if (pick.id === 'ml_talent_orb' && Math.random() > (def.namedBoss ? 0.42 : 0.22)) continue;
           state.lootBag[pick.id] = (state.lootBag[pick.id] || 0) + 1;
           if (lootHighlights.length < 3) lootHighlights.push(pick.icon + ' ' + pick.name);
         }
@@ -1230,25 +1428,38 @@
       if (!m || m.dead) return;
       m.dead = true;
       m.provoked = false;
+      m.enraged = false;
       m.slowTimer = 0;
       m.telegraph = null;
-      m.respawnTimer = m.raidGateId ? 999999 : (m.def.boss ? 28 : 16);
+      m.respawnTimer = m.raidGateId ? 999999 : (m.def.namedBoss ? 65 : (m.def.boss ? 30 : 16));
       if (m.group) m.group.visible = false;
       if (targetMonster === m) targetMonster = null;
 
-      var xpGain = Math.round(m.def.xp * (1 + (buffs.xpGain || 0) / 100));
-      var goldGain = Math.round(m.def.gold * (1 + (buffs.goldFind || 0) / 100));
+      var nightOn = isNightTime();
+      var nightMult = nightOn ? 1.18 : 1.0;
+      var xpGain = Math.round(m.def.xp * (1 + (buffs.xpGain || 0) / 100) * nightMult);
+      var goldGain = Math.round(m.def.gold * (1 + (buffs.goldFind || 0) / 100) * nightMult);
       state.xp += xpGain;
       state.gold += goldGain;
       state.bestiaryKills[m.def.id] = (state.bestiaryKills[m.def.id] || 0) + 1;
-      spawnFloatText('+' + xpGain + ' XP  +' + goldGain + 'g', '#ffe06b');
+      spawnFloatText('+' + xpGain + ' XP  +' + goldGain + 'g' + (nightOn ? ' 🌙' : ''), nightOn ? '#c4b5fd' : '#ffe06b');
       checkLevelUp();
 
       advanceQuest('kill', 1, state.realm);
       advanceQuest('realmKill', 1, state.realm);
+      advanceDailyTrial('kill', 1);
+      if (nightOn) advanceDailyTrial('nightKill', 1);
+      if (m.def.isDragon || m.def.archetype === 'wyvern') advanceDailyTrial('dragon', 1);
+      if (m.def.namedBoss) {
+        if (!state.namedBossKills) state.namedBossKills = {};
+        state.namedBossKills[m.def.id] = (state.namedBossKills[m.def.id] || 0) + 1;
+        advanceDailyTrial('namedBoss', 1);
+        showToast('👑 NAMED BOSS SLAIN: ' + m.def.name + (m.def.title ? (' — ' + m.def.title) : '') + '!', 3800);
+        spawnFloatText('👑 BOSS SLAIN!', '#f59e0b');
+      }
       if (m.def.boss) {
         advanceQuest('bossKill', 1, state.realm);
-        state.shadowCharges = Math.min(8, (state.shadowCharges || 0) + 1);
+        state.shadowCharges = Math.min(8, (state.shadowCharges || 0) + (m.def.namedBoss ? 2 : 1));
       }
 
       grantMonsterMaterialDrops(m.def);
@@ -1265,8 +1476,8 @@
             if (activeRaid.gate.group && activeRaid.gate.group.userData.vortex) {
               activeRaid.gate.group.userData.vortex.visible = false;
             }
-            var rBonusXp = Math.round(120 * (1 + state.realm * 0.9));
-            var rBonusGold = Math.round(55 * (1 + state.realm * 0.8));
+            var rBonusXp = Math.round(160 * (1 + state.realm * 0.95));
+            var rBonusGold = Math.round(70 * (1 + state.realm * 0.85));
             state.xp += rBonusXp; state.gold += rBonusGold;
             state.shadowCharges = Math.min(8, (state.shadowCharges || 0) + 2);
             showToast('RAID GATE CLEARED! +' + rBonusXp + ' XP, +' + rBonusGold + 'g, +2 Shadow Charges!', 3400);
@@ -1278,14 +1489,16 @@
         }
       }
 
-      // Abundant physical ground loot drops (Gear, Potions, Tools)
-      var drops = m.def.boss ? 3 : (m.def.isDragon ? 2 : (Math.random() < clamp(0.86 + (buffs.lootLuck || 0) * 0.006, 0, 1) ? 1 : 0));
+      // Abundant physical ground loot drops (Named Bosses drop 3–4 items; Night grants slightly higher drop chance!)
+      var drops = m.def.namedBoss ? 4 : (m.def.boss ? 3 : (m.def.isDragon ? 2 : (Math.random() < clamp(0.86 + (nightOn ? 0.08 : 0) + (buffs.lootLuck || 0) * 0.006, 0, 1) ? 1 : 0)));
+      if (nightOn && Math.random() < 0.14) drops += 1;
       for (var i = 0; i < drops; i++) {
-        var it = rollLootDrop(m.def);
+        var dropOpts = (m.def.namedBoss && i === 0) ? { forceGear: true } : undefined;
+        var it = rollLootDrop(m.def, dropOpts);
         if (it) spawnGroundLoot(it, m.group.position.x + (i - 0.5) * 0.9, m.group.position.z + (Math.random() - 0.5) * 0.8);
       }
-      if (m.def.boss && Math.random() < 0.8) {
-        spawnGroundLoot({ kind: 'potion', name: 'Health Potion', rarity: 'rare', count: 2 }, m.group.position.x, m.group.position.z);
+      if (m.def.boss && Math.random() < 0.85) {
+        spawnGroundLoot({ kind: 'potion', name: 'Health Potion', rarity: 'rare', count: m.def.namedBoss ? 3 : 2 }, m.group.position.x, m.group.position.z);
       }
       saveGame();
       updateHUD();
@@ -1699,13 +1912,30 @@
             scale: def.scale * (opts.scaleMult || 1)
           });
       var mg = buildMonsterMesh(scaledDef);
+      if (opts.namedBoss || scaledDef.namedBoss) {
+        var auraRing = new THREE.Mesh(
+          new THREE.RingGeometry(1.75, 2.35, 32),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+        );
+        auraRing.rotation.x = -Math.PI / 2;
+        auraRing.position.y = 0.08;
+        auraRing.name = 'namedBossAura';
+        mg.add(auraRing);
+        var innerRing = new THREE.Mesh(
+          new THREE.RingGeometry(1.15, 1.42, 28),
+          new THREE.MeshBasicMaterial({ color: 0xdc2626, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+        );
+        innerRing.rotation.x = -Math.PI / 2;
+        innerRing.position.y = 0.09;
+        mg.add(innerRing);
+      }
       mg.position.set(mx, my, mz);
       worldGroup.add(mg);
       var mObj = {
         def: scaledDef, group: mg, hp: scaledDef.maxHp, maxHp: scaledDef.maxHp,
         homeX: mx, homeZ: mz, wanderX: mx, wanderZ: mz, wanderTimer: 1 + Math.random() * 3,
-        dead: false, provoked: !!opts.provoked, slowTimer: 0, stunTimer: 0,
-        attackTimer: 0.9 + Math.random(), specialTimer: 3.2 + Math.random() * 4.5,
+        dead: false, provoked: !!opts.provoked, enraged: false, slowTimer: 0, stunTimer: 0,
+        attackTimer: 0.8 + Math.random() * 0.6, specialTimer: 2.8 + Math.random() * 3.6,
         respawnTimer: 0, hitFlash: 0, moving: false,
         raidGateId: opts.raidGateId || null,
         pendingTelegraph: null
@@ -2093,8 +2323,8 @@
       }
 
       // Spawn MONSTER_COUNT (56) diverse biome monsters distributed cleanly outside cities/villages
-      var pool = BESTIARY.filter(function (b) { return b.realm === state.realm; });
-      if (!pool.length) pool = BESTIARY.slice(0, 20);
+      var pool = BESTIARY.filter(function (b) { return b.realm === state.realm && !b.namedBoss; });
+      if (!pool.length) pool = BESTIARY.filter(function (b) { return !b.namedBoss; }).slice(0, 20);
       var archTypes = realm.archPool || [];
       var bossPool = pool.filter(function (b) { return b.boss; });
       var primaryBoss = bossPool[0] || pool[pool.length - 1];
@@ -2121,6 +2351,23 @@
           }
         }
         spawnMonsterInstance(def, mx, mz, {});
+      }
+
+      // Spawn all 3 Unique Named World Bosses for this map at their marked Boss Lairs
+      var namedRealmBosses = BESTIARY.filter(function (b) { return b.namedBoss && b.realm === state.realm; });
+      for (var nbIdx = 0; nbIdx < namedRealmBosses.length; nbIdx++) {
+        var nbDef = namedRealmBosses[nbIdx];
+        var nbx = typeof nbDef.lairX === 'number' ? nbDef.lairX : (110 + nbIdx * 75);
+        var nbz = typeof nbDef.lairZ === 'number' ? nbDef.lairZ : (-80 + nbIdx * 90);
+        for (var p2 = 0; p2 < pois.length; p2++) {
+          var pd2 = Math.hypot(nbx - pois[p2].x, nbz - pois[p2].z);
+          if (pd2 < pois[p2].r + 18) {
+            var pAng2 = Math.atan2(nbz - pois[p2].z, nbx - pois[p2].x) || 0.9;
+            nbx = pois[p2].x + Math.cos(pAng2) * (pois[p2].r + 22);
+            nbz = pois[p2].z + Math.sin(pAng2) * (pois[p2].r + 22);
+          }
+        }
+        spawnMonsterInstance(nbDef, nbx, nbz, { namedBoss: true });
       }
 
       // Player position + locked flat horizon + 3rd-person hero sync
@@ -2540,11 +2787,23 @@
       if (isCrit) dmg *= 1 + (buffs.critDmg || 50) / 100;
       if (m.def.boss) dmg *= 1 + (buffs.bossDmg || 0) / 100;
       if (isSpell) dmg *= 1 + (buffs.spellPower || 0) / 100;
+      // Nightfall fortifies monsters — noticeably tougher to kill after dark!
+      if (isNightTime()) dmg *= 0.72;
       dmg = Math.max(1, Math.round(dmg));
       m.hp -= dmg;
       m.hitFlash = 0.14;
       if (m.def.temperament === 'neutral') m.provoked = true;
       targetMonster = m;
+
+      // Named World Boss Enrage at < 45% HP
+      if (m.def.namedBoss && !m.enraged && m.hp > 0 && m.hp < m.maxHp * 0.45) {
+        m.enraged = true;
+        m.specialTimer = Math.min(m.specialTimer || 1.5, 0.8);
+        spawnPainterlyBurst(m.group.position.x, m.group.position.y + 1.8 * m.def.scale, m.group.position.z, '#ef4444', 16, 3.6);
+        playTone(110, 0.38, 'sawtooth', 0.09);
+        showToast('🔥 ' + m.def.name + ' ENRAGES! (+25% ATK & faster strikes!)', 3200);
+        spawnFloatText('🔥 ENRAGED!', '#ef4444');
+      }
 
       if ((buffs.lifesteal || 0) > 0) {
         state.hp = Math.min(state.maxHp, state.hp + Math.round(dmg * buffs.lifesteal / 100));
@@ -3402,9 +3661,44 @@
         camera.rotation.z = 0;
       }
 
+      // Dynamic Day / Night cycle progression & atmospheric lighting
+      state.worldTime = ((typeof state.worldTime === 'number' && isFinite(state.worldTime) ? state.worldTime : 0.16) + dt / DAY_CYCLE_SECONDS) % 1.0;
+      var phaseInfo = getDayPhaseInfo();
+      if (phaseInfo.isNight !== lastNightState) {
+        lastNightState = phaseInfo.isNight;
+        if (phaseInfo.isNight) {
+          showToast('🌙 Nightfall descends — Monsters are harder to kill & drops slightly increase!', 3800);
+          playTone(196, 0.28, 'sine', 0.06);
+        } else {
+          showToast('☀️ Dawn breaks — The nocturnal frenzy subsides.', 3000);
+          playTone(523, 0.2, 'triangle', 0.06);
+        }
+      }
+      var curRealm = REALMS[state.realm] || REALMS[0];
+      var nf = phaseInfo.nightFactor;
       if (sunLight && sunLight.target) {
-        sunLight.position.set(playerPos.x + 36, playerPos.y + 44, playerPos.z + 32);
+        var sunAng = state.worldTime * Math.PI * 2;
+        var sunY = 26 + Math.max(-10, Math.sin(sunAng) * 28);
+        sunLight.position.set(playerPos.x + Math.cos(sunAng) * 40, playerPos.y + Math.max(18, sunY), playerPos.z + 30);
         sunLight.target.position.set(playerPos.x, playerPos.y - 1.75, playerPos.z);
+        sunLight.intensity = 1.32 * phaseInfo.sunMult;
+        sunLight.color.setHex(lerpColorHex(0xfff0d2, 0x6f86c8, nf));
+      }
+      if (hemiLight) {
+        hemiLight.intensity = 0.88 * phaseInfo.hemiMult;
+        var baseSkyHex = parseInt(String(curRealm.sky || '#87ceeb').replace('#', ''), 16) || 0x87ceeb;
+        hemiLight.color.setHex(lerpColorHex(baseSkyHex, 0x1b2546, nf * 0.85));
+      }
+      if (scene && scene.fog) {
+        var baseFogHex = parseInt(String(curRealm.fog || '#a9cde0').replace('#', ''), 16) || 0xa9cde0;
+        var dynFogHex = lerpColorHex(baseFogHex, 0x0d1328, nf * 0.84);
+        scene.fog.color.setHex(dynFogHex);
+        if (scene.background && scene.background.setHex) scene.background.setHex(dynFogHex);
+      }
+      if (poolLights.lanterns && poolLights.lanterns.length >= 2 && state.realm === 0) {
+        var lanternI = 1.15 + nf * 1.65;
+        poolLights.lanterns[0].intensity = lanternI;
+        poolLights.lanterns[1].intensity = lanternI;
       }
 
       stepEnvironmentFX();
@@ -3673,13 +3967,15 @@
 
       // Monsters AI, Telegraphed Fight Styles, Real Skeletal Animations & Solid Body Separation
       var inVillage = (state.realm === 0 && Math.hypot(playerPos.x, playerPos.z) < VILLAGE_SAFE_R);
+      var nightOn = isNightTime();
+      var nightAtkM = nightOn ? 1.32 : 1.0;
       var closestTarget = null, closestTD = 26;
       for (var i = 0; i < monsters.length; i++) {
         var m = monsters[i];
         if (m.dead) {
           m.respawnTimer -= dt;
           if (m.respawnTimer <= 0) {
-            m.dead = false; m.hp = m.maxHp; m.provoked = false; m.slowTimer = 0; m.stunTimer = 0;
+            m.dead = false; m.hp = m.maxHp; m.provoked = false; m.enraged = false; m.slowTimer = 0; m.stunTimer = 0;
             m.group.position.set(m.homeX, getTerrainHeight(m.homeX, m.homeZ), m.homeZ);
             m.group.visible = true;
           }
@@ -3700,14 +3996,17 @@
         if (mDist < closestTD) { closestTD = mDist; closestTarget = m; }
 
         var anim = m.group.userData && m.group.userData.anim;
-        var spd = m.def.speed * (m.slowTimer > 0 ? 0.5 : 1);
+        var enrageM = m.enraged ? 1.25 : 1.0;
+        var dmgMult = nightAtkM * enrageM;
+        var spd = m.def.speed * (m.slowTimer > 0 ? 0.5 : 1) * (m.enraged ? 1.18 : 1.0) * (nightOn ? 1.08 : 1.0);
         var shouldChase = false, shouldFlee = false;
         m.moving = false;
 
+        var hostileRange = (m.raidGateId ? 28 : (m.def.namedBoss ? 19 : 14)) + (nightOn ? 4 : 0);
         if (m.def.temperament === 'hostile') {
-          if (!inVillage && mDist < (m.raidGateId ? 28 : 13)) shouldChase = true;
+          if (!inVillage && mDist < hostileRange) shouldChase = true;
         } else if (m.def.temperament === 'neutral') {
-          if (inVillage || mDist > 26) m.provoked = false;
+          if (inVillage || mDist > 28) m.provoked = false;
           if (m.provoked && !inVillage) shouldChase = true;
         } else if (m.def.temperament === 'passive') {
           if (m.hp < m.maxHp && mDist < 14) shouldFlee = true;
@@ -3717,9 +4016,10 @@
           shouldChase = false; shouldFlee = false;
         } else if (shouldChase) {
           var style = m.def.fightStyle || 'skirmish';
+          var cdScale = (m.enraged ? 0.72 : 1.0) * (nightOn ? 0.88 : 1.0);
           if (RS && m.specialTimer <= 0) {
-            if ((style === 'venom' || style === 'dragon' || style === 'ranged' || style === 'flyer') && mDist > bodySep + 2.2 && mDist < 15.5) {
-              m.specialTimer = 4.2 + Math.random() * 2.5;
+            if ((style === 'venom' || style === 'dragon' || style === 'ranged' || style === 'flyer') && mDist > bodySep + 2.2 && mDist < 16.5) {
+              m.specialTimer = (3.6 + Math.random() * 2.2) * cdScale;
               if (anim && anim.ctrl) anim.ctrl.setState('Attack', 1.25);
               var bHex = (style === 'dragon' && m.def.breathHex) ? m.def.breathHex : (style === 'venom' ? '#4ade80' : '#ff6b2b');
               var bNum = parseInt(String(bHex).replace('#', ''), 16) || 0xff6b2b;
@@ -3733,15 +4033,15 @@
               projectiles.push({
                 mesh: orb, enemy: true,
                 colorHex: bHex, colorNum: bNum,
-                vx: (mdx / lenR) * 16.5, vy: ((playerPos.y - 0.35 - orb.position.y) / lenR) * 16.5, vz: (mdz / lenR) * 16.5,
-                dmg: m.def.atk * (m.def.isDragon ? 1.25 : 1.15), life: 1.75, trailT: 0
+                vx: (mdx / lenR) * 17.5, vy: ((playerPos.y - 0.35 - orb.position.y) / lenR) * 17.5, vz: (mdz / lenR) * 17.5,
+                dmg: m.def.atk * (m.def.isDragon ? 1.28 : 1.18) * dmgMult, life: 1.75, trailT: 0
               });
-            } else if ((style === 'charge' || style === 'charger' || style === 'pounce') && mDist > bodySep + 1.8 && mDist < 12.0) {
-              m.specialTimer = 5.5 + Math.random() * 3.0;
+            } else if ((style === 'charge' || style === 'charger' || style === 'pounce') && mDist > bodySep + 1.8 && mDist < 12.5) {
+              m.specialTimer = (4.8 + Math.random() * 2.6) * cdScale;
               var cyaw = Math.atan2(mdx, mdz);
-              var tgLane = RS.createTelegraphGround('lane', m.group.position.x, m.group.position.y, m.group.position.z, 9.0, cyaw, 0.85);
+              var tgLane = RS.createTelegraphGround('lane', m.group.position.x, m.group.position.y, m.group.position.z, 9.0, cyaw, 0.8);
               worldGroup.add(tgLane.mesh);
-              (function (mon, yawL, minS) {
+              (function (mon, yawL, minS, dm) {
                 tgLane.onFire = function () {
                   if (mon.dead) return;
                   if (mon.group.userData.anim && mon.group.userData.anim.ctrl) mon.group.userData.anim.ctrl.setState('Attack', 1.45);
@@ -3752,26 +4052,26 @@
                   mon.group.position.x = clamp(mon.group.position.x + sxL * stepDist, -WORLD_HALF + 8, WORLD_HALF - 8);
                   mon.group.position.z = clamp(mon.group.position.z + szL * stepDist, -WORLD_HALF + 8, WORLD_HALF - 8);
                   if (Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z) <= minS + 1.15) {
-                    applyPlayerIncomingHit(mon.def.atk * 1.35, mon, true, mon.def.boss ? 'boss' : 'melee');
+                    applyPlayerIncomingHit(mon.def.atk * 1.4 * dm, mon, true, mon.def.boss ? 'boss' : 'melee');
                   }
                 };
-              })(m, cyaw, bodySep);
+              })(m, cyaw, bodySep, dmgMult);
               telegraphs.push(tgLane);
-            } else if ((style === 'slam' || style === 'bruiser' || style === 'bulwark' || style === 'apex' || m.def.boss) && mDist < bodySep + 3.2) {
-              m.specialTimer = 6.2 + Math.random() * 3.0;
-              var radS = m.def.boss ? 4.8 : 3.8;
-              var tgRing = RS.createTelegraphGround('circle', m.group.position.x, m.group.position.y, m.group.position.z, radS, 0, 1.0);
+            } else if ((style === 'slam' || style === 'bruiser' || style === 'bulwark' || style === 'apex' || m.def.boss) && mDist < bodySep + 3.4) {
+              m.specialTimer = (5.4 + Math.random() * 2.6) * cdScale;
+              var radS = m.def.namedBoss ? 5.4 : (m.def.boss ? 4.8 : 3.8);
+              var tgRing = RS.createTelegraphGround('circle', m.group.position.x, m.group.position.y, m.group.position.z, radS, 0, 0.92);
               worldGroup.add(tgRing.mesh);
-              (function (mon, radiusR) {
+              (function (mon, radiusR, dm) {
                 tgRing.onFire = function () {
                   if (mon.dead) return;
                   if (mon.group.userData.anim && mon.group.userData.anim.ctrl) mon.group.userData.anim.ctrl.setState('Attack', 1.2);
                   spawnPainterlyBurst(mon.group.position.x, mon.group.position.y + 0.5, mon.group.position.z, '#ef4444', 12, 2.6);
                   if (Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z) <= radiusR) {
-                    applyPlayerIncomingHit(mon.def.atk * 1.4, mon, true, mon.def.boss ? 'boss' : 'melee');
+                    applyPlayerIncomingHit(mon.def.atk * 1.48 * dm, mon, true, mon.def.boss ? 'boss' : 'melee');
                   }
                 };
-              })(m, radS);
+              })(m, radS, dmgMult);
               telegraphs.push(tgRing);
             }
           }
@@ -3786,9 +4086,9 @@
           } else {
             m.attackTimer -= dt;
             if (m.attackTimer <= 0) {
-              m.attackTimer = m.def.fightStyle === 'duelist' ? 1.05 : 1.3;
+              m.attackTimer = m.enraged ? 0.74 : (m.def.boss ? 0.92 : (m.def.fightStyle === 'duelist' ? 0.95 : 1.12));
               if (anim && anim.ctrl) anim.ctrl.setState('Attack', 1.28);
-              applyPlayerIncomingHit(m.def.atk, m, true, m.def.boss ? 'boss' : 'melee');
+              applyPlayerIncomingHit(m.def.atk * dmgMult, m, true, m.def.boss ? 'boss' : 'melee');
             }
           }
           m.group.rotation.y = Math.atan2(mdx, mdz);
@@ -4076,7 +4376,7 @@
       var lvEl = document.getElementById('hud-lv');
       if (!lvEl) return;
       var RS = window.RpgSystems;
-      lvEl.textContent = 'Lv ' + state.level;
+      lvEl.textContent = state.level >= MAX_HERO_LEVEL ? 'Lv 200 MAX' : ('Lv ' + state.level + '/200');
 
       var rankEl = document.getElementById('hud-rank');
       if (rankEl) {
@@ -4086,6 +4386,14 @@
       }
 
       document.getElementById('hud-realm').textContent = REALMS[state.realm].name.split(' ')[0];
+      var dnEl = document.getElementById('hud-daynight');
+      if (dnEl) {
+        var ph = getDayPhaseInfo();
+        dnEl.textContent = ph.isNight ? '🌙 Night (+Loot)' : (ph.icon + ' ' + ph.label);
+        dnEl.style.color = ph.isNight ? '#e9d5ff' : (ph.label === 'Dusk' || ph.label === 'Dawn' ? '#fde68a' : '#fef3c7');
+        dnEl.style.borderColor = ph.isNight ? 'rgba(192,132,252,0.55)' : '';
+        dnEl.style.background = ph.isNight ? 'rgba(59,28,112,0.68)' : '';
+      }
       document.getElementById('hud-gold').textContent = String(state.gold);
       document.getElementById('hud-wood').textContent = String(state.wood);
       var oreEl = document.getElementById('hud-ore');
@@ -4122,6 +4430,13 @@
 
       var qPill = document.getElementById('quest-pill');
       if (qPill && RS) {
+        var dailyObj = ensureDailyTrials();
+        var dailySuffix = '';
+        if (dailyObj && dailyObj.tasks) {
+          var doneCnt = dailyObj.tasks.filter(function (t) { return (t.prog || 0) >= t.goal; }).length;
+          var claimable = dailyObj.tasks.some(function (t) { return !t.claimed && (t.prog || 0) >= t.goal; }) || (doneCnt === dailyObj.tasks.length && !dailyObj.grandClaimed);
+          dailySuffix = claimable ? ' · 🎁 Claim Daily!' : (' · 📋 Daily ' + doneCnt + '/' + dailyObj.tasks.length);
+        }
         if (state.questIdx < RS.QUEST_CHAPTERS.length) {
           var q = RS.QUEST_CHAPTERS[state.questIdx];
           var parts = [];
@@ -4129,9 +4444,9 @@
             if (gk === 'realm') return;
             parts.push(gk + ' ' + (state.questProg[gk] || 0) + '/' + q.goals[gk]);
           });
-          qPill.textContent = '📜 ' + q.title.replace(/^[IVX]+\.\s*/, '') + ' · ' + parts.join(', ');
+          qPill.textContent = '📜 ' + q.title.replace(/^[IVX]+\.\s*/, '') + ' · ' + parts.join(', ') + dailySuffix;
         } else {
-          qPill.textContent = '👑 Sovereign Architect — Raid Gates Active!';
+          qPill.textContent = '👑 Sovereign Architect' + dailySuffix;
         }
       }
 
@@ -4139,8 +4454,14 @@
       document.getElementById('hp-text').textContent = Math.round(state.hp) + ' / ' + state.maxHp;
       document.getElementById('mp-fill').style.width = clamp((state.mp / state.maxMp) * 100, 0, 100) + '%';
       document.getElementById('mp-text').textContent = Math.round(state.mp) + ' / ' + state.maxMp;
-      document.getElementById('xp-fill').style.width = clamp((state.xp / state.xpToNext) * 100, 0, 100) + '%';
-      document.getElementById('xp-text').textContent = state.xp + ' / ' + state.xpToNext + ' XP';
+      if (state.level >= MAX_HERO_LEVEL) {
+        document.getElementById('xp-fill').style.width = '100%';
+        document.getElementById('xp-text').textContent = 'MAX LEVEL 200';
+      } else {
+        var needXp = Math.max(1, state.xpToNext || getXpToNextLevel(state.level));
+        document.getElementById('xp-fill').style.width = clamp((state.xp / needXp) * 100, 0, 100) + '%';
+        document.getElementById('xp-text').textContent = state.xp + ' / ' + needXp + ' XP';
+      }
 
       document.getElementById('btn-pot').textContent = 'POT (' + state.potions + ')';
       var cleaveBtn = document.getElementById('btn-cleave');
@@ -4210,12 +4531,18 @@
       var tb = document.getElementById('target-bar');
       if (targetMonster && !targetMonster.dead) {
         tb.style.display = 'block';
-        var tTag = targetMonster.def.temperament === 'hostile' ? '[Hostile] ' : targetMonster.def.temperament === 'passive' ? '[Docile] ' : '';
+        var tTag = targetMonster.def.namedBoss
+          ? '👑 '
+          : (targetMonster.def.temperament === 'hostile' ? '[Hostile] ' : targetMonster.def.temperament === 'passive' ? '[Docile] ' : '');
+        var titleStr = targetMonster.def.title ? (' — ' + targetMonster.def.title) : '';
         var sTag = targetMonster.def.fightStyle ? (' · ' + targetMonster.def.fightStyle) : '';
-        document.getElementById('target-name').textContent = tTag + targetMonster.def.name + ' (Lv ' + targetMonster.def.level + sTag + ')';
+        var flags = (targetMonster.enraged ? ' [🔥 ENRAGED]' : '') + (isNightTime() ? ' [🌙 Night]' : '');
+        document.getElementById('target-name').textContent = tTag + targetMonster.def.name + titleStr + ' (Lv ' + targetMonster.def.level + sTag + ')' + flags;
         var tf = document.getElementById('target-hp-fill');
         tf.style.width = clamp((targetMonster.hp / targetMonster.maxHp) * 100, 0, 100) + '%';
-        tf.style.background = targetMonster.def.temperament === 'hostile' ? '#ef4444' : targetMonster.def.temperament === 'passive' ? '#4ade80' : '#f59e0b';
+        tf.style.background = targetMonster.enraged
+          ? 'linear-gradient(90deg,#dc2626,#f59e0b)'
+          : (targetMonster.def.namedBoss ? 'linear-gradient(90deg,#b91c1c,#f59e0b)' : (targetMonster.def.temperament === 'hostile' ? '#ef4444' : targetMonster.def.temperament === 'passive' ? '#4ade80' : '#f59e0b'));
       } else {
         tb.style.display = 'none';
       }
@@ -5428,7 +5755,96 @@
       }
 
       if (kind === 'quests') {
-        title.textContent = 'Quest Journal & Rank Mastery';
+        var dailyObj = ensureDailyTrials();
+        var dTasks = (dailyObj && dailyObj.tasks) ? dailyObj.tasks : [];
+        var dDone = dTasks.filter(function (t) { return (t.prog || 0) >= t.goal; }).length;
+        var qTab = subTab === 'story' ? 'story' : (subTab === 'daily' ? 'daily' : (activeModalTab === 'quests_story' ? 'story' : 'daily'));
+        activeModalTab = qTab === 'story' ? 'quests_story' : 'quests_daily';
+        title.textContent = qTab === 'daily' ? ('Daily Hunter Trials (' + dDone + '/' + dTasks.length + ')') : 'Quest Journal & Rank Mastery';
+
+        var qtBar = document.createElement('div'); qtBar.className = 'pill-bar';
+        [
+          ['daily', '📋 Daily Trials (' + dDone + '/' + dTasks.length + ')'],
+          ['story', '📜 Story Quests & Rank']
+        ].forEach(function (pair) {
+          var tb = document.createElement('button'); tb.type = 'button';
+          tb.className = 'pill-btn' + (qTab === pair[0] ? ' active' : '');
+          tb.textContent = pair[1];
+          tb.onclick = function () { activeModalTab = pair[0] === 'story' ? 'quests_story' : 'quests_daily'; openModal('quests', pair[0]); };
+          qtBar.appendChild(tb);
+        });
+        body.appendChild(qtBar);
+
+        if (qTab === 'daily' && dailyObj) {
+          var mod = dailyObj.modifier || { icon: '⚔️', name: 'Daily Mandate', desc: 'Complete all 4 randomized challenges today for the Grand Trial Chest!' };
+          var modBanner = document.createElement('div');
+          modBanner.style.cssText = 'padding:10px 12px;border-radius:10px;border:1px solid rgba(251,191,36,0.42);background:linear-gradient(135deg,rgba(46,24,84,0.82),rgba(24,20,42,0.88));margin-bottom:10px;';
+          var modTitle = document.createElement('div');
+          modTitle.style.cssText = 'font-weight:700;font-size:13px;color:#fde68a;';
+          modTitle.textContent = mod.icon + ' Today\u2019s Mandate: ' + mod.name + '  (' + dailyObj.dateKey + ')';
+          var modDesc = document.createElement('div');
+          modDesc.style.cssText = 'font-size:11px;color:#e2e8f0;margin-top:3px;';
+          modDesc.textContent = mod.desc;
+          modBanner.appendChild(modTitle); modBanner.appendChild(modDesc);
+          body.appendChild(modBanner);
+
+          var dGrid = document.createElement('div'); dGrid.className = 'grid-cards';
+          dTasks.forEach(function (t) {
+            var prog = Math.min(t.goal, t.prog || 0);
+            var ready = !t.claimed && prog >= t.goal;
+            var card = document.createElement('div');
+            card.className = 'card' + (ready ? ' equipped' : '');
+            var h = document.createElement('strong');
+            h.textContent = (t.claimed ? '✅ ' : ready ? '🎁 ' : (t.icon + ' ')) + t.title;
+            h.style.color = t.claimed ? '#4ade80' : ready ? '#ffe06b' : '#f8fafc';
+            var descEl = document.createElement('div');
+            descEl.style.cssText = 'font-size:11px;color:#cbd5e1;';
+            descEl.textContent = t.desc + ' (' + prog + '/' + t.goal + ')';
+
+            var barWrap = document.createElement('div');
+            barWrap.style.cssText = 'height:7px;border-radius:5px;background:rgba(15,23,42,0.85);overflow:hidden;border:1px solid rgba(148,163,184,0.25);margin:4px 0;';
+            var barFill = document.createElement('div');
+            barFill.style.cssText = 'height:100%;width:' + Math.round((prog / Math.max(1, t.goal)) * 100) + '%;background:' + (prog >= t.goal ? '#4ade80' : 'linear-gradient(90deg,#38bdf8,#a855f7)') + ';';
+            barWrap.appendChild(barFill);
+
+            var rw = t.rewards || {};
+            var rwEl = document.createElement('div');
+            rwEl.style.cssText = 'font-size:11px;color:#7ef7a5;';
+            rwEl.textContent = 'Reward: +' + (rw.xp || 0) + ' XP · +' + (rw.gold || 0) + 'g · +' + (rw.prayerXp || 0) + ' Prayer XP · +' + (rw.tp || 1) + ' TP';
+
+            var btn = document.createElement('button'); btn.type = 'button';
+            btn.textContent = t.claimed ? 'Claimed' : (ready ? 'Claim Reward' : (prog + ' / ' + t.goal));
+            btn.disabled = !ready;
+            btn.onclick = function () {
+              if (claimDailyTask(t.id)) openModal('quests', 'daily');
+            };
+            card.appendChild(h); card.appendChild(descEl); card.appendChild(barWrap); card.appendChild(rwEl); card.appendChild(btn);
+            dGrid.appendChild(card);
+          });
+          body.appendChild(dGrid);
+
+          var allDone = dTasks.length > 0 && dDone === dTasks.length;
+          var grandCard = document.createElement('div');
+          grandCard.className = 'card' + (allDone && !dailyObj.grandClaimed ? ' equipped' : '');
+          grandCard.style.marginTop = '10px';
+          var gh = document.createElement('strong');
+          gh.style.color = dailyObj.grandClaimed ? '#4ade80' : '#f59e0b';
+          gh.textContent = '🎁 Grand Daily Completion Chest (' + dDone + '/' + dTasks.length + ')';
+          var gr = dailyObj.grandRewards || {};
+          var gSub = document.createElement('div');
+          gSub.style.cssText = 'font-size:11px;color:#e2e8f0;';
+          gSub.textContent = 'Complete all 4 Daily Trials to claim: +' + (gr.xp || 0) + ' XP · +' + (gr.gold || 0) + 'g · +' + (gr.prayerXp || 0) + ' Prayer XP · +' + (gr.tp || 3) + ' TP · +1 Talent Orb · Guaranteed Boss-Tier Gear!';
+          var gBtn = document.createElement('button'); gBtn.type = 'button';
+          gBtn.textContent = dailyObj.grandClaimed ? '✅ Grand Chest Claimed Today' : (allDone ? 'Claim Grand Chest!' : 'Complete All 4 Trials (' + dDone + '/4)');
+          gBtn.disabled = !allDone || dailyObj.grandClaimed;
+          gBtn.onclick = function () {
+            if (claimDailyGrandBonus()) openModal('quests', 'daily');
+          };
+          grandCard.appendChild(gh); grandCard.appendChild(gSub); grandCard.appendChild(gBtn);
+          body.appendChild(grandCard);
+          return;
+        }
+
         var rInfo = RS ? RS.getRankInfo(state.rank) : { title: state.rank + '-Rank', dmgMult: 1, color: '#38bdf8' };
         var sk = state.skills || makeDefaultSkills();
         var summary = document.createElement('div'); summary.className = 'buff-strip';
@@ -6246,7 +6662,7 @@
         }, { passive: false });
 
         var legend = document.createElement('div'); legend.className = 'map-legend-bar';
-        ['🏰 Castle City', '🏠 Village / Waystone', '🌉 Bridge', '🌀 Raid Gate', '🟢 You (Drag to pan · Tap town to travel)'].forEach(function (lbl) {
+        ['🏰 Castle City', '🏠 Village / Waystone', '🌉 Bridge', '👑 Named Boss', '🌀 Raid Gate', '🟢 You (Drag to pan · Tap town to travel)'].forEach(function (lbl) {
           var sp = document.createElement('span'); sp.className = 'map-legend-pill'; sp.textContent = lbl; legend.appendChild(sp);
         });
         body.appendChild(legend);
@@ -6265,6 +6681,41 @@
           card.appendChild(nm); card.appendChild(sub); card.appendChild(tp); wGrid.appendChild(card);
         });
         body.appendChild(wGrid);
+
+        // Live Named World Bosses section for this map
+        var realmNamed = monsters.filter(function (m) { return m && m.def && m.def.namedBoss; });
+        if (realmNamed.length) {
+          var nbHdr = document.createElement('div');
+          nbHdr.style.cssText = 'font-weight:700;font-size:13px;color:#fbbf24;margin:12px 0 6px;';
+          nbHdr.textContent = '👑 Named World Bosses on This Map (' + realmNamed.length + ')';
+          body.appendChild(nbHdr);
+          var nbGrid = document.createElement('div'); nbGrid.className = 'grid-cards';
+          realmNamed.forEach(function (bm) {
+            var card = document.createElement('div'); card.className = 'card';
+            card.style.borderColor = bm.dead ? 'rgba(148,163,184,0.3)' : 'rgba(245,158,11,0.55)';
+            var nm = document.createElement('strong');
+            nm.style.color = bm.dead ? '#94a3b8' : '#fde68a';
+            nm.textContent = '👑 ' + bm.def.name + ' (Lv ' + bm.def.level + ')';
+            var ttl = document.createElement('div');
+            ttl.style.cssText = 'font-size:11px;color:#fca5a5;';
+            ttl.textContent = (bm.def.title || 'Named World Boss') + ' · HP ' + bm.maxHp + ' · ATK ' + bm.def.atk;
+            var distM = Math.round(Math.hypot(bm.homeX - playerPos.x, bm.homeZ - playerPos.z));
+            var kills = (state.namedBossKills && state.namedBossKills[bm.def.id]) || 0;
+            var st = document.createElement('div');
+            st.style.cssText = 'font-size:11px;color:' + (bm.dead ? '#94a3b8' : '#4ade80') + ';';
+            st.textContent = (bm.dead ? ('⏳ Respawning in ' + Math.ceil(bm.respawnTimer) + 's') : ('⚔️ Alive · ' + distM + 'm away')) + ' · Slain: ' + kills;
+            var focusBtn = document.createElement('button'); focusBtn.type = 'button';
+            focusBtn.textContent = 'Center on Map';
+            focusBtn.onclick = function () {
+              mapUiState.cx = bm.homeX; mapUiState.cz = bm.homeZ;
+              mapUiState.halfSpan = Math.min(mapUiState.halfSpan, 420);
+              redrawMap();
+            };
+            card.appendChild(nm); card.appendChild(ttl); card.appendChild(st); card.appendChild(focusBtn);
+            nbGrid.appendChild(card);
+          });
+          body.appendChild(nbGrid);
+        }
         return;
       }
 
@@ -7117,6 +7568,21 @@
       var skBtn = document.getElementById('btn-skills'); if (skBtn) skBtn.onclick = function () { openModal('skills'); };
       var qBtn = document.getElementById('btn-quests'); if (qBtn) qBtn.onclick = function () { openModal('quests'); };
       var qPillEl = document.getElementById('quest-pill'); if (qPillEl) qPillEl.onclick = function () { openModal('quests'); };
+      var dnPillEl = document.getElementById('hud-daynight');
+      if (dnPillEl) {
+        dnPillEl.style.cursor = 'pointer';
+        dnPillEl.onclick = function () {
+          var ph = getDayPhaseInfo();
+          var mins = Math.floor(ph.secsUntilChange / 60);
+          var secs = ph.secsUntilChange % 60;
+          var tStr = mins > 0 ? (mins + 'm ' + secs + 's') : (secs + 's');
+          if (ph.isNight) {
+            showToast('🌙 Night (' + tStr + ' until Dawn): Monsters 28% tougher & +32% ATK · Drops +18% XP/Gold, +10 Luck, +15% bonus loot!', 4200);
+          } else {
+            showToast(ph.icon + ' ' + ph.label + ' (' + tStr + ' until Nightfall): Night empowers monsters & increases drops!', 3400);
+          }
+        };
+      }
       var mBtn = document.getElementById('btn-map'); if (mBtn) mBtn.onclick = function () { openModal('map'); };
       document.getElementById('btn-talents').onclick = function () { openModal('talents'); };
       document.getElementById('btn-bestiary').onclick = function () { openModal('bestiary'); };
@@ -7189,6 +7655,8 @@
       if (heroCtrl && heroCtrl.group) heroCtrl.group.visible = (state.cameraMode !== 'first');
       if (weaponRig) weaponRig.visible = (state.cameraMode === 'first');
       recomputeBuffs();
+      ensureDailyTrials();
+      lastNightState = isNightTime();
       state.hp = state.maxHp; state.mp = state.maxMp; state.prayer = state.maxPrayer;
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
       updateHUD();
