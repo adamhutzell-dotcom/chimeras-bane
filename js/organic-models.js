@@ -929,19 +929,20 @@
 
     loadCachedGltf('assets/cc0/village/merchant_npc.glb', function (gltf) {
       if (!gltf || !gltf.scene) return;
-      var model = gltf.scene.clone();
+      var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
       normalizeGlbToHeight(model, 1.90, true);
       model.traverse(function (n) {
         if (n.isMesh) {
           n.castShadow = true;
           n.receiveShadow = true;
-          if (n.material) n.material.envMapIntensity = 1.1;
+          if (n.material) n.material.envMapIntensity = 1.15;
         }
       });
       var holder = new THREE.Group();
       holder.rotation.y = -0.62;
       holder.add(model);
       npc.add(holder);
+      npc.userData.animCtrl = createAnimController(model, gltf.animations);
     });
 
     return npc;
@@ -1446,22 +1447,103 @@
     return g;
   }
 
-  /* ==================== REAL 3D GLB MONSTER LOADER (14 ARCHETYPES) ==================== */
+  /* ==================== SKELETAL ANIMATION CLONING & MIXER ==================== */
+  function cloneSkinnedGltf(gltf) {
+    var src = gltf.scene;
+    var clone = src.clone(true);
+    var cloneNodes = {};
+    clone.traverse(function (n) {
+      if (n.name) cloneNodes[n.name] = n;
+    });
+    clone.traverse(function (n) {
+      if (n.isSkinnedMesh && n.skeleton) {
+        var newBones = [];
+        for (var i = 0; i < n.skeleton.bones.length; i++) {
+          var bName = n.skeleton.bones[i].name;
+          newBones.push(cloneNodes[bName] || n.skeleton.bones[i]);
+        }
+        n.bind(new THREE.Skeleton(newBones, n.skeleton.boneInverses), n.bindMatrix);
+        n.frustumCulled = false;
+      }
+    });
+    return clone;
+  }
+
+  function createAnimController(root, animations) {
+    if (!animations || !animations.length || !THREE.AnimationMixer) return null;
+    var mixer = new THREE.AnimationMixer(root);
+    var actions = {};
+    for (var i = 0; i < animations.length; i++) {
+      var clip = animations[i];
+      var act = mixer.clipAction(clip);
+      if (clip.name === 'Attack') {
+        act.setLoop(THREE.LoopOnce, 1);
+        act.clampWhenFinished = false;
+      } else {
+        act.setLoop(THREE.LoopRepeat, Infinity);
+      }
+      actions[clip.name] = act;
+    }
+    var ctrl = {
+      mixer: mixer,
+      actions: actions,
+      current: 'Idle',
+      attackTimer: 0,
+      setState: function (name, speedScale) {
+        if (!actions[name]) return;
+        if (name === 'Attack') {
+          ctrl.attackTimer = 0.58;
+          var atkAct = actions.Attack;
+          atkAct.reset().setEffectiveTimeScale(speedScale || 1.15).setEffectiveWeight(1).play();
+          if (actions[ctrl.current] && ctrl.current !== 'Attack') {
+            actions[ctrl.current].crossFadeTo(atkAct, 0.08, false);
+          }
+          ctrl.current = 'Attack';
+          return;
+        }
+        if (ctrl.attackTimer > 0) return;
+        var nextAct = actions[name];
+        if (speedScale) nextAct.setEffectiveTimeScale(speedScale);
+        if (ctrl.current === name && nextAct.isRunning()) return;
+        var prev = actions[ctrl.current];
+        nextAct.reset().setEffectiveWeight(1).play();
+        if (prev && prev !== nextAct) prev.crossFadeTo(nextAct, 0.16, true);
+        ctrl.current = name;
+      },
+      update: function (dt, moving, moveSpeedFactor) {
+        if (ctrl.attackTimer > 0) {
+          ctrl.attackTimer = Math.max(0, ctrl.attackTimer - dt);
+          if (ctrl.attackTimer === 0) {
+            var target = moving ? 'Walk' : 'Idle';
+            ctrl.current = '';
+            ctrl.setState(target, moving ? (moveSpeedFactor || 1.1) : 1.0);
+          }
+        } else {
+          ctrl.setState(moving ? 'Walk' : 'Idle', moving ? (moveSpeedFactor || 1.15) : 1.0);
+        }
+        mixer.update(dt);
+      }
+    };
+    if (actions.Idle) actions.Idle.play();
+    return ctrl;
+  }
+
+  /* ==================== REAL 3D SKELETAL MONSTER LOADER (14 LEGGED ARCHETYPES) ==================== */
   var MONSTER_GLB_SPECS = {
-    slime:     { url: 'assets/cc0/monsters/slime.glb',     height: 1.35, rotY: 0, hover: 0.0 },
-    wolf:      { url: 'assets/cc0/monsters/wolf.glb',      height: 1.28, rotY: 0, hover: 0.0 },
-    boar:      { url: 'assets/cc0/monsters/boar.glb',      height: 1.18, rotY: 0, hover: 0.0 },
-    goblin:    { url: 'assets/cc0/monsters/goblin.glb',    height: 1.55, rotY: 0, hover: 0.0 },
-    spider:    { url: 'assets/cc0/monsters/spider.glb',    height: 1.12, rotY: 0, hover: 0.0 },
-    skeleton:  { url: 'assets/cc0/monsters/skeleton.glb',  height: 2.02, rotY: 0, hover: 0.0 },
-    orc:       { url: 'assets/cc0/monsters/orc.glb',       height: 2.08, rotY: 0, hover: 0.0 },
-    elemental: { url: 'assets/cc0/monsters/elemental.glb', height: 1.98, rotY: 0, hover: 0.24 },
-    golem:     { url: 'assets/cc0/monsters/golem.glb',     height: 2.18, rotY: 0, hover: 0.0 },
-    wraith:    { url: 'assets/cc0/monsters/wraith.glb',    height: 2.06, rotY: 0, hover: 0.28 },
-    drake:     { url: 'assets/cc0/monsters/drake.glb',     height: 2.02, rotY: 0, hover: 0.22 },
-    minotaur:  { url: 'assets/cc0/monsters/minotaur.glb',  height: 2.15, rotY: 0, hover: 0.0 },
-    harpy:     { url: 'assets/cc0/monsters/harpy.glb',     height: 1.95, rotY: 0, hover: 0.26 },
-    chimera:   { url: 'assets/cc0/monsters/chimera.glb',   height: 2.15, rotY: 0, hover: 0.0 }
+    treant:   { url: 'assets/cc0/monsters/treant.glb',   height: 1.85, rotY: 0 },
+    wolf:     { url: 'assets/cc0/monsters/wolf.glb',     height: 1.25, rotY: 0 },
+    boar:     { url: 'assets/cc0/monsters/boar.glb',     height: 1.18, rotY: 0 },
+    goblin:   { url: 'assets/cc0/monsters/goblin.glb',   height: 1.52, rotY: 0 },
+    spider:   { url: 'assets/cc0/monsters/spider.glb',   height: 1.12, rotY: 0 },
+    skeleton: { url: 'assets/cc0/monsters/skeleton.glb', height: 2.02, rotY: 0 },
+    orc:      { url: 'assets/cc0/monsters/orc.glb',      height: 2.08, rotY: 0 },
+    gargoyle: { url: 'assets/cc0/monsters/gargoyle.glb', height: 2.02, rotY: 0 },
+    golem:    { url: 'assets/cc0/monsters/golem.glb',    height: 2.22, rotY: 0 },
+    abyssal:  { url: 'assets/cc0/monsters/abyssal.glb',  height: 2.15, rotY: 0 },
+    wyvern:   { url: 'assets/cc0/monsters/wyvern.glb',   height: 2.08, rotY: 0 },
+    minotaur: { url: 'assets/cc0/monsters/minotaur.glb', height: 2.20, rotY: 0 },
+    werewolf: { url: 'assets/cc0/monsters/werewolf.glb', height: 1.98, rotY: 0 },
+    chimera:  { url: 'assets/cc0/monsters/chimera.glb',  height: 2.25, rotY: 0 }
   };
 
   function normalizeGlbToHeight(root, targetHeight, groundOnY0) {
@@ -1481,9 +1563,11 @@
     return size.clone().multiplyScalar(sc);
   }
 
-  function buildOrganicMonsterMesh(def) {
+  function buildOrganicMonsterMesh(def, opts) {
+    opts = opts || {};
     var arch = def.archetype;
     var spec = MONSTER_GLB_SPECS[arch] || MONSTER_GLB_SPECS.goblin;
+    var isShadowAlly = !!opts.shadowAlly;
 
     var g = new THREE.Group();
     var visualPivot = new THREE.Group();
@@ -1492,20 +1576,16 @@
     var anim = {
       kind: arch,
       visualPivot: visualPivot,
-      hoverBase: spec.hover || 0,
+      ctrl: null,
       mats: [],
-      legs: [],
-      wings: [],
-      floatParts: [],
-      bodyPart: null,
-      tailPart: null
+      isShadowAlly: isShadowAlly
     };
 
-    var tintCol = new THREE.Color(def.color || '#ffffff');
+    var tintCol = new THREE.Color(isShadowAlly ? '#38bdf8' : (def.color || '#ffffff'));
     loadCachedGltf(spec.url, function (gltf) {
       if (!gltf || !gltf.scene) return;
       var holder = new THREE.Group();
-      var model = gltf.scene.clone();
+      var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
       model.traverse(function (n) {
         if (n.isMesh) {
           n.castShadow = true;
@@ -1513,8 +1593,16 @@
           if (n.material) {
             var cloneMat = function (m) {
               var cm = m.clone();
-              if (cm.color) cm.color.lerp(tintCol, 0.22);
-              cm.envMapIntensity = 1.05;
+              if (isShadowAlly) {
+                if (cm.color) cm.color.setHex(0x161b33);
+                cm.emissive = new THREE.Color(0x4f46e5);
+                cm.emissiveIntensity = 0.72;
+                cm.transparent = true;
+                cm.opacity = 0.88;
+              } else if (cm.color) {
+                cm.color.lerp(tintCol, 0.20);
+              }
+              cm.envMapIntensity = 1.08;
               cm.userData = cm.userData || {};
               cm.userData.baseEmissive = cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000);
               cm.userData.baseEmissiveIntensity = cm.emissiveIntensity || 0;
@@ -1529,16 +1617,25 @@
       holder.rotation.y = spec.rotY || 0;
       holder.add(model);
       visualPivot.add(holder);
+      anim.ctrl = createAnimController(model, gltf.animations);
     });
 
-    if (def.boss) {
+    if (def.boss && !isShadowAlly) {
       var aura = new THREE.Mesh(
-        new THREE.RingGeometry(0.95, 1.16, 24),
-        new THREE.MeshBasicMaterial({ color: 0xc29346, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+        new THREE.RingGeometry(0.95, 1.22, 28),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
       );
       aura.rotation.x = -Math.PI / 2;
       aura.position.y = 0.05;
       g.add(aura);
+    } else if (isShadowAlly) {
+      var sAura = new THREE.Mesh(
+        new THREE.RingGeometry(0.75, 1.0, 24),
+        new THREE.MeshBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false })
+      );
+      sAura.rotation.x = -Math.PI / 2;
+      sAura.position.y = 0.05;
+      g.add(sAura);
     }
 
     if (!omSharedContactShadowTex) {
@@ -1561,29 +1658,163 @@
     sh.position.y = 0.03;
     g.add(sh);
 
-    g.scale.setScalar(def.scale);
+    g.scale.setScalar(def.scale || 1);
     g.userData.anim = anim;
     return g;
   }
 
-  function buildRemotePlayerAvatar() {
-    var PA = global.PainterlyArt;
-    var cloakTex = PA ? PA.makeCreatureTexture('#3d5a73', 'organic') : {};
-    var av = new THREE.Group();
-    var cloakMat = makePainterlyMat({
-      color: 0xffffff,
-      map: cloakTex.map || null,
-      normalMap: cloakTex.normalMap || null,
-      roughnessMap: cloakTex.roughnessMap || null,
-      roughness: cloakTex.roughnessMap ? 1.0 : 0.85,
-      vertexColors: true
+  /* ==================== ANIMATED 3D HERO KNIGHT (3RD PERSON + SOCKETED GEAR) ==================== */
+  function buildHeroCharacterMesh() {
+    var root = new THREE.Group();
+    var ctrlHolder = {
+      group: root,
+      ctrl: null,
+      rightHandSocket: new THREE.Group(),
+      leftHandSocket: new THREE.Group(),
+      weaponUrl: '',
+      shieldUrl: '',
+      slashTrailMat: null,
+      slashTrailMesh: null,
+      heroMats: [],
+      setEquipment: function (weaponItem, shieldItem) {
+        var wUrl = selectWeaponAssetUrl(weaponItem);
+        var sUrl = selectShieldAssetUrl(shieldItem);
+        if (wUrl !== ctrlHolder.weaponUrl) {
+          ctrlHolder.weaponUrl = wUrl;
+          loadCachedGltf(wUrl, function (gltf) {
+            if (ctrlHolder.weaponUrl !== wUrl || !gltf || !gltf.scene) return;
+            while (ctrlHolder.rightHandSocket.children.length) ctrlHolder.rightHandSocket.remove(ctrlHolder.rightHandSocket.children[0]);
+            var m = gltf.scene.clone();
+            var b0 = new THREE.Box3().setFromObject(m);
+            var sz0 = new THREE.Vector3(); b0.getSize(sz0);
+            var isSaber = wUrl.indexOf('.gltf') !== -1;
+            var tLen = (wUrl.indexOf('staff') !== -1) ? 1.45 : (wUrl.indexOf('wand') !== -1) ? 0.72 : 1.05;
+            var sc = tLen / Math.max(0.05, isSaber ? Math.max(sz0.x, sz0.y, sz0.z) : sz0.y);
+            m.scale.setScalar(sc);
+            var box = new THREE.Box3().setFromObject(m);
+            var ctr = new THREE.Vector3(); box.getCenter(ctr);
+            var wrap = new THREE.Group();
+            if (isSaber) {
+              m.position.set(-ctr.x, -ctr.y, -ctr.z);
+              wrap.add(m);
+              wrap.rotation.set(0, Math.PI / 2, -Math.PI / 2);
+            } else {
+              m.position.set(-ctr.x, -box.min.y, -ctr.z);
+              wrap.add(m);
+            }
+            wrap.rotation.x = Math.PI * 0.42;
+            wrap.position.set(0, -0.22, 0.14);
+            m.traverse(function (n) { if (n.isMesh) { n.castShadow = true; } });
+            ctrlHolder.rightHandSocket.add(wrap);
+          });
+        }
+        if (sUrl !== ctrlHolder.shieldUrl) {
+          ctrlHolder.shieldUrl = sUrl;
+          loadCachedGltf(sUrl, function (gltf) {
+            if (ctrlHolder.shieldUrl !== sUrl || !gltf || !gltf.scene) return;
+            while (ctrlHolder.leftHandSocket.children.length) ctrlHolder.leftHandSocket.remove(ctrlHolder.leftHandSocket.children[0]);
+            var m = gltf.scene.clone();
+            var b0 = new THREE.Box3().setFromObject(m);
+            var sz0 = new THREE.Vector3(); b0.getSize(sz0);
+            var sc = 0.62 / Math.max(0.05, sz0.y);
+            m.scale.setScalar(sc);
+            var box = new THREE.Box3().setFromObject(m);
+            var ctr = new THREE.Vector3(); box.getCenter(ctr);
+            m.position.set(-ctr.x, -ctr.y, -ctr.z);
+            m.rotation.y = Math.PI / 2;
+            var wrap = new THREE.Group();
+            wrap.add(m);
+            wrap.position.set(0.10, -0.18, 0.08);
+            m.traverse(function (n) { if (n.isMesh) { n.castShadow = true; } });
+            ctrlHolder.leftHandSocket.add(wrap);
+          });
+        }
+      }
+    };
+
+    // Crescent 3D sword arc ribbon attached to hero chest height
+    var arcCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.95, 1.35, 0.45),
+      new THREE.Vector3(0.15, 1.15, 1.25),
+      new THREE.Vector3(-0.95, 0.92, 0.55)
+    ]);
+    ctrlHolder.slashTrailMat = new THREE.MeshBasicMaterial({
+      color: 0xffe49c,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide
     });
-    var cloak = new THREE.Mesh(buildOrganicLathe([[0.48, 0.04], [0.42, 0.65], [0.36, 1.25], [0.22, 1.48]], 12, 0.03, 1.9), cloakMat);
-    cloak.castShadow = true; cloak.receiveShadow = true;
-    var hood = new THREE.Mesh(sculptOrganicGeo(new THREE.SphereGeometry(0.32, 10, 8), 0.03, 4, 3.1), cloakMat);
-    hood.position.y = 1.66;
-    hood.castShadow = true; hood.receiveShadow = true;
-    av.add(cloak, hood);
+    ctrlHolder.slashTrailMesh = new THREE.Mesh(
+      buildVariableTube(arcCurve.points, function (u) { return Math.sin(u * Math.PI) * 0.14; }, 16, 6, false),
+      ctrlHolder.slashTrailMat
+    );
+    root.add(ctrlHolder.slashTrailMesh);
+
+    loadCachedGltf('assets/cc0/village/player_hero.glb', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var model = cloneSkinnedGltf(gltf);
+      normalizeGlbToHeight(model, 1.88, true);
+      model.traverse(function (n) {
+        if (n.isMesh) {
+          n.castShadow = true;
+          n.receiveShadow = true;
+          if (n.material) {
+            var cm = n.material.clone();
+            cm.envMapIntensity = 1.22;
+            ctrlHolder.heroMats.push(cm);
+            n.material = cm;
+          }
+        }
+      });
+      // Attach equipment sockets cleanly to skeleton hand/arm bones
+      var armR = model.getObjectByName('ArmR');
+      var armL = model.getObjectByName('ArmL');
+      if (armR) armR.add(ctrlHolder.rightHandSocket);
+      else model.add(ctrlHolder.rightHandSocket);
+      if (armL) armL.add(ctrlHolder.leftHandSocket);
+      else model.add(ctrlHolder.leftHandSocket);
+
+      root.add(model);
+      ctrlHolder.ctrl = createAnimController(model, gltf.animations);
+    });
+
+    return ctrlHolder;
+  }
+
+  function buildAnimatedGuardOrNpc(url, targetHeight, facingYaw) {
+    var holder = new THREE.Group();
+    if (facingYaw) holder.rotation.y = facingYaw;
+    var ctrlRef = { group: holder, ctrl: null };
+    loadCachedGltf(url, function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
+      normalizeGlbToHeight(model, targetHeight || 1.92, true);
+      model.traverse(function (n) {
+        if (n.isMesh) {
+          n.castShadow = true;
+          n.receiveShadow = true;
+          if (n.material && n.material.envMapIntensity !== undefined) n.material.envMapIntensity = 1.15;
+        }
+      });
+      holder.add(model);
+      ctrlRef.ctrl = createAnimController(model, gltf.animations);
+      holder.userData.animCtrl = ctrlRef.ctrl;
+    });
+    return ctrlRef;
+  }
+
+  function buildRemotePlayerAvatar() {
+    var av = new THREE.Group();
+    loadCachedGltf('assets/cc0/village/player_hero.glb', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var model = cloneSkinnedGltf(gltf);
+      normalizeGlbToHeight(model, 1.88, true);
+      model.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      av.add(model);
+      var c = createAnimController(model, gltf.animations);
+      if (c) av.userData.animCtrl = c;
+    });
     return av;
   }
 
@@ -1715,15 +1946,9 @@
         [6.9, -4.5, 0.8, 1.0]
       ], false);
 
-      // Village Blacksmith forge workstation (Blacksmith NPC, anvil, stone hearth fire pit)
-      placeGroundedProp('assets/cc0/village/blacksmith_npc.glb', 1.88, [[11.8, -2.5, -1.15, 1.0]]);
+      // Village Blacksmith forge workstation (anvil + hearth; animated blacksmith spawned separately)
       placeGroundedProp('assets/cc0/village/anvil.glb', 0.92, [[10.7, -2.1, 0.35, 1.0]], false);
       placeGroundedProp('assets/ph/models/stone_fire_pit/stone_fire_pit.gltf', 0.58, [[11.5, -0.6, 0.0, 1.0]], false);
-
-      // Knight guards flanking portal & watchtower
-      placeGroundedProp('assets/cc0/village/knight_guard.glb', 1.94, [
-        [-3.2, -9.2, 0.25, 1.0], [3.2, -9.2, -0.25, 1.0], [35.3, -35.6, 2.35, 1.0]
-      ]);
 
       // Wooden wagon cart, quest notice board, road signpost, tavern table & alley rats
       placeGroundedProp('assets/cc0/village/wooden_cart.glb', 1.25, [[-3.1, 11.4, 0.42, 1.0]]);
@@ -1796,6 +2021,15 @@
     populatePolyHavenProps: populatePolyHavenProps,
     buildOrganicMonsterMesh: buildOrganicMonsterMesh,
     buildOrganicLootRelic: buildOrganicLootRelic,
-    buildRemotePlayerAvatar: buildRemotePlayerAvatar
+    buildHeroCharacterMesh: buildHeroCharacterMesh,
+    buildAnimatedGuardOrNpc: buildAnimatedGuardOrNpc,
+    buildRemotePlayerAvatar: buildRemotePlayerAvatar,
+    loadCachedGltf: loadCachedGltf,
+    normalizeGlbToHeight: normalizeGlbToHeight,
+    cloneSkinnedGltf: cloneSkinnedGltf,
+    createAnimController: createAnimController,
+    selectWeaponAssetUrl: selectWeaponAssetUrl,
+    selectShieldAssetUrl: selectShieldAssetUrl,
+    MONSTER_GLB_SPECS: MONSTER_GLB_SPECS
   };
 })(window);

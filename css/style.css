@@ -352,8 +352,8 @@
       border: 2px solid var(--border);
       color: var(--text);
       border-radius: 10px 4px 10px 4px;
-      padding: 5px 9px;
-      font-size: 11px;
+      padding: 4px 8px;
+      font-size: 10.5px;
       font-weight: 800;
       letter-spacing: 0.02em;
       cursor: pointer;
@@ -363,10 +363,35 @@
     .hud-btn:active { transform: translateY(1px); }
     .hud-btn.has-tp { border-color: var(--gold); color: #fde07a; }
 
+    #hud-rank {
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(20, 24, 38, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+    #quest-pill {
+      pointer-events: auto;
+      background: rgba(16, 15, 24, 0.88);
+      border: 1.5px solid rgba(232, 198, 128, 0.42);
+      border-radius: 9px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fde68a;
+      max-width: 280px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
     /* Target Bar */
     #target-bar {
       position: fixed;
-      top: calc(136px + var(--safe-top));
+      top: calc(184px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
       background: var(--panel);
@@ -493,33 +518,41 @@
     }
     .spell-btn.on-cd .spell-cd { display: flex; }
 
-    /* Right-center action column */
+    /* Right-center 2-column combat action grid */
     #action-col {
       pointer-events: auto;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 4px;
-      width: 70px;
+      width: 136px;
       flex-shrink: 0;
     }
     .act-btn {
-      height: 31px;
-      border-radius: 10px 4px 10px 4px;
+      height: 29px;
+      border-radius: 9px 4px 9px 4px;
       border: 2px solid rgba(232, 198, 128, 0.32);
       background: linear-gradient(170deg, rgba(35, 30, 40, 0.92), rgba(20, 17, 24, 0.94));
       color: var(--text);
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 900;
       cursor: pointer;
       touch-action: none;
       padding: 0 3px;
       white-space: nowrap;
+      overflow: hidden;
       box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14), 0 2px 5px rgba(0, 0, 0, 0.52);
     }
+    .act-btn.span2 { grid-column: span 2; height: 26px; }
     .act-btn.active {
       background: linear-gradient(180deg, #5d95e8, #285ec4);
       border-color: #a9cbf8;
       color: #fff;
+    }
+    .act-btn.arise-ready {
+      background: linear-gradient(180deg, #7e22ce, #3b0764);
+      border-color: #d8b4fe;
+      color: #f3e8ff;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.72);
     }
     .act-btn.loot-ready {
       background: linear-gradient(180deg, #f3d67a, #cc8a22);
@@ -568,19 +601,21 @@
     /* Tight narrow phone layout (<= 420px) */
     @media (max-width: 420px) {
       #bottom-hud { left: 4px; right: 4px; gap: 3px; bottom: calc(6px + var(--safe-bottom)); }
-      #joystick-zone { width: 102px; height: 102px; }
-      #joystick-knob { width: 42px; height: 42px; }
-      #spell-grid { grid-template-columns: repeat(2, 42px); grid-template-rows: repeat(2, 42px); gap: 3px; }
+      #joystick-zone { width: 92px; height: 92px; }
+      #joystick-knob { width: 38px; height: 38px; }
+      #spell-grid { grid-template-columns: repeat(2, 40px); grid-template-rows: repeat(2, 40px); gap: 3px; }
       .spell-btn { border-radius: 9px 4px 9px 4px; }
-      .spell-ico { width: 18px; height: 18px; }
-      .spell-btn span.lbl { font-size: 7px; }
-      #action-col { width: 62px; gap: 3px; }
-      .act-btn { height: 28px; font-size: 8px; border-radius: 7px 3px 7px 3px; }
-      #slash-btn { width: 78px; height: 78px; font-size: 10.5px; margin-bottom: 6px; }
-      .slash-ico { width: 21px; height: 21px; }
-      .stat-card { min-width: 138px; max-width: 178px; padding: 4px 6px; }
-      .hud-btn { padding: 4px 6px; font-size: 10px; }
-      #top-hud { right: 64px; }
+      .spell-ico { width: 17px; height: 17px; }
+      .spell-btn span.lbl { font-size: 6.5px; }
+      #action-col { width: 108px; gap: 2.5px; }
+      .act-btn { height: 25px; font-size: 7.5px; border-radius: 7px 3px 7px 3px; }
+      .act-btn.span2 { height: 23px; }
+      #slash-btn { width: 72px; height: 72px; font-size: 10px; margin-bottom: 5px; }
+      .slash-ico { width: 19px; height: 19px; }
+      .stat-card { min-width: 146px; max-width: 205px; padding: 4px 6px; }
+      .hud-btn { padding: 3.5px 6px; font-size: 9.5px; }
+      #top-hud { right: 62px; gap: 4px; }
+      #target-bar { top: calc(186px + var(--safe-top)); }
     }
 
     /* Modal Panels */

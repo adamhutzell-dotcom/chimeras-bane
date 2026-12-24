@@ -884,7 +884,7 @@
       attachPolyHavenImage(skyTex, realm.id === 2 ? 'assets/ph/sky/sunset.jpg' : 'assets/ph/sky/day.jpg');
     }
     var dome = new THREE.Mesh(
-      new THREE.SphereGeometry(230, 28, 18),
+      new THREE.SphereGeometry(1500, 28, 18),
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
     );
     skyGroup.add(dome);
@@ -907,8 +907,8 @@
       depthWrite: false
     });
     var sunSprite = new THREE.Sprite(orbMat);
-    sunSprite.position.set(110, 92, -135);
-    sunSprite.scale.set(42, 42, 1);
+    sunSprite.position.set(580, 440, -720);
+    sunSprite.scale.set(220, 220, 1);
     skyGroup.add(sunSprite);
 
     return skyGroup;

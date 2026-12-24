@@ -1,25 +1,25 @@
     'use strict';
 
     /* ==================== CORE CONSTANTS & PURE DATA ==================== */
-    var WORLD_HALF = 120;
+    var WORLD_HALF = 1440;
     var SAVE_KEY = 'chimeras_bane_save_v3';
-    var VILLAGE_SAFE_R = 18;
+    var VILLAGE_SAFE_R = 22;
     var TREE_COUNT = 84;
     var NODE_COUNT = 24;
-    var MONSTER_COUNT = 28;
+    var MONSTER_COUNT = 42;
     var PICKUP_RANGE = 5.0;
 
     var REALMS = [
-      { id: 0, name: 'Emerald Meadows', minLv: 1,  sky: '#7aa9cf', fog: '#b5c8d1', ground: '#4e5f34', groundAlt: '#3f4e2a', tree: '#3b4d27', trunk: '#4b3726', accent: '#c9b468', archPool: ['slime','wolf','boar','goblin','elemental'] },
-      { id: 1, name: 'Whispering Pines', minLv: 5, sky: '#6ca6c1', fog: '#94bccf', ground: '#3e6e48', groundAlt: '#335c3b', tree: '#1d5336', trunk: '#533522', accent: '#80e5ff', archPool: ['wolf','boar','spider','goblin','skeleton','elemental'] },
-      { id: 2, name: 'Sunscorch Dunes', minLv: 10, sky: '#ffbe76', fog: '#f5cfa0', ground: '#d4a359', groundAlt: '#bc8d47', tree: '#7f8c39', trunk: '#7d5b34', accent: '#ff7b00', archPool: ['spider','skeleton','orc','boar','harpy','drake'] },
-      { id: 3, name: 'Frostfang Peaks', minLv: 16, sky: '#9fc5e8', fog: '#c8dff2', ground: '#d7e6f5', groundAlt: '#b8cfe6', tree: '#3b6d7c', trunk: '#4f4038', accent: '#00f6ff', archPool: ['wolf','golem','wraith','elemental','minotaur','drake'] },
-      { id: 4, name: 'Ashen Caldera', minLv: 22,   sky: '#593330', fog: '#7c453e', ground: '#4a3d3c', groundAlt: '#382d2d', tree: '#5e2f28', trunk: '#261e1d', accent: '#ff5226', archPool: ['orc','golem','drake','minotaur','skeleton','chimera'] },
-      { id: 5, name: 'Sunken Marsh', minLv: 28,    sky: '#4b6e68', fog: '#66887f', ground: '#465e46', groundAlt: '#354935', tree: '#2f5946', trunk: '#423828', accent: '#7cffb2', archPool: ['slime','spider','skeleton','wraith','boar','chimera'] },
-      { id: 6, name: 'Crystal Caverns', minLv: 35, sky: '#2f2957', fog: '#483e7a', ground: '#4f487a', groundAlt: '#3d3763', tree: '#69c2ff', trunk: '#3a345c', accent: '#ff66f0', archPool: ['elemental','golem','spider','wraith','drake','chimera'] },
-      { id: 7, name: 'Stormspire Ridge', minLv: 42,sky: '#34495e', fog: '#526c84', ground: '#5a6b7c', groundAlt: '#485766', tree: '#2d566d', trunk: '#3d3a3a', accent: '#6be7ff', archPool: ['harpy','golem','elemental','wraith','drake','chimera'] },
-      { id: 8, name: 'Voidrift Wastes', minLv: 50, sky: '#1e1033', fog: '#321a52', ground: '#38244f', groundAlt: '#2b1a3d', tree: '#9c27b0', trunk: '#20132e', accent: '#ff2bd6', archPool: ['wraith','minotaur','orc','skeleton','drake','chimera'] },
-      { id: 9, name: 'Astral Sanctum', minLv: 60,  sky: '#141338', fog: '#242263', ground: '#2c316e', groundAlt: '#212557', tree: '#56e2ff', trunk: '#4f3b8f', accent: '#ffe66d', archPool: ['elemental','wraith','golem','drake','minotaur','chimera'] }
+      { id: 0, name: 'Emerald Meadows',  minLv: 1,  sky: '#7aa9cf', fog: '#b5c8d1', ground: '#4e5f34', groundAlt: '#3f4e2a', tree: '#3b4d27', trunk: '#4b3726', accent: '#c9b468', archPool: ['treant','wolf','boar','goblin','spider'] },
+      { id: 1, name: 'Whispering Pines', minLv: 5,  sky: '#6ca6c1', fog: '#94bccf', ground: '#3e6e48', groundAlt: '#335c3b', tree: '#1d5336', trunk: '#533522', accent: '#80e5ff', archPool: ['wolf','boar','spider','goblin','treant','werewolf'] },
+      { id: 2, name: 'Sunscorch Dunes',  minLv: 10, sky: '#ffbe76', fog: '#f5cfa0', ground: '#d4a359', groundAlt: '#bc8d47', tree: '#7f8c39', trunk: '#7d5b34', accent: '#ff7b00', archPool: ['spider','skeleton','orc','boar','gargoyle','wyvern'] },
+      { id: 3, name: 'Frostfang Peaks',  minLv: 16, sky: '#9fc5e8', fog: '#c8dff2', ground: '#d7e6f5', groundAlt: '#b8cfe6', tree: '#3b6d7c', trunk: '#4f4038', accent: '#00f6ff', archPool: ['wolf','werewolf','golem','minotaur','gargoyle','wyvern'] },
+      { id: 4, name: 'Ashen Caldera',    minLv: 22, sky: '#593330', fog: '#7c453e', ground: '#4a3d3c', groundAlt: '#382d2d', tree: '#5e2f28', trunk: '#261e1d', accent: '#ff5226', archPool: ['orc','golem','wyvern','minotaur','abyssal','chimera'] },
+      { id: 5, name: 'Sunken Marsh',     minLv: 28, sky: '#4b6e68', fog: '#66887f', ground: '#465e46', groundAlt: '#354935', tree: '#2f5946', trunk: '#423828', accent: '#7cffb2', archPool: ['treant','spider','skeleton','werewolf','boar','chimera'] },
+      { id: 6, name: 'Crystal Caverns',  minLv: 35, sky: '#2f2957', fog: '#483e7a', ground: '#4f487a', groundAlt: '#3d3763', tree: '#69c2ff', trunk: '#3a345c', accent: '#ff66f0', archPool: ['gargoyle','golem','spider','skeleton','wyvern','chimera'] },
+      { id: 7, name: 'Stormspire Ridge', minLv: 42, sky: '#34495e', fog: '#526c84', ground: '#5a6b7c', groundAlt: '#485766', tree: '#2d566d', trunk: '#3d3a3a', accent: '#6be7ff', archPool: ['gargoyle','golem','werewolf','abyssal','wyvern','chimera'] },
+      { id: 8, name: 'Voidrift Wastes',  minLv: 50, sky: '#1e1033', fog: '#321a52', ground: '#38244f', groundAlt: '#2b1a3d', tree: '#9c27b0', trunk: '#20132e', accent: '#ff2bd6', archPool: ['abyssal','minotaur','orc','skeleton','wyvern','chimera'] },
+      { id: 9, name: 'Astral Sanctum',   minLv: 60, sky: '#141338', fog: '#242263', ground: '#2c316e', groundAlt: '#212557', tree: '#56e2ff', trunk: '#4f3b8f', accent: '#ffe66d', archPool: ['abyssal','golem','gargoyle','wyvern','minotaur','chimera'] }
     ];
 
     var SLOT_DEFS = [
@@ -72,37 +72,45 @@
     }
 
     var ARCHETYPES = [
-      { id: 'slime',     label: 'Slime',     baseHex: '#486b42', hp: 1.0, atk: 0.7, speed: 3.2, scale: 0.9 },
-      { id: 'wolf',      label: 'Wolf',      baseHex: '#656a72', hp: 1.1, atk: 1.15, speed: 5.5, scale: 1.0 },
-      { id: 'goblin',    label: 'Goblin',    baseHex: '#546835', hp: 1.05, atk: 1.0, speed: 4.5, scale: 0.95 },
-      { id: 'orc',       label: 'Orc',       baseHex: '#425729', hp: 1.55, atk: 1.35, speed: 3.9, scale: 1.25 },
-      { id: 'spider',    label: 'Spider',    baseHex: '#3d3540', hp: 1.05, atk: 1.1, speed: 4.9, scale: 1.05 },
-      { id: 'skeleton',  label: 'Skeleton',  baseHex: '#c8bfa8', hp: 1.1, atk: 1.1, speed: 4.1, scale: 1.05 },
-      { id: 'elemental', label: 'Elemental', baseHex: '#488aa8', hp: 1.3, atk: 1.2, speed: 3.7, scale: 1.1 },
-      { id: 'boar',      label: 'Boar',      baseHex: '#664733', hp: 1.25, atk: 1.05, speed: 4.7, scale: 1.0 },
-      { id: 'golem',     label: 'Golem',     baseHex: '#645f59', hp: 2.1, atk: 1.35, speed: 2.8, scale: 1.45 },
-      { id: 'wraith',    label: 'Wraith',    baseHex: '#4f445c', hp: 1.25, atk: 1.4, speed: 4.6, scale: 1.1 },
-      { id: 'drake',     label: 'Drake',     baseHex: '#8c3b2b', hp: 1.85, atk: 1.55, speed: 4.8, scale: 1.35 },
-      { id: 'minotaur',  label: 'Minotaur',  baseHex: '#69391e', hp: 2.0, atk: 1.5, speed: 3.8, scale: 1.5 },
-      { id: 'harpy',     label: 'Harpy',     baseHex: '#7a5469', hp: 1.1, atk: 1.2, speed: 5.2, scale: 1.0 },
-      { id: 'chimera',   label: 'Chimera',   baseHex: '#6b3848', hp: 3.2, atk: 1.85, speed: 4.4, scale: 1.7 }
+      { id: 'treant',   label: 'Elder Treant',     baseHex: '#4b6b3a', hp: 1.15, atk: 0.8,  speed: 3.4, scale: 0.96, fightStyle: 'slam' },
+      { id: 'wolf',     label: 'Dire Wolf',        baseHex: '#656a72', hp: 1.1,  atk: 1.15, speed: 5.8, scale: 1.0,  fightStyle: 'charge' },
+      { id: 'goblin',   label: 'Goblin Raider',    baseHex: '#546835', hp: 1.05, atk: 1.0,  speed: 4.8, scale: 0.95, fightStyle: 'skirmish' },
+      { id: 'orc',      label: 'Orc Berserker',    baseHex: '#425729', hp: 1.55, atk: 1.35, speed: 4.1, scale: 1.25, fightStyle: 'slam' },
+      { id: 'spider',   label: 'Dread Spider',     baseHex: '#3d3540', hp: 1.08, atk: 1.12, speed: 5.1, scale: 1.05, fightStyle: 'venom' },
+      { id: 'skeleton', label: 'Skeleton Knight',  baseHex: '#c8bfa8', hp: 1.15, atk: 1.15, speed: 4.3, scale: 1.05, fightStyle: 'duelist' },
+      { id: 'gargoyle', label: 'Stone Gargoyle',   baseHex: '#52657a', hp: 1.35, atk: 1.22, speed: 4.4, scale: 1.12, fightStyle: 'venom' },
+      { id: 'boar',     label: 'Razorback Boar',   baseHex: '#664733', hp: 1.25, atk: 1.08, speed: 5.0, scale: 1.0,  fightStyle: 'charge' },
+      { id: 'golem',    label: 'Runic Golem',      baseHex: '#645f59', hp: 2.1,  atk: 1.35, speed: 3.1, scale: 1.45, fightStyle: 'slam' },
+      { id: 'abyssal',  label: 'Abyssal Knight',   baseHex: '#4f243c', hp: 1.65, atk: 1.45, speed: 4.8, scale: 1.18, fightStyle: 'duelist' },
+      { id: 'wyvern',   label: 'Crimson Wyvern',   baseHex: '#8c3b2b', hp: 1.85, atk: 1.55, speed: 5.0, scale: 1.35, fightStyle: 'dragon' },
+      { id: 'minotaur', label: 'Horned Minotaur',  baseHex: '#69391e', hp: 2.0,  atk: 1.5,  speed: 4.2, scale: 1.5,  fightStyle: 'charge' },
+      { id: 'werewolf', label: 'Shadow Werewolf',  baseHex: '#454857', hp: 1.45, atk: 1.38, speed: 5.6, scale: 1.15, fightStyle: 'skirmish' },
+      { id: 'chimera',  label: 'Dread Chimera',    baseHex: '#6b3848', hp: 3.2,  atk: 1.85, speed: 4.6, scale: 1.7,  fightStyle: 'dragon' }
     ];
 
-    var BESTIARY_PREFIXES = [
-      'Moss', 'Bramble', 'Dawn', 'Dusk', 'Timber', 'Ash', 'Frost', 'Gale',
-      'Cinder', 'Iron', 'Amber', 'Obsidian', 'Gloom', 'Blight', 'Storm', 'Runic',
-      'Crystal', 'Void', 'Astral', 'Elder', 'Radiant', 'Shadow', 'Apex'
+    var REALM_BESTIARY_PREFIXES = [
+      ['Verdant', 'Bramble', 'Meadow', 'Briar'],
+      ['Timber', 'Hollow', 'Frostbark', 'Silver'],
+      ['Sunscorch', 'Dune', 'Sandstone', 'Mirage'],
+      ['Frostfang', 'Glacial', 'Rime', 'Boreal'],
+      ['Cinder', 'Magma', 'Ashen', 'Volcanic'],
+      ['Mire', 'Blight', 'Fen', 'Murk'],
+      ['Prism', 'Crystal', 'Runic', 'Amethyst'],
+      ['Storm', 'Tempest', 'Thunder', 'Gale'],
+      ['Void', 'Abyssal', 'Shadow', 'Eclipse'],
+      ['Astral', 'Monarch', 'Celestial', 'Sovereign']
     ];
 
     function pickMonsterTemperament(archetypeId, isBoss, seed) {
       if (isBoss) return 'hostile';
-      if (archetypeId === 'wolf' || archetypeId === 'orc' || archetypeId === 'drake' ||
-          archetypeId === 'minotaur' || archetypeId === 'wraith' || archetypeId === 'chimera') {
+      if (archetypeId === 'wolf' || archetypeId === 'orc' || archetypeId === 'wyvern' ||
+          archetypeId === 'minotaur' || archetypeId === 'abyssal' || archetypeId === 'werewolf' ||
+          archetypeId === 'chimera') {
         return 'hostile';
       }
-      if (archetypeId === 'slime' || archetypeId === 'elemental') return 'passive';
+      if (archetypeId === 'treant' || archetypeId === 'golem') return 'neutral';
       var r = Math.abs(Math.sin((seed || 1) * 12.9898) * 43758.5453) % 1;
-      if (r < 0.34) return 'passive';
+      if (r < 0.25) return 'passive';
       return 'neutral';
     }
 
@@ -118,11 +126,13 @@
           var isBoss = (v === count - 1) || (arch.id === 'chimera' && v % 4 === 3);
           var lv = Math.max(1, REALMS[realmIdx].minLv + (v % 5) + (isBoss ? 3 : 0));
           var tint = 0.72 + ((v * 17 + a * 31) % 52) / 100;
-          var pref = BESTIARY_PREFIXES[(v + a * 2) % BESTIARY_PREFIXES.length];
+          var rPrefs = REALM_BESTIARY_PREFIXES[realmIdx] || REALM_BESTIARY_PREFIXES[0];
+          var pref = rPrefs[(v + a) % rPrefs.length];
           list.push({
             id: 'm_' + idx,
             name: (isBoss ? '👑 ' : '') + pref + ' ' + arch.label,
             archetype: arch.id,
+            fightStyle: arch.fightStyle || 'skirmish',
             realm: realmIdx,
             level: lv,
             boss: isBoss,
@@ -228,6 +238,7 @@
       xpToNext: 80,
       gold: 25,
       wood: 0,
+      ore: 0,
       potions: 3,
       tp: 2,
       hp: 120,
@@ -235,9 +246,23 @@
       mp: 60,
       maxMp: 60,
       blocking: false,
+      blockStartAt: 0,
+      parryEmpowered: false,
       attackCd: 0,
       slashAnim: 0,
+      slashType: 0,
+      comboStep: 0,
+      cleaveCd: 0,
+      dashCd: 0,
+      dashTimer: 0,
       cooldowns: [0, 0, 0, 0],
+      rank: 'E',
+      questIdx: 0,
+      questProg: {},
+      shadowCharges: 2,
+      skills: { mining: { level: 1, xp: 0 }, woodcutting: { level: 1, xp: 0 }, smithing: { level: 1, xp: 0 } },
+      cameraMode: 'third',
+      discoveredWaystones: {},
       inventory: makeStarterItems(),
       equipped: { weapon: 'start_sword', shield: 'start_shield', helmet: null, armor: null, gloves: null, boots: null, ring: null, amulet: null },
       talents: {},
@@ -256,8 +281,10 @@
     var worldGroup = null, weaponRig = null, swordMesh = null, swordBladeMat = null, shieldGroup = null, shieldMat = null;
     var weaponRigSetVisuals = null, weaponGlbMats = [], shieldGlbMats = [], rigBase = null;
     var slashArcMesh = null, slashArcMat = null;
-    var trees = [], gatherNodes = [], monsters = [], groundDrops = [], projectiles = [], particles = [], vfxEffects = [], landmarks = [];
-    var portalMesh = null, buyerNpc = null, groundMesh = null, hemiLight = null, sunLight = null, rimLight = null;
+    var heroCtrl = null, activeStreamedWorld = null;
+    var trees = [], gatherNodes = [], monsters = [], guards = [], shadowAllies = [], telegraphs = [], activeRaid = null;
+    var groundDrops = [], projectiles = [], particles = [], vfxEffects = [], landmarks = [];
+    var portalMesh = null, buyerNpc = null, blacksmithNpc = null, groundMesh = null, hemiLight = null, sunLight = null, rimLight = null;
     var waterMat = null, grassUniforms = { uTime: { value: 0 } };
     var poolLights = { portal: null, lanterns: [], flash: null, flashTimer: 0 };
     var galaxyTex = null;
@@ -267,6 +294,7 @@
     var nearestInteract = null;
     var titleAngle = 0;
     var animTime = 0;
+    var comboResetTimer = 0;
     var lastFrameAt = 0;
     var audioCtx = null;
 
@@ -282,6 +310,9 @@
 
     function getTerrainHeight(x, z, realmOverride) {
       var rIdx = realmOverride !== undefined ? realmOverride : state.realm;
+      if (window.WorldEngine && window.WorldEngine.getTerrainHeight) {
+        return window.WorldEngine.getTerrainHeight(x, z, rIdx);
+      }
       var h = Math.sin(x * 0.045) * Math.cos(z * 0.042) * 2.2 + Math.sin((x + z) * 0.025) * 1.4;
       if (rIdx === 0) {
         var d = Math.hypot(x, z);
@@ -299,6 +330,49 @@
         }
       }
       return h;
+    }
+
+    function getRankDmgMult() {
+      var RS = window.RpgSystems;
+      if (!RS) return 1.0;
+      return (RS.getRankInfo(state.rank) || { dmgMult: 1.0 }).dmgMult || 1.0;
+    }
+
+    function advanceQuest(key, amt, optRealm) {
+      var RS = window.RpgSystems;
+      if (!RS || state.questIdx >= RS.QUEST_CHAPTERS.length) return;
+      var q = RS.QUEST_CHAPTERS[state.questIdx];
+      if (!q || !q.goals) return;
+      if (key === 'realmKill' && q.goals.realm !== undefined && optRealm !== q.goals.realm) return;
+      if (q.goals[key] === undefined) return;
+      state.questProg[key] = Math.min(q.goals[key], (state.questProg[key] || 0) + (amt || 1));
+
+      var complete = true;
+      var gKeys = Object.keys(q.goals);
+      for (var i = 0; i < gKeys.length; i++) {
+        var gk = gKeys[i];
+        if (gk === 'realm') continue;
+        if ((state.questProg[gk] || 0) < q.goals[gk]) { complete = false; break; }
+      }
+      if (complete) {
+        var rw = q.rewards || {};
+        if (rw.xp) state.xp += rw.xp;
+        if (rw.gold) state.gold += rw.gold;
+        if (rw.tp) state.tp += rw.tp;
+        if (rw.potions) state.potions += rw.potions;
+        var rankOrder = ['E', 'D', 'C', 'B', 'A', 'S', 'M'];
+        if (q.rankReward && rankOrder.indexOf(q.rankReward) > rankOrder.indexOf(state.rank)) {
+          state.rank = q.rankReward;
+        }
+        state.questIdx += 1;
+        state.questProg = {};
+        playTone(587, 0.16, 'triangle', 0.08);
+        setTimeout(function () { playTone(880, 0.25, 'triangle', 0.09); }, 130);
+        showToast('Quest Complete! Ascended to ' + (RS.getRankInfo(state.rank).title) + '!', 3200);
+        checkLevelUp();
+        recomputeBuffs();
+        saveGame();
+      }
     }
 
     function playTone(freq, dur, type, vol) {
@@ -369,7 +443,10 @@
         var payload = {
           realm: state.realm, maxRealmUnlocked: state.maxRealmUnlocked,
           level: state.level, xp: state.xp, xpToNext: state.xpToNext,
-          gold: state.gold, wood: state.wood, potions: state.potions, tp: state.tp,
+          gold: state.gold, wood: state.wood, ore: state.ore, potions: state.potions, tp: state.tp,
+          rank: state.rank, questIdx: state.questIdx, questProg: state.questProg,
+          shadowCharges: state.shadowCharges, skills: state.skills,
+          cameraMode: state.cameraMode, discoveredWaystones: state.discoveredWaystones,
           inventory: state.inventory, equipped: state.equipped,
           talents: state.talents, bestiaryKills: state.bestiaryKills,
           uidCounter: state.uidCounter
@@ -384,9 +461,16 @@
         if (!raw) return;
         var d = JSON.parse(raw);
         if (!d || typeof d !== 'object') return;
-        ['realm','maxRealmUnlocked','level','xp','xpToNext','gold','wood','potions','tp','uidCounter'].forEach(function (k) {
+        ['realm','maxRealmUnlocked','level','xp','xpToNext','gold','wood','ore','potions','tp','uidCounter','questIdx','shadowCharges'].forEach(function (k) {
           if (typeof d[k] === 'number' && isFinite(d[k])) state[k] = d[k];
         });
+        if (typeof d.rank === 'string') state.rank = d.rank;
+        if (typeof d.cameraMode === 'string') state.cameraMode = d.cameraMode;
+        if (d.questProg && typeof d.questProg === 'object') state.questProg = d.questProg;
+        if (d.skills && typeof d.skills === 'object') {
+          state.skills = Object.assign({ mining: { level: 1, xp: 0 }, woodcutting: { level: 1, xp: 0 }, smithing: { level: 1, xp: 0 } }, d.skills);
+        }
+        if (d.discoveredWaystones && typeof d.discoveredWaystones === 'object') state.discoveredWaystones = d.discoveredWaystones;
         if (Array.isArray(d.inventory) && d.inventory.length) state.inventory = d.inventory;
         if (d.equipped && typeof d.equipped === 'object') state.equipped = Object.assign({}, state.equipped, d.equipped);
         if (d.talents && typeof d.talents === 'object') state.talents = d.talents;
@@ -555,7 +639,8 @@
       m.dead = true;
       m.provoked = false;
       m.slowTimer = 0;
-      m.respawnTimer = m.def.boss ? 28 : 16;
+      m.telegraph = null;
+      m.respawnTimer = m.raidGateId ? 999999 : (m.def.boss ? 28 : 16);
       if (m.group) m.group.visible = false;
       if (targetMonster === m) targetMonster = null;
 
@@ -566,6 +651,38 @@
       state.bestiaryKills[m.def.id] = (state.bestiaryKills[m.def.id] || 0) + 1;
       spawnFloatText('+' + xpGain + ' XP  +' + goldGain + 'g', '#ffe06b');
       checkLevelUp();
+
+      advanceQuest('kill', 1, state.realm);
+      advanceQuest('realmKill', 1, state.realm);
+      if (m.def.boss) {
+        advanceQuest('bossKill', 1, state.realm);
+        state.shadowCharges = Math.min(5, (state.shadowCharges || 0) + 1);
+        showToast('Shadow Essence +1! Press ARISE (Q) to summon.', 2400);
+      }
+
+      if (m.raidGateId && activeRaid && activeRaid.id === m.raidGateId) {
+        var remaining = monsters.some(function (om) { return !om.dead && om.raidGateId === activeRaid.id; });
+        if (!remaining) {
+          if (activeRaid.stage === 1) {
+            activeRaid.stage = 2;
+            spawnRaidBossForGate(activeRaid.gate);
+          } else {
+            activeRaid.gate.cleared = true;
+            if (activeRaid.gate.group && activeRaid.gate.group.userData.vortex) {
+              activeRaid.gate.group.userData.vortex.visible = false;
+            }
+            var rBonusXp = Math.round(120 * (1 + state.realm * 0.9));
+            var rBonusGold = Math.round(55 * (1 + state.realm * 0.8));
+            state.xp += rBonusXp; state.gold += rBonusGold;
+            state.shadowCharges = Math.min(5, (state.shadowCharges || 0) + 2);
+            showToast('RAID GATE CLEARED! +' + rBonusXp + ' XP, +' + rBonusGold + 'g, +2 Shadow Charges!', 3400);
+            spawnFloatText('GATE CLEARED!', '#38bdf8');
+            advanceQuest('gate', 1, state.realm);
+            checkLevelUp();
+            activeRaid = null;
+          }
+        }
+      }
 
       var drops = m.def.boss ? 2 : (Math.random() < clamp(0.76 + (buffs.lootLuck || 0) * 0.004, 0, 1) ? 1 : 0);
       for (var i = 0; i < drops; i++) {
@@ -689,7 +806,7 @@
       renderer.setSize(w, h, false);
 
       if (!camera) {
-        camera = new THREE.PerspectiveCamera(65, w / h, 0.1, 280);
+        camera = new THREE.PerspectiveCamera(65, w / h, 0.1, 1800);
       } else {
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
@@ -766,6 +883,10 @@
       var w = getEquippedItem('weapon');
       var sh = getEquippedItem('shield');
       if (weaponRigSetVisuals) weaponRigSetVisuals(w, sh);
+      if (heroCtrl && heroCtrl.setEquipment) heroCtrl.setEquipment(w, sh);
+      if (heroCtrl && heroCtrl.slashTrailMat) {
+        heroCtrl.slashTrailMat.color.setHex(w ? (RARITY_HEX[w.rarity] || 0xffe49c) : 0xffe49c);
+      }
       if (swordBladeMat) {
         swordBladeMat.color.setHex(w ? (RARITY_HEX[w.rarity] || 0xd9e4f2) : 0xd9e4f2);
         swordBladeMat.emissiveIntensity = (w && (w.rarity === 'legendary' || w.rarity === 'mythic' || w.rarity === 'cosmic')) ? 0.5 : 0;
@@ -925,6 +1046,8 @@
     }
 
     /* ==================== REALM / WORLD BUILDER ==================== */
+    var skyDomeGroup = null;
+
     function clearWorld() {
       if (worldGroup) {
         scene.remove(worldGroup);
@@ -933,8 +1056,11 @@
       groundDrops.forEach(function (d) {
         if (d.labelEl && d.labelEl.parentNode) d.labelEl.parentNode.removeChild(d.labelEl);
       });
-      trees = []; gatherNodes = []; monsters = []; groundDrops = []; projectiles = []; particles = []; vfxEffects = []; landmarks = [];
-      portalMesh = null; buyerNpc = null; waterMat = null; targetMonster = null; nearestLoot = null; nearestInteract = null;
+      trees = []; gatherNodes = []; monsters = []; guards = []; shadowAllies = []; telegraphs = [];
+      activeRaid = null; activeStreamedWorld = null; skyDomeGroup = null;
+      groundDrops = []; projectiles = []; particles = []; vfxEffects = []; landmarks = [];
+      portalMesh = null; buyerNpc = null; blacksmithNpc = null; waterMat = null;
+      targetMonster = null; nearestLoot = null; nearestInteract = null;
       poolLights.flashTimer = 0;
       if (poolLights.flash) poolLights.flash.intensity = 0;
       var ll = document.getElementById('loot-labels'); if (ll) ll.textContent = '';
@@ -958,6 +1084,91 @@
       return g;
     }
 
+    function spawnMonsterInstance(def, mx, mz, opts) {
+      opts = opts || {};
+      var waterLv = (window.WorldEngine && window.WorldEngine.getWaterLevel) ? window.WorldEngine.getWaterLevel(state.realm) : -0.3;
+      var my = getTerrainHeight(mx, mz);
+      if (my < waterLv + 0.35) {
+        mx += 14; mz += 12;
+        my = getTerrainHeight(mx, mz);
+      }
+      var hpMult = opts.hpMult || 1;
+      var atkMult = opts.atkMult || 1;
+      var scaledDef = (hpMult === 1 && atkMult === 1 && !opts.scaleMult && !opts.boss)
+        ? def
+        : Object.assign({}, def, {
+            maxHp: Math.round(def.maxHp * hpMult),
+            atk: Math.round(def.atk * atkMult),
+            boss: opts.boss || def.boss,
+            temperament: opts.provoked ? 'hostile' : def.temperament,
+            scale: def.scale * (opts.scaleMult || 1)
+          });
+      var mg = buildMonsterMesh(scaledDef);
+      mg.position.set(mx, my, mz);
+      worldGroup.add(mg);
+      var mObj = {
+        def: scaledDef, group: mg, hp: scaledDef.maxHp, maxHp: scaledDef.maxHp,
+        homeX: mx, homeZ: mz, wanderX: mx, wanderZ: mz, wanderTimer: 1 + Math.random() * 3,
+        dead: false, provoked: !!opts.provoked, slowTimer: 0, stunTimer: 0,
+        attackTimer: 0.9 + Math.random(), specialTimer: 3.2 + Math.random() * 4.5,
+        respawnTimer: 0, hitFlash: 0, moving: false,
+        raidGateId: opts.raidGateId || null,
+        pendingTelegraph: null
+      };
+      monsters.push(mObj);
+      return mObj;
+    }
+
+    function spawnRaidBossForGate(gate) {
+      var pool = BESTIARY.filter(function (b) { return b.realm === state.realm; });
+      if (!pool.length) pool = BESTIARY.slice(0, 20);
+      var bossDef = pool.find(function (b) { return b.boss; }) || pool[pool.length - 1];
+      var gx = gate.def.x + 5, gz = gate.def.z + 4;
+      spawnMonsterInstance(bossDef, gx, gz, {
+        hpMult: 1.9, atkMult: 1.35, scaleMult: 1.24, boss: true, provoked: true, raidGateId: gate.def.id
+      });
+      showToast('RAID BOSS EMERGED: ' + bossDef.name + '!', 3200);
+      playTone(130, 0.35, 'sawtooth', 0.08);
+    }
+
+    function triggerRaidGate(gate) {
+      if (!gate || gate.cleared) return;
+      if (activeRaid) {
+        showToast('Finish your active Raid Gate wave first!', 2200);
+        return;
+      }
+      activeRaid = { id: gate.def.id, gate: gate, stage: 1 };
+      var pool = BESTIARY.filter(function (b) { return b.realm === state.realm; });
+      if (!pool.length) pool = BESTIARY.slice(0, 20);
+      for (var k = 0; k < 3; k++) {
+        var ang = (k / 3) * Math.PI * 2;
+        var def = pool[(k * 4 + 2) % pool.length];
+        spawnMonsterInstance(def, gate.def.x + Math.cos(ang) * 7.5, gate.def.z + Math.sin(ang) * 7.5, {
+          hpMult: 1.3, atkMult: 1.15, provoked: true, raidGateId: gate.def.id
+        });
+      }
+      spawnPainterlyBurst(gate.def.x, getTerrainHeight(gate.def.x, gate.def.z) + 2.0, gate.def.z, gate.def.red ? '#ef4444' : '#38bdf8', 18, 2.8);
+      playTone(195, 0.25, 'sawtooth', 0.08);
+      showToast('RAID GATE BREACHED (' + gate.def.rank + ') — Defeat the Vanguard!', 3000);
+    }
+
+    function spawnGuardUnit(waypoints, startIdx) {
+      if (!window.OrganicModels || !window.OrganicModels.buildAnimatedGuardOrNpc) return;
+      var wp0 = waypoints[startIdx || 0];
+      var ref = window.OrganicModels.buildAnimatedGuardOrNpc('assets/cc0/village/knight_guard.glb', 1.92, 0);
+      var gy = getTerrainHeight(wp0[0], wp0[1]);
+      ref.group.position.set(wp0[0], gy, wp0[1]);
+      worldGroup.add(ref.group);
+      guards.push({
+        ref: ref,
+        waypoints: waypoints,
+        wpIdx: ((startIdx || 0) + 1) % waypoints.length,
+        waitTimer: 0.4 + Math.random() * 0.8,
+        attackCd: 0,
+        moving: false
+      });
+    }
+
     function loadRealm(realmIdx, spawnAtPortal) {
       clearWorld();
       state.realm = clamp(realmIdx, 0, REALMS.length - 1);
@@ -969,35 +1180,13 @@
       scene.add(worldGroup);
 
       scene.background = new THREE.Color(realm.sky);
-      scene.fog = new THREE.FogExp2(realm.fog, 0.0072);
+      scene.fog = new THREE.FogExp2(realm.fog, 0.0024);
       if (hemiLight) hemiLight.color.set(realm.sky);
 
       // Painterly Sky Dome & Horizon Sun/Moon Glow
       if (PA && PA.buildSkyDome) {
-        worldGroup.add(PA.buildSkyDome(realm));
-      }
-
-      // 360° Distant Hazy Mountain Ring for Witcher 3 / Elder Scrolls horizon depth
-      if (OM) {
-        var mtnGeo = new THREE.CylinderGeometry(168, 195, 42, 64, 4, true);
-        var mPos = mtnGeo.attributes.position;
-        for (var mi = 0; mi < mPos.count; mi++) {
-          var mx = mPos.getX(mi), my = mPos.getY(mi), mz = mPos.getZ(mi);
-          if (my > -10) {
-            var ang = Math.atan2(mz, mx);
-            var peak = Math.sin(ang * 5 + realm.id) * 14 + Math.cos(ang * 11 - realm.id * 2) * 8 + Math.sin(ang * 23) * 4;
-            mPos.setY(mi, my + peak * ((my + 21) / 42));
-          }
-        }
-        mtnGeo.computeVertexNormals();
-        var mtnMat = OM.makePainterlyMat({
-          color: new THREE.Color(realm.fog).lerp(new THREE.Color(realm.groundAlt || realm.ground), 0.36),
-          roughness: 0.96,
-          side: THREE.DoubleSide
-        });
-        var mtnRing = new THREE.Mesh(mtnGeo, mtnMat);
-        mtnRing.position.y = 8;
-        worldGroup.add(mtnRing);
+        skyDomeGroup = PA.buildSkyDome(realm);
+        worldGroup.add(skyDomeGroup);
       }
 
       // Procedural PBR Environment Map + Poly Haven Equirectangular Sky/Meadow Bounce
@@ -1033,55 +1222,27 @@
         } catch (_) {}
       }
 
-      // Sculpted 96x96 High-Detail Terrain with full multi-map PBR + biome vertex shading
-      var geo = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 96, 96);
-      geo.rotateX(-Math.PI / 2);
-      var pos = geo.attributes.position;
-      var vCols = new Float32Array(pos.count * 3);
-      for (var i = 0; i < pos.count; i++) {
-        var gx = pos.getX(i), gz = pos.getZ(i);
-        var gy = getTerrainHeight(gx, gz);
-        pos.setY(i, gy);
-
-        // Natural valley grass shading + damp soil around pond & trail verges
-        var shade = clamp(0.84 + gy * 0.07, 0.68, 1.14);
-        var cr = shade, cg = shade, cb = shade * 0.97;
-        if (state.realm === 0) {
-          cr *= 0.88; cg *= 1.05; cb *= 0.82;
-          if (gy < -0.15) {
-            cr *= 0.78; cg *= 0.80; cb *= 0.76;
-          }
-          var pathDist = Math.abs(gx) + Math.max(0, gz - 12) * 0.6;
-          if (gz > -13 && gz < 18 && pathDist < 3.6) {
-            var pf = 1 - pathDist / 3.6;
-            cr = cr * (1 - pf * 0.35) + 1.05 * pf * 0.35;
-            cg = cg * (1 - pf * 0.35) + 0.91 * pf * 0.35;
-            cb = cb * (1 - pf * 0.35) + 0.72 * pf * 0.35;
-          }
-        }
-        vCols[i * 3] = cr;
-        vCols[i * 3 + 1] = cg;
-        vCols[i * 3 + 2] = cb;
+      // Build 144x Large Chunk-Streamed Open World (Rivers, Bridges, Villages, Ores, Volcanos, Raid Gates)
+      if (window.WorldEngine && window.WorldEngine.createStreamedWorld) {
+        activeStreamedWorld = window.WorldEngine.createStreamedWorld(worldGroup, realm, {
+          grassUniforms: grassUniforms,
+          landmarks: landmarks,
+          buildTuftGeo: buildGrassTuftClusterGeo
+        });
+        trees = activeStreamedWorld.activeChunkTrees;
+      } else {
+        // Fallback single-mesh terrain if WorldEngine unavailable
+        var geo = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 96, 96);
+        geo.rotateX(-Math.PI / 2);
+        var pos = geo.attributes.position;
+        for (var i = 0; i < pos.count; i++) pos.setY(i, getTerrainHeight(pos.getX(i), pos.getZ(i)));
+        geo.computeVertexNormals();
+        var tTex = PA ? PA.makeTerrainTextures(realm) : {};
+        var groundMat = OM ? OM.makePainterlyMat({ color: 0xffffff, map: tTex.map || null, roughness: 0.94 }) : new THREE.MeshToonMaterial({ color: realm.ground, gradientMap: toonGrad });
+        groundMesh = new THREE.Mesh(geo, groundMat);
+        groundMesh.receiveShadow = true;
+        worldGroup.add(groundMesh);
       }
-      geo.setAttribute('color', new THREE.BufferAttribute(vCols, 3));
-      geo.computeVertexNormals();
-
-      var tTex = PA ? PA.makeTerrainTextures(realm) : {};
-      var groundMat = OM
-        ? OM.makePainterlyMat({
-            color: 0xffffff,
-            map: tTex.map || null,
-            normalMap: tTex.normalMap || null,
-            normalScale: new THREE.Vector2(1.25, 1.25),
-            roughnessMap: tTex.roughnessMap || null,
-            roughness: tTex.roughnessMap ? 1.0 : 0.94,
-            envMapIntensity: 0.55,
-            vertexColors: true
-          })
-        : new THREE.MeshToonMaterial({ color: realm.ground, gradientMap: toonGrad });
-      groundMesh = new THREE.Mesh(geo, groundMat);
-      groundMesh.receiveShadow = true;
-      worldGroup.add(groundMesh);
 
       var millX = -34, millZ = 24;
       var wtX = state.realm === 0 ? 38 : Math.cos(state.realm * 1.4) * 44;
@@ -1111,9 +1272,7 @@
 
         // Two cozy timber-frame cottages
         [[-10.5, -7.2, 0.48], [10.8, -8.2, -0.45]].forEach(function (c) {
-          if (OM && OM.buildOrganicCottage) {
-            worldGroup.add(OM.buildOrganicCottage(c[0], c[1], c[2]));
-          }
+          if (OM && OM.buildOrganicCottage) worldGroup.add(OM.buildOrganicCottage(c[0], c[1], c[2]));
         });
 
         // Warm glowing village lantern posts
@@ -1125,11 +1284,22 @@
           });
         }
 
-        // Sculpted Timber Buyer NPC
+        // Animated Merchant & Blacksmith NPCs
         if (OM && OM.buildTimberBuyerNpc) {
           buyerNpc = OM.buildTimberBuyerNpc();
           worldGroup.add(buyerNpc);
         }
+        if (OM && OM.buildAnimatedGuardOrNpc) {
+          blacksmithNpc = OM.buildAnimatedGuardOrNpc('assets/cc0/village/blacksmith_npc.glb', 1.88, -1.1);
+          blacksmithNpc.group.position.set(11.6, getTerrainHeight(11.6, -1.6), -1.6);
+          worldGroup.add(blacksmithNpc.group);
+        }
+
+        // Patrolling Animated Visored Knight Guards in Sunlit Haven & Bridges
+        spawnGuardUnit([[-5.5, 4.0], [-5.5, -5.5], [5.5, -5.5], [5.5, 4.0]], 0);
+        spawnGuardUnit([[3.8, 12], [2.2, 26], [3.5, 38], [2.2, 26]], 1);
+        spawnGuardUnit([[-14, 10], [-23, 17], [-31, 23], [-23, 17]], 0);
+        spawnGuardUnit([[-255, 174], [-265, 174], [-265, 186], [-255, 186]], 0);
 
         // Witcher-style Windmill on the western hillside & Split-rail Fences
         if (OM && OM.buildWindmill) {
@@ -1144,39 +1314,24 @@
           worldGroup.add(OM.buildWoodenFence([[-16, 12], [-22, 17], [-28, 21]], getTerrainHeight));
         }
 
-        // Rippling Normal-Mapped Reflective Pond Water at (24, 26)
-        if (PA && PA.makeWaterNormalMap) {
-          var wNorm = PA.makeWaterNormalMap();
-          waterMat = new THREE.MeshStandardMaterial({
-            color: 0x2a4547,
-            normalMap: wNorm,
-            normalScale: new THREE.Vector2(0.55, 0.55),
-            roughness: 0.08,
-            metalness: 0.28,
-            envMapIntensity: 1.9,
-            transparent: true,
-            opacity: 0.88
-          });
-          var pondMesh = new THREE.Mesh(new THREE.CircleGeometry(10.2, 32), waterMat);
-          pondMesh.rotation.x = -Math.PI / 2;
-          pondMesh.position.set(24, -0.22, 26);
-          pondMesh.receiveShadow = true;
-          worldGroup.add(pondMesh);
-
-          if (OM && OM.buildOrganicBoulder) {
-            for (var sb = 0; sb < 5; sb++) {
-              var sba = sb * 1.25 + 0.4;
-              var sbx = 24 + Math.cos(sba) * 9.1, sbz = 26 + Math.sin(sba) * 9.1;
-              var shoreRock = OM.buildOrganicBoulder(realm.groundAlt, 0.85 + (sb % 3) * 0.25, sb + 12.1);
-              shoreRock.position.set(sbx, getTerrainHeight(sbx, sbz) + 0.1, sbz);
-              shoreRock.rotation.y = sba;
-              worldGroup.add(shoreRock);
-            }
+        // Shoreline rocks around the Sunlit Haven pond
+        if (OM && OM.buildOrganicBoulder) {
+          for (var sb = 0; sb < 5; sb++) {
+            var sba = sb * 1.25 + 0.4;
+            var sbx = 24 + Math.cos(sba) * 9.5, sbz = 26 + Math.sin(sba) * 9.5;
+            var shoreRock = OM.buildOrganicBoulder(realm.groundAlt, 0.85 + (sb % 3) * 0.25, sb + 12.1);
+            shoreRock.position.set(sbx, getTerrainHeight(sbx, sbz) + 0.1, sbz);
+            shoreRock.rotation.y = sba;
+            worldGroup.add(shoreRock);
           }
         }
+      } else {
+        // Patrol Guards guarding Frontier Outpost & Keep in Realms 1-9
+        spawnGuardUnit([[-6, 6], [6, 6], [6, -5], [-6, -5]], 0);
+        spawnGuardUnit([[234, -196], [246, -196], [246, -184], [234, -184]], 1);
       }
 
-      // Winding Dirt Roads / Trails (ground-hugging PBR road ribbons)
+      // Winding Dirt Roads / Trails around starting plaza
       if (OM && OM.buildDirtRoadRibbon && PA && PA.makeDirtRoadTextures) {
         var roadTex = PA.makeDirtRoadTextures(realm);
         if (state.realm === 0) {
@@ -1188,7 +1343,7 @@
         }
       }
 
-      // Hilltop Stone Watchtower for skyline depth across all realms
+      // Hilltop Stone Watchtower near starting valley
       if (OM && OM.buildStoneWatchtower) {
         var tower = OM.buildStoneWatchtower(wtX, wtZ, state.realm * 0.8 + 2.4);
         tower.position.y = getTerrainHeight(wtX, wtZ) - 0.2;
@@ -1202,44 +1357,12 @@
         worldGroup.add(portalMesh);
       }
 
-      // 110 Choppable Organic Trees (avoiding pond, mill, and watchtower footprints)
-      for (var t = 0; t < TREE_COUNT; t++) {
-        var tx, tz;
-        if (state.realm === 0 && t < 8) {
-          var a8 = (t / 8) * Math.PI * 2 + 0.25;
-          var r8 = 21 + (t % 2) * 3.5;
-          tx = Math.cos(a8) * r8; tz = Math.sin(a8) * r8;
-        } else {
-          var ang = (t * 2.39996) + state.realm;
-          var rad = (state.realm === 0 ? 27 : 14) + ((t * 19.7) % (WORLD_HALF - 34));
-          tx = clamp(Math.cos(ang) * rad, -WORLD_HALF + 8, WORLD_HALF - 8);
-          tz = clamp(Math.sin(ang) * rad, -WORLD_HALF + 8, WORLD_HALF - 8);
-        }
-        if (state.realm === 0) {
-          if (Math.hypot(tx - 24, tz - 26) < 12.2) { tx -= 13; tz -= 9; }
-          if (Math.hypot(tx - millX, tz - millZ) < 6.8) { tx -= 8; }
-        }
-        if (Math.hypot(tx - wtX, tz - wtZ) < 6.8) { tx += 8; tz += 6; }
-
-        var ty = getTerrainHeight(tx, tz);
-        var treeBuilt = OM && OM.buildOrganicTree
-          ? OM.buildOrganicTree(realm, t)
-          : { group: new THREE.Group(), pivot: new THREE.Group() };
-        treeBuilt.group.position.set(tx, ty, tz);
-        worldGroup.add(treeBuilt.group);
-        trees.push({
-          group: treeBuilt.group, pivot: treeBuilt.pivot,
-          x: tx, z: tz, y: ty, hp: 3, maxHp: 3,
-          felled: false, fallAmt: 0, fallDir: Math.random() * Math.PI * 2, shake: 0, respawn: 0
-        });
-      }
-
-      // 24 Sculpted Crystal & Ore Gather Nodes
-      for (var gn = 0; gn < NODE_COUNT; gn++) {
-        var na = (gn / NODE_COUNT) * Math.PI * 2 + state.realm * 0.7;
-        var nr = 24 + ((gn * 17) % 72);
+      // Arcane Crystal Nodes near the starting valley (complementing chunk-streamed Mining Ore Veins!)
+      for (var gn = 0; gn < 12; gn++) {
+        var na = (gn / 12) * Math.PI * 2 + state.realm * 0.7;
+        var nr = 28 + ((gn * 19) % 72);
         var nx = Math.cos(na) * nr, nz = Math.sin(na) * nr;
-        if (state.realm === 0 && Math.hypot(nx - 24, nz - 26) < 11) { nx -= 12; }
+        if (state.realm === 0 && Math.hypot(nx - 24, nz - 26) < 12) { nx -= 14; }
         var ny = getTerrainHeight(nx, nz);
         var kind = gn % 2 === 0 ? 'crystal' : 'ore';
         var ng = OM && OM.buildGatherNode ? OM.buildGatherNode(kind, realm, gn) : new THREE.Group();
@@ -1248,58 +1371,11 @@
         gatherNodes.push({ group: ng, x: nx, z: nz, y: ny, active: true, respawn: 0, kind: kind });
       }
 
-      // Wind-Swaying Instanced Grass & Wildflower Tufts (1 draw call for 460 tufts!)
-      if (PA && PA.makeGrassTuftTexture && THREE.InstancedMesh) {
-        var tuftCount = 460;
-        var grassTex = PA.makeGrassTuftTexture(realm.ground, realm.accent);
-        var tuftGeo = buildGrassTuftClusterGeo();
-        var tuftMat = new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.35, side: THREE.DoubleSide });
-        tuftMat.onBeforeCompile = function (shader) {
-          shader.uniforms.uTime = grassUniforms.uTime;
-          shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader.replace(
-            '#include <begin_vertex>',
-            '#include <begin_vertex>\n  float wPhase = position.x * 0.7;\n  #ifdef USE_INSTANCING\n  wPhase = instanceMatrix[3][0] * 0.42 + instanceMatrix[3][2] * 0.36;\n  #endif\n  float sway = sin(uTime * 1.9 + wPhase) * 0.14 * uv.y;\n  transformed.x += sway;\n  transformed.z += sway * 0.45;'
-          );
-        };
-        var tuftMesh = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCount);
-        var dummy = new THREE.Object3D();
-        var placed = 0;
-        for (var gi = 0; gi < tuftCount * 2 && placed < tuftCount; gi++) {
-          var ga = gi * 2.39996 + state.realm * 1.7;
-          var gr = 17.5 + ((gi * 23.1) % (WORLD_HALF - 22));
-          var gx2 = Math.cos(ga) * gr, gz2 = Math.sin(ga) * gr;
-          if (state.realm === 0 && (Math.hypot(gx2, gz2) < 16.5 || Math.hypot(gx2 - 24, gz2 - 26) < 8.8)) continue;
-          dummy.position.set(gx2, getTerrainHeight(gx2, gz2) - 0.04, gz2);
-          dummy.rotation.set(0, (gi * 1.17) % (Math.PI * 2), 0);
-          var gs = 0.78 + ((gi * 13) % 10) * 0.07;
-          dummy.scale.set(gs, gs * (0.85 + (gi % 4) * 0.14), gs);
-          dummy.updateMatrix();
-          tuftMesh.setMatrixAt(placed++, dummy.matrix);
-        }
-        tuftMesh.count = placed;
-        tuftMesh.instanceMatrix.needsUpdate = true;
-        worldGroup.add(tuftMesh);
-      }
-
-      // Sculpted Fieldstone Perimeter Boulders + Poly Haven 3D Photogrammetry Props
-      if (OM && OM.buildOrganicBoulder) {
-        var bCount = (THREE.GLTFLoader && state.realm <= 5) ? 12 : 32;
-        for (var bi = 0; bi < bCount; bi++) {
-          var ba = bi * 2.71 + state.realm * 0.9;
-          var br = 24 + ((bi * 29) % 82);
-          var bx = Math.cos(ba) * br, bz = Math.sin(ba) * br;
-          if (state.realm === 0 && Math.hypot(bx - 24, bz - 26) < 10.5) continue;
-          var boulder = OM.buildOrganicBoulder(realm.groundAlt, 0.75 + (bi % 4) * 0.38, bi + state.realm * 7);
-          boulder.position.set(bx, getTerrainHeight(bx, bz) + 0.12, bz);
-          boulder.rotation.y = ba;
-          worldGroup.add(boulder);
-        }
-      }
       if (OM && OM.populatePolyHavenProps) {
         OM.populatePolyHavenProps(worldGroup, realm, getTerrainHeight, lanternPosts);
       }
 
-      // Sync pooled dynamic PointLights without shader recompilation
+      // Sync pooled dynamic PointLights
       if (poolLights.portal) {
         poolLights.portal.color.set(realm.accent);
         poolLights.portal.position.set(0, getTerrainHeight(0, -10) + 2.5, -10);
@@ -1316,27 +1392,27 @@
         }
       }
 
-      // Spawn Monsters from realm-matched BESTIARY
+      // Spawn 42 Animated Legged Monsters distributed across near wilds (26-140m) and far regions (140-620m)
       var pool = BESTIARY.filter(function (b) { return b.realm === state.realm; });
       if (!pool.length) pool = BESTIARY.slice(0, 20);
+      var pois = (window.WorldEngine && window.WorldEngine.getPoiSpecs) ? window.WorldEngine.getPoiSpecs(state.realm) : [];
+      var bossPool = pool.filter(function (b) { return b.boss; });
+      var primaryBoss = bossPool[0] || pool[pool.length - 1];
+
       for (var mIdx = 0; mIdx < MONSTER_COUNT; mIdx++) {
-        var def = mIdx === 0 ? (pool.find(function (b) { return b.boss; }) || pool[pool.length - 1]) : pool[mIdx % pool.length];
-        var ma = (mIdx / MONSTER_COUNT) * Math.PI * 2 + Math.random() * 0.2;
-        var mr = mIdx === 0 ? 44 : (26 + ((mIdx * 11) % 68));
+        var def = (mIdx === 0 || mIdx === 20 || mIdx === 35) ? (bossPool[mIdx % Math.max(1, bossPool.length)] || primaryBoss) : pool[mIdx % pool.length];
+        var ma = (mIdx * 2.39996) + state.realm * 0.7;
+        var mr = mIdx === 0 ? 44 : (mIdx < 22 ? (28 + ((mIdx * 13) % 105)) : (155 + ((mIdx * 37) % 460)));
         var mx = Math.cos(ma) * mr, mz = Math.sin(ma) * mr;
-        var my = getTerrainHeight(mx, mz);
-        var mg = buildMonsterMesh(def);
-        mg.position.set(mx, my, mz);
-        worldGroup.add(mg);
-        monsters.push({
-          def: def, group: mg, hp: def.maxHp, maxHp: def.maxHp,
-          homeX: mx, homeZ: mz, wanderX: mx, wanderZ: mz, wanderTimer: 1 + Math.random() * 3,
-          dead: false, provoked: false, slowTimer: 0, attackTimer: 0.8 + Math.random(),
-          respawnTimer: 0, hitFlash: 0, moving: false
-        });
+        for (var pi = 0; pi < pois.length; pi++) {
+          if (Math.hypot(mx - pois[pi].x, mz - pois[pi].z) < pois[pi].r + 8) {
+            mx += 24; mz += 18;
+          }
+        }
+        spawnMonsterInstance(def, mx, mz, {});
       }
 
-      // Player position + locked flat horizon
+      // Player position + locked flat horizon + 3rd-person hero sync
       playerPos.x = 0; playerPos.z = spawnAtPortal ? -4.5 : 7.5;
       playerPos.y = getTerrainHeight(playerPos.x, playerPos.z) + 1.75;
       playerVel.x = 0; playerVel.y = 0; playerVel.z = 0;
@@ -1346,6 +1422,12 @@
       camera.rotation.y = camYaw;
       camera.rotation.x = camPitch;
       camera.rotation.z = 0;
+      if (heroCtrl && heroCtrl.group) {
+        heroCtrl.group.position.set(playerPos.x, playerPos.y - 1.75, playerPos.z);
+        heroCtrl.group.rotation.y = camYaw + Math.PI;
+        heroCtrl.group.visible = (state.cameraMode === 'third');
+      }
+      if (activeStreamedWorld) activeStreamedWorld.updateStreaming(playerPos.x, playerPos.z, 0.016);
 
       // Refresh remote peer visibility for realm
       remoteAvatars.forEach(function (av) { av.visible = false; });
@@ -1393,7 +1475,14 @@
       poolLights.flash = new THREE.PointLight(0xff8c42, 0, 18, 1.6);
       scene.add(poolLights.portal, poolLights.lanterns[0], poolLights.lanterns[1], poolLights.flash);
 
+      if (window.OrganicModels && window.OrganicModels.buildHeroCharacterMesh) {
+        heroCtrl = window.OrganicModels.buildHeroCharacterMesh();
+        heroCtrl.group.visible = (state.cameraMode === 'third');
+        scene.add(heroCtrl.group);
+      }
+
       buildWeaponRig();
+      syncEquippedRigColors();
       loadRealm(state.realm, false);
 
       if (window.CoopNet) {
@@ -1443,12 +1532,23 @@
 
     function performSlash() {
       if (!state.running || state.attackCd > 0) return;
-      state.attackCd = Math.max(0.22, 0.56 / (1 + (buffs.atkSpeed || 0) / 100));
+      state.attackCd = Math.max(0.22, 0.52 / (1 + (buffs.atkSpeed || 0) / 100));
+      state.slashType = state.comboStep;
+      state.comboStep = (state.comboStep + 1) % 3;
+      comboResetTimer = 1.45;
       state.slashAnim = 1.0;
-      playTone(190, 0.1, 'sawtooth', 0.05);
+
+      playTone(state.slashType === 2 ? 245 : 190, 0.11, 'sawtooth', 0.055);
       if (window.CoopNet && window.CoopNet.isConnected()) window.CoopNet.sendEvent('slash', {});
 
-      var reach = 4.6 + (buffs.reach || 0);
+      if (heroCtrl && heroCtrl.ctrl) {
+        heroCtrl.ctrl.setState('Attack', 1.38 + (buffs.atkSpeed || 0) * 0.004);
+      }
+      if (heroCtrl && heroCtrl.slashTrailMesh) {
+        heroCtrl.slashTrailMesh.rotation.z = state.slashType === 0 ? 0.55 : (state.slashType === 1 ? -0.55 : 0.0);
+      }
+
+      var reach = 4.8 + (buffs.reach || 0);
       var forwardX = -Math.sin(camYaw), forwardZ = -Math.cos(camYaw);
       var eqW = getEquippedItem('weapon');
       triggerFlashLight(playerPos.x + forwardX * 1.4, playerPos.y - 0.15, playerPos.z + forwardZ * 1.4, eqW ? (RARITY_HEX[eqW.rarity] || 0xffd28a) : 0xffd28a, 1.35, 0.18);
@@ -1462,15 +1562,21 @@
         var dist = Math.hypot(dx, dz);
         if (dist <= bestD + m.def.scale * 0.65) {
           var dot = (dx * forwardX + dz * forwardZ) / Math.max(0.01, dist);
-          if (dot > 0.2 || dist < 2.4) { bestD = dist; bestM = m; }
+          if (dot > 0.15 || dist < 2.6) { bestD = dist; bestM = m; }
         }
       }
       if (bestM) {
-        dealDamageToMonster(bestM, buffs.atk, false);
+        var riposteMult = state.parryEmpowered ? 2.2 : 1.0;
+        if (state.parryEmpowered) {
+          state.parryEmpowered = false;
+          spawnFloatText('RIPOSTE!', '#38bdf8');
+        }
+        var finisherMult = state.slashType === 2 ? 1.28 : 1.0;
+        dealDamageToMonster(bestM, buffs.atk * riposteMult * finisherMult * getRankDmgMult(), false);
         return;
       }
 
-      // Otherwise chop nearby tree!
+      // Otherwise chop nearby tree or mine nearby ore vein
       var bestT = null, bestTD = 5.2;
       for (var t = 0; t < trees.length; t++) {
         var tr = trees[t];
@@ -1478,7 +1584,135 @@
         var td = Math.hypot(tr.x - playerPos.x, tr.z - playerPos.z);
         if (td < bestTD) { bestTD = td; bestT = tr; }
       }
-      if (bestT) chopTree(bestT);
+      if (bestT) { chopTree(bestT); return; }
+
+      if (activeStreamedWorld && activeStreamedWorld.activeChunkOres) {
+        var ores = activeStreamedWorld.activeChunkOres;
+        for (var oi = 0; oi < ores.length; oi++) {
+          var ore = ores[oi];
+          if (ore.active && Math.hypot(ore.x - playerPos.x, ore.z - playerPos.z) < 5.0) {
+            mineOreVein(ore);
+            return;
+          }
+        }
+      }
+    }
+
+    function performHeavyCleave() {
+      if (!state.running) return;
+      if (state.cleaveCd > 0) { showToast('Cleave recharging (' + state.cleaveCd.toFixed(1) + 's)'); return; }
+      if (state.mp < 16) { showToast('Need 16 MP for Heavy Cleave!'); return; }
+      state.mp -= 16;
+      state.cleaveCd = 7.5 * (1 - (buffs.cdr || 0) / 100);
+      state.slashType = 2;
+      state.slashAnim = 1.0;
+      if (heroCtrl && heroCtrl.ctrl) heroCtrl.ctrl.setState('Attack', 1.2);
+      playTone(145, 0.24, 'sawtooth', 0.08);
+      triggerFlashLight(playerPos.x, playerPos.y - 0.2, playerPos.z, 0xfbbf24, 2.5, 0.4);
+
+      var ringMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+      var ring = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.3, 28), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(playerPos.x, getTerrainHeight(playerPos.x, playerPos.z) + 0.18, playerPos.z);
+      worldGroup.add(ring);
+      vfxEffects.push({ mesh: ring, mat: ringMat, life: 0.45, maxLife: 0.45, growRate: 14 });
+
+      var hitCount = 0;
+      var dmgBase = buffs.atk * 2.15 * getRankDmgMult();
+      for (var i = 0; i < monsters.length; i++) {
+        var m = monsters[i];
+        if (m.dead) continue;
+        var dx = m.group.position.x - playerPos.x, dz = m.group.position.z - playerPos.z;
+        var d = Math.hypot(dx, dz);
+        if (d <= 6.2 + m.def.scale * 0.5) {
+          m.slowTimer = Math.max(m.slowTimer, 2.0);
+          m.stunTimer = Math.max(m.stunTimer || 0, 0.65);
+          if (d > 0.2) {
+            m.group.position.x += (dx / d) * 2.4;
+            m.group.position.z += (dz / d) * 2.4;
+          }
+          dealDamageToMonster(m, dmgBase, false);
+          hitCount++;
+        }
+      }
+      spawnFloatText(hitCount > 0 ? 'HEAVY CLEAVE!' : 'CLEAVE', '#fbbf24');
+      updateHUD();
+    }
+
+    function performShadowDash() {
+      if (!state.running) return;
+      if (state.dashCd > 0) { showToast('Shadow Dash recharging...'); return; }
+      state.dashCd = 3.2 * (1 - (buffs.cdr || 0) / 100);
+      state.dashTimer = 0.26;
+      var mx = joyVec.x, mz = joyVec.y;
+      if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+      var sinY = Math.sin(camYaw), cosY = Math.cos(camYaw);
+      var dx = (mx === 0 && mz === 0) ? -sinY : (mx * cosY + mz * sinY);
+      var dz = (mx === 0 && mz === 0) ? -cosY : (-mx * sinY + mz * cosY);
+      var len = Math.max(0.01, Math.hypot(dx, dz));
+      dx /= len; dz /= len;
+      spawnPainterlyBurst(playerPos.x, playerPos.y - 0.8, playerPos.z, '#818cf8', 12, 2.4);
+      playerPos.x = clamp(playerPos.x + dx * 8.5, -WORLD_HALF + 6, WORLD_HALF - 6);
+      playerPos.z = clamp(playerPos.z + dz * 8.5, -WORLD_HALF + 6, WORLD_HALF - 6);
+      playerPos.y = Math.max(playerPos.y, getTerrainHeight(playerPos.x, playerPos.z) + 1.75);
+      playTone(460, 0.14, 'triangle', 0.06);
+      spawnFloatText('SHADOW STEP', '#818cf8');
+    }
+
+    function performArise() {
+      if (!state.running) return;
+      var RS = window.RpgSystems;
+      var rankInfo = RS ? RS.getRankInfo(state.rank) : { maxShadows: 1, title: 'E-Rank Hunter' };
+      var maxSh = rankInfo.maxShadows || 1;
+      if (shadowAllies.length >= maxSh) {
+        showToast('Shadow Army full (' + shadowAllies.length + '/' + maxSh + ' at ' + rankInfo.title + ')', 2200);
+        return;
+      }
+      if ((state.shadowCharges || 0) <= 0) {
+        showToast('No Shadow Essence! Clear Bosses or Raid Gates to recharge.', 2400);
+        return;
+      }
+      state.shadowCharges -= 1;
+
+      var pool = BESTIARY.filter(function (b) { return b.realm <= state.realm && (state.bestiaryKills[b.id] || 0) > 0; });
+      var pick = pool.length ? pool[pool.length - 1] : (BESTIARY.find(function (b) { return b.archetype === 'skeleton'; }) || BESTIARY[0]);
+      var OM = window.OrganicModels;
+      var sx = playerPos.x + (Math.random() - 0.5) * 3.0;
+      var sz = playerPos.z + (Math.random() - 0.5) * 3.0;
+      var sg = OM && OM.buildOrganicMonsterMesh ? OM.buildOrganicMonsterMesh(pick, { shadowAlly: true }) : new THREE.Group();
+      sg.position.set(sx, getTerrainHeight(sx, sz), sz);
+      worldGroup.add(sg);
+
+      shadowAllies.push({
+        def: pick,
+        group: sg,
+        atk: Math.round(buffs.atk * 0.72 * getRankDmgMult()),
+        attackTimer: 0.4,
+        life: 65,
+        moving: false,
+        slotIdx: shadowAllies.length
+      });
+
+      spawnPainterlyBurst(sx, getTerrainHeight(sx, sz) + 1.0, sz, '#818cf8', 18, 3.2);
+      playTone(280, 0.22, 'sine', 0.08);
+      setTimeout(function () { playTone(420, 0.25, 'sine', 0.08); }, 100);
+      showToast('ARISE! Summoned Shadow ' + pick.name + '!', 2500);
+      spawnFloatText('ARISE!', '#a855f7');
+      advanceQuest('arise', 1, state.realm);
+      saveGame();
+      updateHUD();
+    }
+
+    function toggleCameraMode() {
+      state.cameraMode = state.cameraMode === 'third' ? 'first' : 'third';
+      if (heroCtrl && heroCtrl.group) heroCtrl.group.visible = (state.cameraMode === 'third');
+      if (weaponRig) weaponRig.visible = (state.cameraMode === 'first');
+      showToast(state.cameraMode === 'third' ? '3rd-Person Action Cam' : '1st-Person Classic Cam', 1600);
+      saveGame();
+      updateHUD();
     }
 
     function dealDamageToMonster(m, rawBase, isSpell) {
@@ -1532,6 +1766,30 @@
       }
     }
 
+    function mineOreVein(ore) {
+      if (!ore || !ore.active) return;
+      ore.active = false;
+      ore.respawn = 32;
+      ore.group.visible = false;
+      var minLv = state.skills && state.skills.mining ? state.skills.mining.level : 1;
+      var amt = 1 + (ore.tier || 0) + (Math.random() < (minLv * 0.08) ? 1 : 0);
+      var xpGain = Math.round((16 + (ore.tier || 0) * 12) * (1 + (buffs.xpGain || 0) / 100));
+      state.ore = (state.ore || 0) + amt;
+      state.xp += xpGain;
+      if (window.RpgSystems && window.RpgSystems.grantSkillXp && state.skills) {
+        if (window.RpgSystems.grantSkillXp(state.skills, 'mining', 18 + (ore.tier || 0) * 8)) {
+          showToast('Mining Level Up -> Lv ' + state.skills.mining.level + '!', 2400);
+        }
+      }
+      spawnPainterlyBurst(ore.x, ore.y + 0.8, ore.z, '#38bdf8', 12, 2.0);
+      playTone(760, 0.14, 'triangle', 0.07);
+      spawnFloatText('+' + amt + ' ' + (ore.tierName || 'Iron') + ' Ore', '#38bdf8');
+      advanceQuest('mine', 1, state.realm);
+      checkLevelUp();
+      saveGame();
+      updateHUD();
+    }
+
     function chopTree(tr) {
       tr.hp -= 1;
       tr.shake = 0.25;
@@ -1546,6 +1804,12 @@
         tr.felled = true;
         tr.respawn = 45;
         state.wood += yieldAmt * 2;
+        if (window.RpgSystems && window.RpgSystems.grantSkillXp && state.skills) {
+          if (window.RpgSystems.grantSkillXp(state.skills, 'woodcutting', 14)) {
+            showToast('Woodcutting Level Up -> Lv ' + state.skills.woodcutting.level + '!', 2200);
+          }
+        }
+        advanceQuest('chop', 1, state.realm);
         showToast('Tree felled! +' + (yieldAmt * 2) + ' bonus Wood');
       }
       saveGame();
@@ -1560,6 +1824,7 @@
       if (state.mp < cost) { showToast('Not enough Mana!'); return; }
       state.mp -= cost;
       state.cooldowns[idx] = sp.cd * (1 - (buffs.cdr || 0) / 100);
+      if (heroCtrl && heroCtrl.ctrl) heroCtrl.ctrl.setState('Attack', 1.4);
       if (window.CoopNet && window.CoopNet.isConnected()) window.CoopNet.sendEvent('spell', { idx: idx });
 
       var PA = window.PainterlyArt;
@@ -1594,7 +1859,7 @@
           if (m.dead) continue;
           if (Math.hypot(m.group.position.x - playerPos.x, m.group.position.z - playerPos.z) <= sp.range) {
             m.slowTimer = 4.5;
-            dealDamageToMonster(m, buffs.atk * sp.dmgMult, true);
+            dealDamageToMonster(m, buffs.atk * sp.dmgMult * getRankDmgMult(), true);
             hitAny = true;
           }
         }
@@ -1629,7 +1894,7 @@
       var dirY = Math.sin(camPitch);
       var dirZ = -Math.cos(camYaw) * Math.cos(camPitch);
       worldGroup.add(pGroup);
-      projectiles.push({ mesh: pGroup, colorHex: colHexStr, colorNum: col, vx: dirX * 28, vy: dirY * 28, vz: dirZ * 28, dmg: buffs.atk * sp.dmgMult, life: 1.4, trailT: 0 });
+      projectiles.push({ mesh: pGroup, colorHex: colHexStr, colorNum: col, vx: dirX * 28, vy: dirY * 28, vz: dirZ * 28, dmg: buffs.atk * sp.dmgMult * getRankDmgMult(), life: 1.4, trailT: 0 });
     }
 
     function usePotion() {
@@ -1650,13 +1915,38 @@
       if (!state.running) return;
       if (nearestLoot) { collectLootDrop(nearestLoot); return; }
       if (nearestInteract === 'buyer') { openModal('buyer'); return; }
+      if (nearestInteract === 'blacksmith') { openModal('forge'); return; }
       if (nearestInteract === 'portal') { openModal('realms'); return; }
+      if (nearestInteract && typeof nearestInteract === 'object') {
+        if (nearestInteract.kind === 'gate') { triggerRaidGate(nearestInteract.gate); return; }
+        if (nearestInteract.kind === 'waystone') {
+          state.discoveredWaystones[nearestInteract.poi.id] = true;
+          saveGame();
+          openModal('map');
+          return;
+        }
+      }
+
+      if (activeStreamedWorld && activeStreamedWorld.activeChunkOres) {
+        var ores = activeStreamedWorld.activeChunkOres;
+        for (var oi = 0; oi < ores.length; oi++) {
+          var ore = ores[oi];
+          if (ore.active && Math.hypot(ore.x - playerPos.x, ore.z - playerPos.z) < 5.2) {
+            mineOreVein(ore);
+            return;
+          }
+        }
+      }
 
       for (var i = 0; i < gatherNodes.length; i++) {
         var gn = gatherNodes[i];
         if (!gn.active) continue;
         if (Math.hypot(gn.x - playerPos.x, gn.z - playerPos.z) < 4.5) {
           gn.active = false; gn.respawn = 35; gn.group.visible = false;
+          if (gn.kind === 'ore') {
+            state.ore = (state.ore || 0) + 1;
+            advanceQuest('mine', 1, state.realm);
+          }
           var g = Math.round((12 + state.realm * 8) * (1 + (buffs.goldFind || 0) / 100));
           var xp = Math.round((14 + state.realm * 7) * (1 + (buffs.xpGain || 0) / 100));
           state.gold += g; state.xp += xp;
@@ -1672,9 +1962,9 @@
       // If next to a tree, chop it!
       for (var t = 0; t < trees.length; t++) {
         var tr = trees[t];
-        if (!tr.felled && Math.hypot(tr.x - playerPos.x, tr.z - playerPos.z) < 5.0) { chopTree(tr); return; }
+        if (!tr.felled && Math.hypot(tr.x - playerPos.x, tr.z - playerPos.z) < 5.2) { chopTree(tr); return; }
       }
-      showToast('Nothing in range to gather');
+      showToast('Nothing in range to interact or gather');
     }
 
     /* ==================== GAME LOOP ==================== */
@@ -1682,6 +1972,38 @@
       if (!scene || !camera) return;
       animTime += dt;
       grassUniforms.uTime.value = animTime;
+      var RS = window.RpgSystems;
+
+      function applyPlayerIncomingHit(rawAtk, attackerM, canParry) {
+        if (state.dashTimer > 0 || Math.random() * 100 < (buffs.dodge || 0)) {
+          spawnFloatText(state.dashTimer > 0 ? 'EVADE!' : 'DODGE', '#7ef7a5');
+          return;
+        }
+        if (canParry && state.blocking && (animTime - (state.blockStartAt || 0)) <= 0.34) {
+          state.parryEmpowered = true;
+          if (attackerM) attackerM.stunTimer = Math.max(attackerM.stunTimer || 0, 1.65);
+          playTone(880, 0.14, 'triangle', 0.085);
+          spawnPainterlyBurst(playerPos.x, playerPos.y - 0.5, playerPos.z, '#38bdf8', 12, 2.2);
+          spawnFloatText('PARRY!', '#38bdf8');
+          return;
+        }
+        var incoming = Math.max(1, rawAtk - (buffs.armor || 0) * 0.55);
+        if (state.blocking) incoming *= 1 - (buffs.blockGuard || 45) / 100;
+        incoming = Math.max(1, Math.round(incoming));
+        state.hp -= incoming;
+        flashDamage();
+        spawnFloatText('-' + incoming, '#ff6b6b');
+        if (attackerM && !attackerM.dead && (buffs.thorns || 0) > 0) {
+          var refl = Math.max(1, Math.round(incoming * buffs.thorns / 100));
+          attackerM.hp -= refl;
+          if (attackerM.hp <= 0) killMonster(attackerM);
+        }
+        if (state.hp <= 0) {
+          state.hp = state.maxHp; state.mp = state.maxMp;
+          playerPos.x = 0; playerPos.z = 7.5; playerPos.y = getTerrainHeight(0, 7.5) + 1.75;
+          showToast('Defeated! Returned to Safe Haven.', 2400);
+        }
+      }
 
       function stepEnvironmentFX() {
         if (waterMat && waterMat.normalMap) {
@@ -1694,14 +2016,12 @@
             lm.mesh.userData.rotor.rotation.z += dt * 0.45;
           }
         }
-        if (poolLights.portal) {
-          poolLights.portal.intensity = 1.2 + Math.sin(animTime * 2.8) * 0.28;
-        }
+        if (buyerNpc && buyerNpc.userData && buyerNpc.userData.animCtrl) buyerNpc.userData.animCtrl.update(dt, false, 1.0);
+        if (blacksmithNpc && blacksmithNpc.ctrl) blacksmithNpc.ctrl.update(dt, false, 1.0);
+        if (poolLights.portal) poolLights.portal.intensity = 1.2 + Math.sin(animTime * 2.8) * 0.28;
         for (var lpi = 0; lpi < poolLights.lanterns.length; lpi++) {
           var pl = poolLights.lanterns[lpi];
-          if (state.realm === 0) {
-            pl.intensity = 1.12 + Math.sin(animTime * 7.5 + lpi * 2.1) * 0.14;
-          }
+          if (state.realm === 0) pl.intensity = 1.12 + Math.sin(animTime * 7.5 + lpi * 2.1) * 0.14;
         }
         if (poolLights.flash) {
           if (projectiles.length > 0) {
@@ -1718,8 +2038,66 @@
         }
       }
 
+      function stepGuards(allowCombat) {
+        for (var gi = 0; gi < guards.length; gi++) {
+          var g = guards[gi];
+          if (!g || !g.ref || !g.ref.group) continue;
+          if (g.attackCd > 0) g.attackCd = Math.max(0, g.attackCd - dt);
+          var gx = g.ref.group.position.x, gz = g.ref.group.position.z;
+          g.moving = false;
+
+          var targetM = null, bestMD = 13.5;
+          if (allowCombat) {
+            for (var mi = 0; mi < monsters.length; mi++) {
+              var mm = monsters[mi];
+              if (mm.dead || mm.def.temperament === 'passive') continue;
+              if (mm.def.temperament === 'neutral' && !mm.provoked) continue;
+              var md = Math.hypot(mm.group.position.x - gx, mm.group.position.z - gz);
+              if (md < bestMD) { bestMD = md; targetM = mm; }
+            }
+          }
+
+          if (targetM) {
+            var dx = targetM.group.position.x - gx, dz = targetM.group.position.z - gz;
+            var dist = Math.max(0.01, Math.hypot(dx, dz));
+            g.ref.group.rotation.y = Math.atan2(dx, dz);
+            if (dist > 2.3) {
+              g.ref.group.position.x += (dx / dist) * 4.4 * dt;
+              g.ref.group.position.z += (dz / dist) * 4.4 * dt;
+              g.moving = true;
+            } else if (g.attackCd <= 0) {
+              g.attackCd = 1.25;
+              if (g.ref.ctrl) g.ref.ctrl.setState('Attack', 1.25);
+              var gdmg = 16 + state.realm * 12;
+              targetM.hp -= gdmg;
+              targetM.hitFlash = 0.12;
+              spawnPainterlyBurst(targetM.group.position.x, targetM.group.position.y + 1.0, targetM.group.position.z, '#fde047', 5, 1.8);
+              if (targetM.hp <= 0) killMonster(targetM);
+            }
+          } else if (g.waypoints && g.waypoints.length) {
+            if (g.waitTimer > 0) {
+              g.waitTimer -= dt;
+            } else {
+              var wp = g.waypoints[g.wpIdx];
+              var wx = wp[0] - gx, wz = wp[1] - gz;
+              var wd = Math.hypot(wx, wz);
+              if (wd < 0.45) {
+                g.wpIdx = (g.wpIdx + 1) % g.waypoints.length;
+                g.waitTimer = 0.9 + (gi % 3) * 0.4;
+              } else {
+                g.ref.group.position.x += (wx / wd) * 2.75 * dt;
+                g.ref.group.position.z += (wz / wd) * 2.75 * dt;
+                g.ref.group.rotation.y = Math.atan2(wx, wz);
+                g.moving = true;
+              }
+            }
+          }
+          g.ref.group.position.y = getTerrainHeight(g.ref.group.position.x, g.ref.group.position.z);
+          if (g.ref.ctrl) g.ref.ctrl.update(dt, g.moving, targetM ? 1.25 : 0.95);
+        }
+      }
+
       if (!state.running) {
-        // Orbit around Safe Village plaza with strictly locked horizon (Z = 0)
         titleAngle += dt * 0.18;
         var tx = Math.sin(titleAngle) * 19, tz = Math.cos(titleAngle) * 19;
         var ty = 7.5;
@@ -1730,16 +2108,25 @@
         camera.rotation.x = Math.atan2(dy, Math.hypot(dx, dz));
         camera.rotation.z = 0;
         if (portalMesh && portalMesh.userData.disc) portalMesh.userData.disc.rotation.z += dt * 1.4;
-        if (buyerNpc) buyerNpc.position.y = 0;
+        if (heroCtrl && heroCtrl.ctrl) heroCtrl.ctrl.update(dt, false, 1.0);
+        if (weaponRig) weaponRig.visible = false;
+        stepGuards(false);
         stepEnvironmentFX();
         renderer.render(scene, camera);
         return;
       }
 
-      // Regen HP/MP
+      // Cooldowns, combo decay & regen
       state.hp = Math.min(state.maxHp, state.hp + (buffs.hpRegen || 0) * dt);
       state.mp = Math.min(state.maxMp, state.mp + (buffs.mpRegen || 0) * dt);
       if (state.attackCd > 0) state.attackCd = Math.max(0, state.attackCd - dt);
+      if (state.cleaveCd > 0) state.cleaveCd = Math.max(0, state.cleaveCd - dt);
+      if (state.dashCd > 0) state.dashCd = Math.max(0, state.dashCd - dt);
+      if (state.dashTimer > 0) state.dashTimer = Math.max(0, state.dashTimer - dt);
+      if (comboResetTimer > 0) {
+        comboResetTimer -= dt;
+        if (comboResetTimer <= 0) state.comboStep = 0;
+      }
 
       // Spell cooldown loop & overlay updates
       for (var s = 0; s < SPELLS.length; s++) {
@@ -1766,29 +2153,65 @@
       var mLen = Math.hypot(mx, mz);
       if (mLen > 1) { mx /= mLen; mz /= mLen; }
 
-      var moveSpd = 9.2 * (1 + (buffs.moveSpeed || 0) / 100) * (state.blocking ? 0.6 : 1);
+      var moveSpd = 9.4 * (1 + (buffs.moveSpeed || 0) / 100) * (state.blocking ? 0.62 : 1);
       var sinY = Math.sin(camYaw), cosY = Math.cos(camYaw);
       var vx = (mx * cosY + mz * sinY) * moveSpd;
       var vz = (-mx * sinY + mz * cosY) * moveSpd;
 
-      playerPos.x = clamp(playerPos.x + vx * dt, -WORLD_HALF + 4, WORLD_HALF - 4);
-      playerPos.z = clamp(playerPos.z + vz * dt, -WORLD_HALF + 4, WORLD_HALF - 4);
+      playerPos.x = clamp(playerPos.x + vx * dt, -WORLD_HALF + 6, WORLD_HALF - 6);
+      playerPos.z = clamp(playerPos.z + vz * dt, -WORLD_HALF + 6, WORLD_HALF - 6);
 
       playerVel.y -= 24 * dt;
       playerPos.y += playerVel.y * dt;
-      var groundY = getTerrainHeight(playerPos.x, playerPos.z) + 1.75;
+      var footY = getTerrainHeight(playerPos.x, playerPos.z);
+      var groundY = footY + 1.75;
       if (playerPos.y <= groundY) {
         playerPos.y = groundY;
         playerVel.y = 0;
         grounded = true;
       }
 
-      // Apply locked horizon camera transform
-      camera.position.set(playerPos.x, playerPos.y, playerPos.z);
-      camera.rotation.order = 'YXZ';
-      camera.rotation.y = camYaw;
-      camera.rotation.x = camPitch;
-      camera.rotation.z = 0;
+      // Stream 144x world chunks around Hero & translate SkyDome smoothly
+      if (activeStreamedWorld) activeStreamedWorld.updateStreaming(playerPos.x, playerPos.z, dt);
+      if (skyDomeGroup) skyDomeGroup.position.set(playerPos.x, 0, playerPos.z);
+
+      // Camera: 3rd-Person Action-RPG Shoulder Follow vs 1st-Person Classic
+      var is3P = state.cameraMode !== 'first';
+      if (heroCtrl && heroCtrl.group) {
+        heroCtrl.group.visible = is3P;
+        heroCtrl.group.position.set(playerPos.x, playerPos.y - 1.75, playerPos.z);
+        var desiredHeroYaw = (mLen > 0.08 && state.slashAnim <= 0 && !state.blocking)
+          ? Math.atan2(vx, vz)
+          : (camYaw + Math.PI);
+        var diffY = Math.atan2(Math.sin(desiredHeroYaw - heroCtrl.group.rotation.y), Math.cos(desiredHeroYaw - heroCtrl.group.rotation.y));
+        heroCtrl.group.rotation.y += diffY * Math.min(1, dt * 13);
+        if (heroCtrl.ctrl) heroCtrl.ctrl.update(dt, mLen > 0.08, 1.32 * (1 + (buffs.moveSpeed || 0) / 140));
+        if (heroCtrl.slashTrailMat) {
+          heroCtrl.slashTrailMat.opacity = state.slashAnim > 0 ? Math.sin(state.slashAnim * Math.PI) * 0.85 : 0;
+        }
+      }
+
+      if (is3P) {
+        if (weaponRig) weaponRig.visible = false;
+        var camDist = 4.35;
+        var pClamp = clamp(camPitch, -0.78, 0.52);
+        var camX = playerPos.x + Math.sin(camYaw) * Math.cos(pClamp) * camDist + Math.cos(camYaw) * 0.42;
+        var camZ = playerPos.z + Math.cos(camYaw) * Math.cos(pClamp) * camDist - Math.sin(camYaw) * 0.42;
+        var rawCamY = (playerPos.y - 1.75) + 2.08 - Math.sin(pClamp) * camDist;
+        var camMinY = getTerrainHeight(camX, camZ) + 0.65;
+        camera.position.set(camX, Math.max(rawCamY, camMinY), camZ);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = camYaw;
+        camera.rotation.x = camPitch;
+        camera.rotation.z = 0;
+      } else {
+        if (weaponRig) weaponRig.visible = true;
+        camera.position.set(playerPos.x, playerPos.y, playerPos.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = camYaw;
+        camera.rotation.x = camPitch;
+        camera.rotation.z = 0;
+      }
 
       if (sunLight && sunLight.target) {
         sunLight.position.set(playerPos.x + 36, playerPos.y + 44, playerPos.z + 32);
@@ -1796,20 +2219,44 @@
       }
 
       stepEnvironmentFX();
+      stepGuards(true);
 
-      // Animate weapon/shield rig, slash crescent arc & live Cosmic equipped shimmer
-      if (weaponRig) {
+      // Animate weapon/shield rig (weighted 3-phase combo slash in 1P + cosmic shimmer)
+      if (state.slashAnim > 0) state.slashAnim = Math.max(0, state.slashAnim - dt * 3.8);
+      if (weaponRig && !is3P) {
         var sw = weaponRig.getObjectByName('swordGroup');
         if (sw) {
           if (state.slashAnim > 0) {
-            state.slashAnim = Math.max(0, state.slashAnim - dt * 4.5);
-            var swing = Math.sin((1 - state.slashAnim) * Math.PI);
-            sw.rotation.x = 0.18 - swing * 1.15;
-            sw.rotation.y = -0.28 + swing * 0.9;
-            sw.rotation.z = -0.18 - swing * 0.35;
+            var pSwing = 1 - state.slashAnim;
+            var dirSign = state.slashType === 1 ? -1 : 1;
+            var rx, ry, rz;
+            if (pSwing < 0.22) {
+              var w0 = pSwing / 0.22;
+              rx = 0.18 + w0 * 0.36;
+              ry = -0.28 - dirSign * w0 * 0.35;
+              rz = -0.18 - dirSign * w0 * 0.22;
+            } else if (pSwing < 0.56) {
+              var s0 = (pSwing - 0.22) / 0.34;
+              var ease = 1 - Math.pow(1 - s0, 3);
+              if (state.slashType === 2) {
+                rx = 0.54 - ease * 1.95;
+                ry = -0.28;
+                rz = -0.18;
+              } else {
+                rx = 0.54 - ease * 1.45;
+                ry = -0.28 - dirSign * 0.35 + dirSign * ease * 1.45;
+                rz = -0.18 - dirSign * 0.22 + dirSign * ease * 0.65;
+              }
+            } else {
+              var r0 = (pSwing - 0.56) / 0.44;
+              rx = (-0.91) * (1 - r0) + 0.18 * r0;
+              ry = (-0.28 + dirSign * 0.9) * (1 - r0) + (-0.28) * r0;
+              rz = (-0.18 + dirSign * 0.4) * (1 - r0) + (-0.18) * r0;
+            }
+            sw.rotation.set(rx, ry, rz);
             if (slashArcMat && slashArcMesh) {
-              slashArcMat.opacity = Math.sin(state.slashAnim * Math.PI) * 0.85;
-              slashArcMesh.rotation.z = (0.5 - state.slashAnim) * 0.65;
+              slashArcMat.opacity = Math.sin(state.slashAnim * Math.PI) * 0.88;
+              slashArcMesh.rotation.z = (state.slashType === 1 ? -1 : 1) * (0.5 - state.slashAnim) * 0.72;
             }
           } else {
             sw.rotation.x = 0.18 + Math.sin(animTime * 2.4) * 0.02;
@@ -1856,9 +2303,8 @@
       }
 
       if (portalMesh && portalMesh.userData.disc) portalMesh.userData.disc.rotation.z += dt * 1.8;
-      if (buyerNpc) buyerNpc.position.y = 0;
 
-      // Trees falling / respawn
+      // Trees & Ore Veins respawns
       for (var t = 0; t < trees.length; t++) {
         var tr = trees[t];
         if (tr.felled) {
@@ -1877,7 +2323,16 @@
         }
       }
 
-      // Gather nodes respawn & crystal shimmer
+      if (activeStreamedWorld && activeStreamedWorld.activeChunkOres) {
+        var ores = activeStreamedWorld.activeChunkOres;
+        for (var oi = 0; oi < ores.length; oi++) {
+          if (!ores[oi].active) {
+            ores[oi].respawn -= dt;
+            if (ores[oi].respawn <= 0) { ores[oi].active = true; ores[oi].group.visible = true; }
+          }
+        }
+      }
+
       for (var gn = 0; gn < gatherNodes.length; gn++) {
         var node = gatherNodes[gn];
         if (!node.active) {
@@ -1888,28 +2343,47 @@
         }
       }
 
-      // Projectiles & trailing glow motes
+      // Projectiles (player spells + enemy ranged orbs)
       for (var p = projectiles.length - 1; p >= 0; p--) {
         var pr = projectiles[p];
         pr.life -= dt;
         pr.trailT = (pr.trailT || 0) + dt;
         pr.mesh.position.x += pr.vx * dt; pr.mesh.position.y += pr.vy * dt; pr.mesh.position.z += pr.vz * dt;
         pr.mesh.rotation.y += dt * 7;
-        if (pr.trailT > 0.04) {
+        if (pr.trailT > 0.045) {
           pr.trailT = 0;
           spawnPainterlyBurst(pr.mesh.position.x, pr.mesh.position.y, pr.mesh.position.z, pr.colorHex || '#ff6b2b', 1, 0.35);
         }
         var hit = false;
-        for (var mi = 0; mi < monsters.length; mi++) {
-          var mm = monsters[mi];
-          if (mm.dead) continue;
-          if (Math.hypot(mm.group.position.x - pr.mesh.position.x, mm.group.position.z - pr.mesh.position.z) < 1.3 * mm.def.scale) {
-            dealDamageToMonster(mm, pr.dmg, true); hit = true; break;
+        if (pr.enemy) {
+          if (Math.hypot(playerPos.x - pr.mesh.position.x, playerPos.z - pr.mesh.position.z) < 1.35) {
+            applyPlayerIncomingHit(pr.dmg, null, true);
+            hit = true;
+          }
+        } else {
+          for (var mi = 0; mi < monsters.length; mi++) {
+            var mm = monsters[mi];
+            if (mm.dead) continue;
+            if (Math.hypot(mm.group.position.x - pr.mesh.position.x, mm.group.position.z - pr.mesh.position.z) < 1.3 * mm.def.scale) {
+              dealDamageToMonster(mm, pr.dmg, true); hit = true; break;
+            }
           }
         }
         if (hit || pr.life <= 0) {
           if (hit) spawnPainterlyBurst(pr.mesh.position.x, pr.mesh.position.y, pr.mesh.position.z, pr.colorHex || '#ff6b2b', 10, 2.2);
           worldGroup.remove(pr.mesh); projectiles.splice(p, 1);
+        }
+      }
+
+      // Telegraphed Red Ground Warning Zones (Monster Charges & Boss Slams)
+      for (var ti = telegraphs.length - 1; ti >= 0; ti--) {
+        var tg = telegraphs[ti];
+        tg.life -= dt;
+        tg.mat.opacity = 0.25 + Math.abs(Math.sin(animTime * 9)) * 0.42;
+        if (tg.life <= 0) {
+          worldGroup.remove(tg.mesh);
+          if (tg.onFire) tg.onFire();
+          telegraphs.splice(ti, 1);
         }
       }
 
@@ -1933,7 +2407,57 @@
         if (vf.life <= 0) { worldGroup.remove(vf.mesh); vfxEffects.splice(vi, 1); }
       }
 
-      // Monsters AI (Hostile / Neutral / Passive temperaments) & Organic Animations
+      // Shadow Allies (Arise!) AI & Skeletal Movement
+      for (var si = shadowAllies.length - 1; si >= 0; si--) {
+        var al = shadowAllies[si];
+        al.life -= dt;
+        if (al.life <= 0) {
+          worldGroup.remove(al.group);
+          shadowAllies.splice(si, 1);
+          continue;
+        }
+        if (al.attackTimer > 0) al.attackTimer = Math.max(0, al.attackTimer - dt);
+        var ax = al.group.position.x, az = al.group.position.z;
+        var allyTgt = null, bestAD = 20;
+        for (var ai2 = 0; ai2 < monsters.length; ai2++) {
+          var am = monsters[ai2];
+          if (am.dead || am.def.temperament === 'passive') continue;
+          if (am.def.temperament === 'neutral' && !am.provoked && am !== targetMonster) continue;
+          var dToM = Math.hypot(am.group.position.x - ax, am.group.position.z - az);
+          if (dToM < bestAD) { bestAD = dToM; allyTgt = am; }
+        }
+        al.moving = false;
+        if (allyTgt) {
+          var adx = allyTgt.group.position.x - ax, adz = allyTgt.group.position.z - az;
+          var ad = Math.max(0.01, Math.hypot(adx, adz));
+          al.group.rotation.y = Math.atan2(adx, adz);
+          if (ad > 2.2) {
+            al.group.position.x += (adx / ad) * 6.8 * dt;
+            al.group.position.z += (adz / ad) * 6.8 * dt;
+            al.moving = true;
+          } else if (al.attackTimer <= 0) {
+            al.attackTimer = 1.0;
+            var alAnim = al.group.userData && al.group.userData.anim;
+            if (alAnim && alAnim.ctrl) alAnim.ctrl.setState('Attack', 1.35);
+            dealDamageToMonster(allyTgt, al.atk, false);
+          }
+        } else {
+          var flAng = camYaw + Math.PI * 0.5 + al.slotIdx * 1.1;
+          var ftx = playerPos.x + Math.cos(flAng) * 2.8, ftz = playerPos.z + Math.sin(flAng) * 2.8;
+          var fdx = ftx - ax, fdz = ftz - az, fd = Math.hypot(fdx, fdz);
+          if (fd > 1.8) {
+            al.group.position.x += (fdx / fd) * 6.4 * dt;
+            al.group.position.z += (fdz / fd) * 6.4 * dt;
+            al.group.rotation.y = Math.atan2(fdx, fdz);
+            al.moving = true;
+          }
+        }
+        al.group.position.y = getTerrainHeight(al.group.position.x, al.group.position.z);
+        var aAnim = al.group.userData && al.group.userData.anim;
+        if (aAnim && aAnim.ctrl) aAnim.ctrl.update(dt, al.moving, 1.25);
+      }
+
+      // Monsters AI, Telegraphed Fight Styles & Real Skeletal Animations
       var inVillage = (state.realm === 0 && Math.hypot(playerPos.x, playerPos.z) < VILLAGE_SAFE_R);
       var closestTarget = null, closestTD = 26;
       for (var i = 0; i < monsters.length; i++) {
@@ -1941,32 +2465,94 @@
         if (m.dead) {
           m.respawnTimer -= dt;
           if (m.respawnTimer <= 0) {
-            m.dead = false; m.hp = m.maxHp; m.provoked = false; m.slowTimer = 0;
+            m.dead = false; m.hp = m.maxHp; m.provoked = false; m.slowTimer = 0; m.stunTimer = 0;
             m.group.position.set(m.homeX, getTerrainHeight(m.homeX, m.homeZ), m.homeZ);
             m.group.visible = true;
           }
           continue;
         }
         if (m.slowTimer > 0) m.slowTimer = Math.max(0, m.slowTimer - dt);
+        if (m.stunTimer > 0) m.stunTimer = Math.max(0, m.stunTimer - dt);
         if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
+        if (m.specialTimer > 0) m.specialTimer = Math.max(0, m.specialTimer - dt);
+
         var mdx = playerPos.x - m.group.position.x, mdz = playerPos.z - m.group.position.z;
         var mDist = Math.hypot(mdx, mdz);
         if (mDist < closestTD) { closestTD = mDist; closestTarget = m; }
 
+        var anim = m.group.userData && m.group.userData.anim;
         var spd = m.def.speed * (m.slowTimer > 0 ? 0.5 : 1);
         var shouldChase = false, shouldFlee = false;
         m.moving = false;
 
         if (m.def.temperament === 'hostile') {
-          if (!inVillage && mDist < 11) shouldChase = true;
+          if (!inVillage && mDist < (m.raidGateId ? 28 : 13)) shouldChase = true;
         } else if (m.def.temperament === 'neutral') {
-          if (inVillage || mDist > 24) m.provoked = false;
+          if (inVillage || mDist > 26) m.provoked = false;
           if (m.provoked && !inVillage) shouldChase = true;
         } else if (m.def.temperament === 'passive') {
           if (m.hp < m.maxHp && mDist < 14) shouldFlee = true;
         }
 
-        if (shouldChase) {
+        if (m.stunTimer > 0) {
+          shouldChase = false; shouldFlee = false;
+        } else if (shouldChase) {
+          var style = m.def.fightStyle || 'bruiser';
+          // Trigger monster fight-style special (Charge / Slam / Ranged bolt)
+          if (RS && m.specialTimer <= 0 && (style === 'charger' || style === 'pounce' || style === 'apex' || style === 'bruiser' || style === 'bulwark' || style === 'ranged' || style === 'flyer')) {
+            if ((style === 'ranged' || style === 'flyer') && mDist > 4.2 && mDist < 15.5) {
+              m.specialTimer = 4.2 + Math.random() * 2.5;
+              if (anim && anim.ctrl) anim.ctrl.setState('Attack', 1.25);
+              var orb = new THREE.Mesh(
+                new THREE.IcosahedronGeometry(0.24, 1),
+                new THREE.MeshBasicMaterial({ color: style === 'ranged' ? 0x4ade80 : 0xff6b2b })
+              );
+              orb.position.set(m.group.position.x, m.group.position.y + 1.15 * m.def.scale, m.group.position.z);
+              worldGroup.add(orb);
+              var lenR = Math.max(0.1, mDist);
+              projectiles.push({
+                mesh: orb, enemy: true,
+                colorHex: style === 'ranged' ? '#4ade80' : '#ff6b2b',
+                vx: (mdx / lenR) * 16.5, vy: ((playerPos.y - 0.35 - orb.position.y) / lenR) * 16.5, vz: (mdz / lenR) * 16.5,
+                dmg: m.def.atk * 1.15, life: 1.6, trailT: 0
+              });
+            } else if ((style === 'charger' || style === 'pounce') && mDist > 3.8 && mDist < 12.0) {
+              m.specialTimer = 5.5 + Math.random() * 3.0;
+              var cyaw = Math.atan2(mdx, mdz);
+              var tgLane = RS.createTelegraphGround('lane', m.group.position.x, m.group.position.y, m.group.position.z, 9.0, cyaw, 0.85);
+              worldGroup.add(tgLane.mesh);
+              (function (mon, yawL) {
+                tgLane.onFire = function () {
+                  if (mon.dead) return;
+                  if (mon.group.userData.anim && mon.group.userData.anim.ctrl) mon.group.userData.anim.ctrl.setState('Attack', 1.45);
+                  var sxL = Math.sin(yawL), szL = Math.cos(yawL);
+                  mon.group.position.x = clamp(mon.group.position.x + sxL * 7.2, -WORLD_HALF + 8, WORLD_HALF - 8);
+                  mon.group.position.z = clamp(mon.group.position.z + szL * 7.2, -WORLD_HALF + 8, WORLD_HALF - 8);
+                  if (Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z) < 2.8) {
+                    applyPlayerIncomingHit(mon.def.atk * 1.35, mon, true);
+                  }
+                };
+              })(m, cyaw);
+              telegraphs.push(tgLane);
+            } else if ((style === 'bruiser' || style === 'bulwark' || style === 'apex') && mDist < 5.0) {
+              m.specialTimer = 6.2 + Math.random() * 3.0;
+              var radS = m.def.boss ? 4.8 : 3.8;
+              var tgRing = RS.createTelegraphGround('circle', m.group.position.x, m.group.position.y, m.group.position.z, radS, 0, 1.0);
+              worldGroup.add(tgRing.mesh);
+              (function (mon, radiusR) {
+                tgRing.onFire = function () {
+                  if (mon.dead) return;
+                  if (mon.group.userData.anim && mon.group.userData.anim.ctrl) mon.group.userData.anim.ctrl.setState('Attack', 1.2);
+                  spawnPainterlyBurst(mon.group.position.x, mon.group.position.y + 0.5, mon.group.position.z, '#ef4444', 12, 2.6);
+                  if (Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z) <= radiusR) {
+                    applyPlayerIncomingHit(mon.def.atk * 1.4, mon, true);
+                  }
+                };
+              })(m, radS);
+              telegraphs.push(tgRing);
+            }
+          }
+
           if (mDist > 2.1 + m.def.scale * 0.45) {
             m.group.position.x += (mdx / mDist) * spd * dt;
             m.group.position.z += (mdz / mDist) * spd * dt;
@@ -1974,28 +2560,9 @@
           } else {
             m.attackTimer -= dt;
             if (m.attackTimer <= 0) {
-              m.attackTimer = 1.25;
-              if (Math.random() * 100 < (buffs.dodge || 0)) {
-                spawnFloatText('DODGE', '#7ef7a5');
-              } else {
-                var incoming = Math.max(1, m.def.atk - (buffs.armor || 0) * 0.55);
-                if (state.blocking) incoming *= 1 - (buffs.blockGuard || 45) / 100;
-                incoming = Math.max(1, Math.round(incoming));
-                state.hp -= incoming;
-                flashDamage();
-                spawnFloatText('-' + incoming, '#ff6b6b');
-                if ((buffs.thorns || 0) > 0) {
-                  var refl = Math.max(1, Math.round(incoming * buffs.thorns / 100));
-                  m.hp -= refl;
-                  if (m.hp <= 0) killMonster(m);
-                  if (m.dead) continue;
-                }
-                if (state.hp <= 0) {
-                  state.hp = state.maxHp; state.mp = state.maxMp;
-                  playerPos.x = 0; playerPos.z = 7.5; playerPos.y = getTerrainHeight(0, 7.5) + 1.75;
-                  showToast('Defeated! Returned to Safe Spawn.', 2400);
-                }
-              }
+              m.attackTimer = m.def.fightStyle === 'duelist' ? 1.05 : 1.3;
+              if (anim && anim.ctrl) anim.ctrl.setState('Attack', 1.28);
+              applyPlayerIncomingHit(m.def.atk, m, true);
             }
           }
           m.group.rotation.y = Math.atan2(mdx, mdz);
@@ -2005,7 +2572,6 @@
           m.group.rotation.y = Math.atan2(-mdx, -mdz);
           m.moving = true;
         } else {
-          // Gentle natural wandering around home
           m.wanderTimer -= dt;
           if (m.wanderTimer <= 0) {
             m.wanderTimer = 2.5 + Math.random() * 4;
@@ -2023,23 +2589,14 @@
           }
         }
         m.group.position.y = getTerrainHeight(m.group.position.x, m.group.position.z);
-        if (m.def.archetype === 'wraith' || m.def.archetype === 'elemental') m.group.position.y += Math.sin(animTime * 2.5 + i) * 0.25;
 
-        // Lifelike 3D GLB animations (breathing, stride bounce, hovering wings, and hitFlash glow)
-        var anim = m.group.userData && m.group.userData.anim;
+        // Skeletal GLB stride/idle/attack updates & hitFlash glow
         if (anim) {
-          var pop = m.hitFlash > 0 ? (1 + (m.hitFlash / 0.14) * 0.12) : 1;
-          m.group.scale.set(m.def.scale * pop, m.def.scale * (2 - pop), m.def.scale * pop);
-          if (anim.visualPivot) {
-            var breathe = Math.sin(animTime * 2.6 + i) * 0.025;
-            var strideT = m.moving ? animTime * 9.5 + i : animTime * 2.2 + i;
-            var bob = m.moving ? Math.abs(Math.sin(strideT)) * 0.09 : Math.sin(strideT) * 0.02;
-            var hoverOff = (anim.hoverBase || 0) + (anim.hoverBase ? Math.sin(animTime * 2.8 + i) * 0.12 : 0);
-            anim.visualPivot.position.y = bob + hoverOff;
-            anim.visualPivot.rotation.z = m.moving ? Math.sin(strideT) * 0.045 : Math.sin(animTime * 1.4 + i) * 0.015;
-            anim.visualPivot.rotation.x = m.moving ? 0.07 : 0;
-            anim.visualPivot.scale.set(1 - breathe * 0.4, 1 + breathe, 1 - breathe * 0.4);
+          if (anim.ctrl) {
+            anim.ctrl.update(dt, m.moving, m.moving ? clamp(spd / 3.4, 0.85, 1.55) : 1.0);
           }
+          var pop = m.hitFlash > 0 ? (1 + (m.hitFlash / 0.14) * 0.1) : 1;
+          m.group.scale.set(m.def.scale * pop, m.def.scale * (2 - pop), m.def.scale * pop);
           if (anim.mats && anim.mats.length) {
             var flashAmt = m.hitFlash > 0 ? (m.hitFlash / 0.14) : 0;
             for (var mi2 = 0; mi2 < anim.mats.length; mi2++) {
@@ -2099,10 +2656,36 @@
         if (ld < bestLD) { bestLD = ld; nearestLoot = drop; }
       }
 
-      // Check Timber Buyer / Portal proximity
+      // Check Merchant / Blacksmith / Portal / Raid Gates / Waystones proximity
       nearestInteract = null;
       if (buyerNpc && Math.hypot(buyerNpc.position.x - playerPos.x, buyerNpc.position.z - playerPos.z) < 5.0) nearestInteract = 'buyer';
+      else if (blacksmithNpc && blacksmithNpc.group && Math.hypot(blacksmithNpc.group.position.x - playerPos.x, blacksmithNpc.group.position.z - playerPos.z) < 5.0) nearestInteract = 'blacksmith';
       else if (portalMesh && Math.hypot(portalMesh.position.x - playerPos.x, portalMesh.position.z - playerPos.z) < 5.2) nearestInteract = 'portal';
+      else if (activeStreamedWorld && activeStreamedWorld.activeRaidGates) {
+        var rgs = activeStreamedWorld.activeRaidGates;
+        for (var gi = 0; gi < rgs.length; gi++) {
+          if (!rgs[gi].cleared && Math.hypot(rgs[gi].def.x - playerPos.x, rgs[gi].def.z - playerPos.z) < 6.5) {
+            nearestInteract = { kind: 'gate', gate: rgs[gi] };
+            break;
+          }
+        }
+      }
+      if (!nearestInteract && activeStreamedWorld && activeStreamedWorld.pois) {
+        var pList = activeStreamedWorld.pois;
+        for (var pi2 = 0; pi2 < pList.length; pi2++) {
+          if (!pList[pi2].waystone) continue;
+          var wsX = pList[pi2].x + 8.5, wsZ = pList[pi2].z + 5.5;
+          if (Math.hypot(wsX - playerPos.x, wsZ - playerPos.z) < 5.2) {
+            if (!state.discoveredWaystones[pList[pi2].id]) {
+              state.discoveredWaystones[pList[pi2].id] = true;
+              showToast('Discovered Waystone: ' + pList[pi2].name + '!', 2200);
+              saveGame();
+            }
+            nearestInteract = { kind: 'waystone', poi: pList[pi2] };
+            break;
+          }
+        }
+      }
 
       updateLootLabels();
       updateHUD();
@@ -2161,12 +2744,41 @@
     function updateHUD() {
       var lvEl = document.getElementById('hud-lv');
       if (!lvEl) return;
+      var RS = window.RpgSystems;
       lvEl.textContent = 'Lv ' + state.level;
+
+      var rankEl = document.getElementById('hud-rank');
+      if (rankEl) {
+        var rInfo = RS ? RS.getRankInfo(state.rank) : { id: state.rank, title: state.rank + '-Rank', color: '#38bdf8' };
+        rankEl.textContent = rInfo.id === 'M' ? 'Monarch' : (rInfo.id + '-Rank');
+        rankEl.style.color = rInfo.color;
+      }
+
       document.getElementById('hud-realm').textContent = REALMS[state.realm].name.split(' ')[0];
       document.getElementById('hud-gold').textContent = String(state.gold);
       document.getElementById('hud-wood').textContent = String(state.wood);
+      var oreEl = document.getElementById('hud-ore');
+      if (oreEl) oreEl.textContent = String(state.ore || 0);
       document.getElementById('hud-tp').textContent = state.tp + ' TP';
       document.getElementById('btn-talents').classList.toggle('has-tp', state.tp > 0);
+
+      var camBtn = document.getElementById('btn-cam');
+      if (camBtn) camBtn.textContent = state.cameraMode === 'first' ? '1P Cam' : '3P Cam';
+
+      var qPill = document.getElementById('quest-pill');
+      if (qPill && RS) {
+        if (state.questIdx < RS.QUEST_CHAPTERS.length) {
+          var q = RS.QUEST_CHAPTERS[state.questIdx];
+          var parts = [];
+          Object.keys(q.goals || {}).forEach(function (gk) {
+            if (gk === 'realm') return;
+            parts.push(gk + ' ' + (state.questProg[gk] || 0) + '/' + q.goals[gk]);
+          });
+          qPill.textContent = '📜 ' + q.title.replace(/^[IVX]+\.\s*/, '') + ' · ' + parts.join(', ');
+        } else {
+          qPill.textContent = '👑 Shadow Monarch — Raid Gates Active!';
+        }
+      }
 
       document.getElementById('hp-fill').style.width = clamp((state.hp / state.maxHp) * 100, 0, 100) + '%';
       document.getElementById('hp-text').textContent = Math.round(state.hp) + ' / ' + state.maxHp;
@@ -2176,16 +2788,42 @@
       document.getElementById('xp-text').textContent = state.xp + ' / ' + state.xpToNext + ' XP';
 
       document.getElementById('btn-pot').textContent = 'POT (' + state.potions + ')';
+      var cleaveBtn = document.getElementById('btn-cleave');
+      if (cleaveBtn) cleaveBtn.textContent = state.cleaveCd > 0 ? ('CLEAVE ' + Math.ceil(state.cleaveCd) + 's') : 'CLEAVE';
+      var dashBtn = document.getElementById('btn-dash');
+      if (dashBtn) dashBtn.textContent = state.dashCd > 0 ? ('DASH ' + Math.ceil(state.dashCd) + 's') : 'DASH';
+      var ariseBtn = document.getElementById('btn-arise');
+      if (ariseBtn) ariseBtn.textContent = 'ARISE (' + (state.shadowCharges || 0) + ')';
+
       var gBtn = document.getElementById('btn-gather');
+      var nearOre = false;
+      if (activeStreamedWorld && activeStreamedWorld.activeChunkOres) {
+        var ores = activeStreamedWorld.activeChunkOres;
+        for (var oi = 0; oi < ores.length; oi++) {
+          if (ores[oi].active && Math.hypot(ores[oi].x - playerPos.x, ores[oi].z - playerPos.z) < 5.2) { nearOre = true; break; }
+        }
+      }
       if (nearestLoot) {
         gBtn.textContent = 'PICK UP (E)';
         gBtn.classList.add('loot-ready');
       } else if (nearestInteract === 'buyer') {
         gBtn.textContent = 'SELL WOOD';
         gBtn.classList.add('loot-ready');
+      } else if (nearestInteract === 'blacksmith') {
+        gBtn.textContent = 'FORGE (E)';
+        gBtn.classList.add('loot-ready');
       } else if (nearestInteract === 'portal') {
         gBtn.textContent = 'PORTAL (E)';
         gBtn.classList.remove('loot-ready');
+      } else if (nearestInteract && typeof nearestInteract === 'object' && nearestInteract.kind === 'gate') {
+        gBtn.textContent = 'ENTER GATE';
+        gBtn.classList.add('loot-ready');
+      } else if (nearestInteract && typeof nearestInteract === 'object' && nearestInteract.kind === 'waystone') {
+        gBtn.textContent = 'WAYSTONE';
+        gBtn.classList.add('loot-ready');
+      } else if (nearOre) {
+        gBtn.textContent = 'MINE ORE';
+        gBtn.classList.add('loot-ready');
       } else {
         gBtn.textContent = 'GATHER (E)';
         gBtn.classList.remove('loot-ready');
@@ -2195,7 +2833,8 @@
       if (targetMonster && !targetMonster.dead) {
         tb.style.display = 'block';
         var tTag = targetMonster.def.temperament === 'hostile' ? '[Hostile] ' : targetMonster.def.temperament === 'passive' ? '[Docile] ' : '';
-        document.getElementById('target-name').textContent = tTag + targetMonster.def.name + ' (Lv ' + targetMonster.def.level + ')';
+        var sTag = targetMonster.def.fightStyle ? (' · ' + targetMonster.def.fightStyle) : '';
+        document.getElementById('target-name').textContent = tTag + targetMonster.def.name + ' (Lv ' + targetMonster.def.level + sTag + ')';
         var tf = document.getElementById('target-hp-fill');
         tf.style.width = clamp((targetMonster.hp / targetMonster.maxHp) * 100, 0, 100) + '%';
         tf.style.background = targetMonster.def.temperament === 'hostile' ? '#ef4444' : targetMonster.def.temperament === 'passive' ? '#4ade80' : '#f59e0b';
@@ -2206,6 +2845,7 @@
 
     function openModal(kind) {
       activeModal = kind;
+      var RS = window.RpgSystems;
       var bd = document.getElementById('modal-backdrop');
       var title = document.getElementById('modal-title');
       var body = document.getElementById('modal-body');
@@ -2251,6 +2891,132 @@
           grid.appendChild(card);
         });
         body.appendChild(grid);
+        return;
+      }
+
+      if (kind === 'quests') {
+        title.textContent = 'Quest Journal & Hunter System';
+        var rInfo = RS ? RS.getRankInfo(state.rank) : { title: state.rank + '-Rank', dmgMult: 1, maxShadows: 1, color: '#38bdf8' };
+        var sk = state.skills || { mining: { level: 1 }, woodcutting: { level: 1 }, smithing: { level: 1 } };
+        var summary = document.createElement('div'); summary.className = 'buff-strip';
+        [
+          { t: 'Hunter: ' + rInfo.title + ' (' + Math.round((rInfo.dmgMult - 1) * 100) + '% ATK)', c: rInfo.color },
+          { t: 'Shadows: ' + shadowAllies.length + '/' + rInfo.maxShadows + ' · Essence: ' + (state.shadowCharges || 0), c: '#a78bfa' },
+          { t: 'Mining Lv ' + sk.mining.level + ' · Woodcutting Lv ' + sk.woodcutting.level + ' · Smithing Lv ' + sk.smithing.level, c: '#fbbf24' }
+        ].forEach(function (ch) {
+          var s = document.createElement('span'); s.className = 'buff-chip'; s.style.color = ch.c; s.textContent = ch.t;
+          summary.appendChild(s);
+        });
+        body.appendChild(summary);
+
+        var qList = RS ? RS.QUEST_CHAPTERS : [];
+        var gridQ = document.createElement('div'); gridQ.className = 'grid-cards';
+        qList.forEach(function (q, idx) {
+          var done = idx < state.questIdx;
+          var active = idx === state.questIdx;
+          var card = document.createElement('div'); card.className = 'card' + (active ? ' equipped' : '');
+          var h = document.createElement('strong'); h.textContent = (done ? '✅ ' : active ? '⚡ ' : '🔒 ') + q.title;
+          h.style.color = done ? '#4ade80' : active ? '#ffe06b' : '#94a3b8';
+          var st = document.createElement('div'); st.style.fontSize = '11px'; st.style.color = '#cbd5e1'; st.textContent = q.story;
+          var gl = document.createElement('div'); gl.style.fontSize = '11px'; gl.style.color = '#7ef7a5';
+          var gp = [];
+          Object.keys(q.goals || {}).forEach(function (k) {
+            if (k === 'realm') gp.push('Realm ' + (q.goals[k] + 1));
+            else gp.push(k + ': ' + (done ? q.goals[k] : active ? (state.questProg[k] || 0) : 0) + '/' + q.goals[k]);
+          });
+          gl.textContent = 'Goals: ' + gp.join(' · ') + ' → Rank ' + q.rankReward;
+          card.appendChild(h); card.appendChild(st); card.appendChild(gl);
+          gridQ.appendChild(card);
+        });
+        body.appendChild(gridQ);
+        return;
+      }
+
+      if (kind === 'forge') {
+        var smithLv = (state.skills && state.skills.smithing) ? state.skills.smithing.level : 1;
+        title.textContent = 'Blacksmith Forge (Smithing Lv ' + smithLv + ')';
+        var res = document.createElement('div'); res.className = 'buff-strip';
+        ['🪵 Wood: ' + state.wood, '⛏️ Ore: ' + (state.ore || 0), '🪙 Gold: ' + state.gold].forEach(function (txt) {
+          var c = document.createElement('span'); c.className = 'buff-chip'; c.textContent = txt; res.appendChild(c);
+        });
+        body.appendChild(res);
+
+        var recipes = RS ? RS.FORGE_RECIPES : [];
+        var fGrid = document.createElement('div'); fGrid.className = 'grid-cards';
+        recipes.forEach(function (rc) {
+          var card = document.createElement('div'); card.className = 'card';
+          var nm = document.createElement('strong'); nm.textContent = rc.name;
+          if (rc.rarity === 'cosmic') nm.classList.add('cosmic-text');
+          else nm.style.color = RARITY_COLORS[rc.rarity] || '#fff';
+          var meta = document.createElement('div'); meta.style.fontSize = '11px'; meta.style.color = '#cbd5e1';
+          meta.textContent = rc.rarity.toUpperCase() + ' · ' + rc.slot + ' · ' + Object.keys(rc.stats).map(function (k) { return k + ' +' + rc.stats[k]; }).join(', ');
+          var cost = document.createElement('div'); cost.style.fontSize = '11px'; cost.style.color = '#fde047';
+          cost.textContent = 'Cost: ' + rc.wood + 'W · ' + rc.ore + 'O · ' + rc.gold + 'g (Smith Lv ' + rc.smithReq + ')';
+          var canCraft = state.wood >= rc.wood && (state.ore || 0) >= rc.ore && state.gold >= rc.gold && smithLv >= rc.smithReq;
+          var btn = document.createElement('button'); btn.type = 'button'; btn.disabled = !canCraft;
+          btn.textContent = canCraft ? 'Forge Item' : (smithLv < rc.smithReq ? 'Need Smith Lv ' + rc.smithReq : 'Need Resources');
+          btn.onclick = function () {
+            if (!canCraft) return;
+            state.wood -= rc.wood; state.ore -= rc.ore; state.gold -= rc.gold;
+            var newItem = {
+              uid: 'it_' + (++state.uidCounter) + '_' + Date.now().toString(36).slice(-3),
+              kind: 'gear', name: rc.name, slot: rc.slot, rarity: rc.rarity,
+              level: Math.max(state.level, rc.smithReq * 3), stats: Object.assign({}, rc.stats)
+            };
+            state.inventory.push(newItem);
+            state.equipped[rc.slot] = newItem.uid;
+            if (RS && RS.grantSkillXp) RS.grantSkillXp(state.skills, 'smithing', 32);
+            recomputeBuffs(); syncEquippedRigColors();
+            advanceQuest('forge', 1, state.realm);
+            playTone(660, 0.2, 'triangle', 0.08);
+            showToast('Forged & Equipped ' + rc.name + '!', 2500);
+            saveGame(); openModal('forge'); updateHUD();
+          };
+          card.appendChild(nm); card.appendChild(meta); card.appendChild(cost); card.appendChild(btn);
+          fGrid.appendChild(card);
+        });
+        body.appendChild(fGrid);
+        return;
+      }
+
+      if (kind === 'map') {
+        title.textContent = 'World Map — ' + REALMS[state.realm].name + ' (2.88km × 2.88km)';
+        var mapWrap = document.createElement('div'); mapWrap.style.textAlign = 'center';
+        var canvasMap = document.createElement('canvas');
+        canvasMap.id = 'world-map-canvas'; canvasMap.width = 360; canvasMap.height = 360;
+        canvasMap.style.cssText = 'width:100%;max-width:340px;height:auto;border-radius:10px;border:2px solid #475569;display:block;margin:0 auto 8px;';
+        mapWrap.appendChild(canvasMap);
+        var legend = document.createElement('div'); legend.style.cssText = 'font-size:11px;color:#cbd5e1;margin-bottom:8px;';
+        legend.textContent = 'Gold = Village/Waystone · Blue/Red = Raid Gate · Bridges connect creeks & caldera magma rivers';
+        mapWrap.appendChild(legend);
+        body.appendChild(mapWrap);
+        if (window.WorldEngine && window.WorldEngine.renderWorldMapCanvas) {
+          window.WorldEngine.renderWorldMapCanvas(canvasMap, state.realm, playerPos.x, playerPos.z, camYaw, null);
+        }
+
+        var wGrid = document.createElement('div'); wGrid.className = 'grid-cards';
+        var pois = (window.WorldEngine && window.WorldEngine.getPoiSpecs) ? window.WorldEngine.getPoiSpecs(state.realm) : [];
+        pois.forEach(function (poi, idx) {
+          var unlocked = idx === 0 || !!state.discoveredWaystones[poi.id];
+          var card = document.createElement('div'); card.className = 'card';
+          var nm = document.createElement('strong'); nm.textContent = '🌀 ' + poi.name;
+          var d = Math.round(Math.hypot(poi.x - playerPos.x, poi.z - playerPos.z));
+          var sub = document.createElement('span'); sub.style.fontSize = '11px'; sub.style.color = '#cbd5e1';
+          sub.textContent = '(' + poi.x + ', ' + poi.z + ') · ' + d + 'm away';
+          var tp = document.createElement('button'); tp.type = 'button';
+          tp.textContent = 'Fast Travel';
+          tp.onclick = function () {
+            state.discoveredWaystones[poi.id] = true;
+            playerPos.x = poi.x; playerPos.z = poi.z + 10;
+            playerPos.y = getTerrainHeight(playerPos.x, playerPos.z) + 1.75;
+            camPitch = -0.06; camYaw = 0;
+            if (activeStreamedWorld) activeStreamedWorld.updateStreaming(playerPos.x, playerPos.z, 0.016);
+            closeModal(); saveGame(); updateHUD();
+            showToast('Teleported to ' + poi.name + '!', 2000);
+          };
+          card.appendChild(nm); card.appendChild(sub); card.appendChild(tp); wGrid.appendChild(card);
+        });
+        body.appendChild(wGrid);
         return;
       }
 
@@ -2315,7 +3081,7 @@
           var card = document.createElement('div'); card.className = 'card';
           var ti = b.temperament === 'hostile' ? '⚔️ Hostile' : b.temperament === 'passive' ? '🌿 Docile' : 'Neutral';
           card.innerHTML = '<strong style="color:' + b.color + '">' + b.name + '</strong>' +
-            '<span style="font-size:11px;color:#cbd5e1">Lv ' + b.level + ' · ' + REALMS[b.realm].name + ' · ' + ti + '</span>' +
+            '<span style="font-size:11px;color:#cbd5e1">Lv ' + b.level + ' · ' + REALMS[b.realm].name + ' · ' + ti + (b.fightStyle ? ' · ' + b.fightStyle : '') + '</span>' +
             '<span style="font-size:11px;color:#ffe06b">Defeated: ' + k + '</span>';
           bGrid.appendChild(card);
         });
@@ -2502,9 +3268,25 @@
       slashBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performSlash(); });
 
       var blockBtn = document.getElementById('btn-block');
-      blockBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); blockTouchIds.add(e.pointerId); state.blocking = true; blockBtn.classList.add('active'); });
+      blockBtn.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        blockTouchIds.add(e.pointerId);
+        if (!state.blocking) state.blockStartAt = animTime;
+        state.blocking = true; blockBtn.classList.add('active');
+      });
       function endBlock(e) { blockTouchIds.delete(e.pointerId); if (blockTouchIds.size === 0) { state.blocking = false; blockBtn.classList.remove('active'); } }
       blockBtn.addEventListener('pointerup', endBlock); blockBtn.addEventListener('pointercancel', endBlock);
+
+      wrap.addEventListener('contextmenu', function (e) { if (state.running) e.preventDefault(); });
+      wrap.addEventListener('mousedown', function (e) {
+        if (state.running && e.button === 2) {
+          if (!state.blocking) state.blockStartAt = animTime;
+          state.blocking = true; blockBtn.classList.add('active');
+        }
+      });
+      window.addEventListener('mouseup', function (e) {
+        if (e.button === 2) { state.blocking = false; blockBtn.classList.remove('active'); }
+      });
 
       document.getElementById('btn-jump').addEventListener('pointerdown', function (e) {
         e.preventDefault(); e.stopPropagation();
@@ -2512,15 +3294,26 @@
       });
       document.getElementById('btn-gather').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performGatherOrInteract(); });
       document.getElementById('btn-pot').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); usePotion(); });
+      var cleaveBtn = document.getElementById('btn-cleave');
+      if (cleaveBtn) cleaveBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performHeavyCleave(); });
+      var dashBtn = document.getElementById('btn-dash');
+      if (dashBtn) dashBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performShadowDash(); });
+      var ariseBtn = document.getElementById('btn-arise');
+      if (ariseBtn) ariseBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performArise(); });
 
       document.querySelectorAll('.spell-btn').forEach(function (sb) {
         sb.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); castSpell(Number(sb.getAttribute('data-spell'))); });
       });
 
       document.getElementById('btn-bag').onclick = function () { openModal('bag'); };
+      var qBtn = document.getElementById('btn-quests'); if (qBtn) qBtn.onclick = function () { openModal('quests'); };
+      var qPillEl = document.getElementById('quest-pill'); if (qPillEl) qPillEl.onclick = function () { openModal('quests'); };
+      var fBtn = document.getElementById('btn-forge'); if (fBtn) fBtn.onclick = function () { openModal('forge'); };
+      var mBtn = document.getElementById('btn-map'); if (mBtn) mBtn.onclick = function () { openModal('map'); };
       document.getElementById('btn-talents').onclick = function () { openModal('talents'); };
       document.getElementById('btn-bestiary').onclick = function () { openModal('bestiary'); };
       document.getElementById('btn-realms').onclick = function () { openModal('realms'); };
+      var cBtn = document.getElementById('btn-cam'); if (cBtn) cBtn.onclick = function () { toggleCameraMode(); };
       document.getElementById('modal-close').onclick = closeModal;
       document.getElementById('modal-backdrop').addEventListener('click', function (e) { if (e.target.id === 'modal-backdrop') closeModal(); });
 
@@ -2531,20 +3324,30 @@
         if (e.code === 'Space' && grounded) { playerVel.y = 10.2 * (1 + (buffs.jumpBoost || 0) / 100); grounded = false; }
         else if (e.code === 'KeyE') performGatherOrInteract();
         else if (e.code === 'KeyF' || e.code === 'KeyJ') performSlash();
-        else if (e.code === 'KeyQ') usePotion();
-        else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { state.blocking = true; blockBtn.classList.add('active'); }
+        else if (e.code === 'KeyR') performHeavyCleave();
+        else if (e.code === 'KeyQ') performArise();
+        else if (e.code === 'KeyH') usePotion();
+        else if (e.code === 'KeyV') toggleCameraMode();
+        else if (e.code === 'KeyC') {
+          if (!state.blocking) state.blockStartAt = animTime;
+          state.blocking = true; blockBtn.classList.add('active');
+        }
+        else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') performShadowDash();
         else if (e.code === 'Digit1') castSpell(0);
         else if (e.code === 'Digit2') castSpell(1);
         else if (e.code === 'Digit3') castSpell(2);
         else if (e.code === 'Digit4') castSpell(3);
         else if (e.code === 'KeyI') openModal('bag');
+        else if (e.code === 'KeyK') openModal('quests');
+        else if (e.code === 'KeyG') openModal('forge');
+        else if (e.code === 'KeyM') openModal('map');
         else if (e.code === 'KeyT') openModal('talents');
         else if (e.code === 'KeyB') openModal('bestiary');
-        else if (e.code === 'KeyR') openModal('realms');
+        else if (e.code === 'KeyU') openModal('realms');
       });
       window.addEventListener('keyup', function (e) {
         keys[e.code] = false;
-        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { state.blocking = false; blockBtn.classList.remove('active'); }
+        if (e.code === 'KeyC') { state.blocking = false; blockBtn.classList.remove('active'); }
       });
 
       window.addEventListener('resize', function () { if (renderer && camera) initRendererAndCameraSafe(); });
@@ -2555,6 +3358,7 @@
       if (state.running) return;
       if (!scene || !camera || !renderer) { showToast('World still loading…'); return; }
       state.running = true;
+      state.discoveredWaystones['haven'] = true;
       document.getElementById('title-screen').style.display = 'none';
       document.getElementById('hud').style.display = 'block';
       document.getElementById('crosshair').style.display = 'block';
@@ -2562,6 +3366,8 @@
       camYaw = 0; camPitch = -0.05;
       camera.rotation.order = 'YXZ';
       camera.rotation.z = 0;
+      if (heroCtrl && heroCtrl.group) heroCtrl.group.visible = (state.cameraMode !== 'first');
+      if (weaponRig) weaponRig.visible = (state.cameraMode === 'first');
       recomputeBuffs();
       state.hp = state.maxHp; state.mp = state.maxMp;
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});

@@ -33,10 +33,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=7" defer></script>
+  <script src="js/GLTFLoader.js?v=8" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -78,6 +78,7 @@
       <div class="stat-card">
         <div class="mini-stats">
           <span id="hud-lv">Lv 1</span>
+          <span id="hud-rank">E-Rank</span>
           <span id="hud-realm">Meadows</span>
           <span class="mini-stat-pill" title="Gold">
             <svg class="hud-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#eab308" stroke="#422006" stroke-width="1.6"/><circle cx="10" cy="10" r="4.2" fill="none" stroke="#fef08a" stroke-width="1.2"/></svg>
@@ -86,6 +87,10 @@
           <span class="mini-stat-pill" title="Wood">
             <svg class="hud-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 13.5 C4 10, 7 7, 13.5 5.5 C16 5, 17 7.5, 16 10.5 C15 13.5, 9 16, 4.5 15 Z" fill="#925b32" stroke="#2a1608" stroke-width="1.5"/><ellipse cx="14" cy="8.5" rx="2.2" ry="3.2" transform="rotate(-24 14 8.5)" fill="#dfb683" stroke="#2a1608" stroke-width="1.1"/></svg>
             <span id="hud-wood">0</span>
+          </span>
+          <span class="mini-stat-pill" title="Mined Ore">
+            <svg class="hud-ico" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,3 16,7 15,15 6,16 4,9" fill="#94a3b8" stroke="#1e293b" stroke-width="1.4"/><polygon points="9,6 13,8 12,12 8,12" fill="#38bdf8"/></svg>
+            <span id="hud-ore">0</span>
           </span>
           <span class="mini-stat-pill" title="Talent Points">
             <svg class="hud-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 L12.2 7.8 L18 10 L12.2 12.2 L10 18 L7.8 12.2 L2 10 L7.8 7.8 Z" fill="#fde047" stroke="#422006" stroke-width="1.3" stroke-linejoin="round"/></svg>
@@ -99,10 +104,15 @@
 
       <div class="menu-row">
         <button class="hud-btn" type="button" id="btn-bag">Bag</button>
+        <button class="hud-btn" type="button" id="btn-quests">Quests</button>
+        <button class="hud-btn" type="button" id="btn-forge">Forge</button>
+        <button class="hud-btn" type="button" id="btn-map">Map</button>
         <button class="hud-btn" type="button" id="btn-talents">Talents</button>
         <button class="hud-btn" type="button" id="btn-bestiary">Bestiary</button>
         <button class="hud-btn" type="button" id="btn-realms">Realms</button>
+        <button class="hud-btn" type="button" id="btn-cam" title="Toggle 3rd / 1st Person (V)">3P Cam</button>
       </div>
+      <div id="quest-pill" title="Open Quest Journal">📜 Awakening I: 0/4 Beasts · 0/2 Ore</div>
     </div>
 
     <div id="target-bar">
@@ -137,8 +147,11 @@
       <div id="action-col">
         <button class="act-btn" type="button" id="btn-block">BLOCK</button>
         <button class="act-btn" type="button" id="btn-gather">GATHER (E)</button>
+        <button class="act-btn" type="button" id="btn-cleave" title="Heavy Cleave (R)">CLEAVE</button>
+        <button class="act-btn" type="button" id="btn-dash" title="Shadow Dash (Shift)">DASH</button>
         <button class="act-btn" type="button" id="btn-jump">JUMP</button>
         <button class="act-btn" type="button" id="btn-pot">POT (0)</button>
+        <button class="act-btn span2" type="button" id="btn-arise" title="Shadow Extraction (Q)">ARISE (0)</button>
       </div>
 
       <button id="slash-btn" type="button">
@@ -528,9 +541,11 @@
     })(window);
   </script>
 
-  <!-- Painterly Textures & Organic 3D Models + Main Game Script (ZERO top-level THREE. calls!) -->
-  <script src="js/painterly-textures.js?v=7" defer></script>
-  <script src="js/organic-models.js?v=7" defer></script>
-  <script src="js/main.js?v=7" defer></script>
+  <!-- World Streaming, RPG Progression, Painterly PBR & 3D Models + Main Game Script (ZERO top-level THREE. calls!) -->
+  <script src="js/painterly-textures.js?v=8" defer></script>
+  <script src="js/organic-models.js?v=8" defer></script>
+  <script src="js/world-engine.js?v=8" defer></script>
+  <script src="js/rpg-systems.js?v=8" defer></script>
+  <script src="js/main.js?v=8" defer></script>
 </body>
 </html>
