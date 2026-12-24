@@ -924,6 +924,29 @@
         worldGroup.add(PA.buildSkyDome(realm));
       }
 
+      // 360° Distant Hazy Mountain Ring for Witcher 3 / Elder Scrolls horizon depth
+      if (OM) {
+        var mtnGeo = new THREE.CylinderGeometry(168, 195, 42, 64, 4, true);
+        var mPos = mtnGeo.attributes.position;
+        for (var mi = 0; mi < mPos.count; mi++) {
+          var mx = mPos.getX(mi), my = mPos.getY(mi), mz = mPos.getZ(mi);
+          if (my > -10) {
+            var ang = Math.atan2(mz, mx);
+            var peak = Math.sin(ang * 5 + realm.id) * 14 + Math.cos(ang * 11 - realm.id * 2) * 8 + Math.sin(ang * 23) * 4;
+            mPos.setY(mi, my + peak * ((my + 21) / 42));
+          }
+        }
+        mtnGeo.computeVertexNormals();
+        var mtnMat = OM.makePainterlyMat({
+          color: new THREE.Color(realm.fog).lerp(new THREE.Color(realm.groundAlt || realm.ground), 0.38),
+          roughness: 0.96,
+          side: THREE.DoubleSide
+        });
+        var mtnRing = new THREE.Mesh(mtnGeo, mtnMat);
+        mtnRing.position.y = 8;
+        worldGroup.add(mtnRing);
+      }
+
       // Procedural PBR Environment Map for realistic Elder Scrolls-style specular reflections
       if (renderer && THREE.PMREMGenerator) {
         try {

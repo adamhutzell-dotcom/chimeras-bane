@@ -344,7 +344,8 @@
   function buildOrganicTree(realm, idx) {
     var PA = global.PainterlyArt;
     var barkTex = PA ? PA.makeBarkTexture(realm.trunk) : {};
-    var folTex = PA ? PA.makeFoliageTexture(realm.tree, realm.accent) : {};
+    var isBlossom = (realm.id === 0 && idx % 4 === 1);
+    var folTex = PA ? PA.makeFoliageTexture(isBlossom ? '#ebe4cf' : realm.tree, realm.accent) : {};
 
     var tg = new THREE.Group();
     var seed = idx * 1.37 + realm.id * 7.1;
