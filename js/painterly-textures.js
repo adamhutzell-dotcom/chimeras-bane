@@ -174,9 +174,24 @@
       ctx.fill();
     }
 
+    // High-frequency pixel-level soil/grass micro-grain for crisp close-up realism
+    var img = ctx.getImageData(0, 0, size, size);
+    var bImg = bctx.getImageData(0, 0, size, size);
+    var d = img.data, bd = bImg.data;
+    for (var p = 0; p < d.length; p += 4) {
+      var n = (rand() - 0.5) * 26;
+      d[p] = Math.max(0, Math.min(255, d[p] * 0.88 + n));
+      d[p + 1] = Math.max(0, Math.min(255, d[p + 1] * 0.88 + n));
+      d[p + 2] = Math.max(0, Math.min(255, d[p + 2] * 0.86 + n));
+      var bn = Math.max(0, Math.min(255, bd[p] + n * 1.4));
+      bd[p] = bd[p + 1] = bd[p + 2] = bn;
+    }
+    ctx.putImageData(img, 0, 0);
+    bctx.putImageData(bImg, 0, 0);
+
     var out = {
-      map: finalizeTex(c, 16, 16, true),
-      bumpMap: finalizeTex(bc, 16, 16, false)
+      map: finalizeTex(c, 36, 36, true),
+      bumpMap: finalizeTex(bc, 36, 36, false)
     };
     texCache.set(key, out);
     return out;
@@ -440,6 +455,18 @@
         drawWrappedStroke(bctx, size, size, px, py, 14 + rand() * 28, 5 + rand() * 11, rand() * Math.PI, rand() > 0.5 ? 'rgba(175,175,175,0.28)' : 'rgba(90,90,90,0.28)');
       }
     }
+
+    // Grounded, weathered realism pass (reduce toy-like saturation, add fine pore/hide grain)
+    var cImg = ctx.getImageData(0, 0, size, size);
+    var cd = cImg.data;
+    for (var cp = 0; cp < cd.length; cp += 4) {
+      var lum = cd[cp] * 0.299 + cd[cp + 1] * 0.587 + cd[cp + 2] * 0.114;
+      var grain = (rand() - 0.5) * 20;
+      cd[cp]     = Math.max(0, Math.min(255, cd[cp] * 0.72 + lum * 0.28 * 0.85 + grain));
+      cd[cp + 1] = Math.max(0, Math.min(255, cd[cp + 1] * 0.72 + lum * 0.28 * 0.85 + grain));
+      cd[cp + 2] = Math.max(0, Math.min(255, cd[cp + 2] * 0.72 + lum * 0.28 * 0.82 + grain));
+    }
+    ctx.putImageData(cImg, 0, 0);
 
     var out = {
       map: finalizeTex(c, 1, 1, true),

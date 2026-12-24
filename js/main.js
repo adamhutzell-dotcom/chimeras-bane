@@ -924,6 +924,20 @@
         worldGroup.add(PA.buildSkyDome(realm));
       }
 
+      // Procedural PBR Environment Map for realistic Elder Scrolls-style specular reflections
+      if (renderer && THREE.PMREMGenerator) {
+        try {
+          var pmrem = new THREE.PMREMGenerator(renderer);
+          var envScene = new THREE.Scene();
+          envScene.background = new THREE.Color(realm.fog);
+          var envHemi = new THREE.HemisphereLight(realm.sky, realm.groundAlt || realm.ground, 1.4);
+          envScene.add(envHemi);
+          var envRT = pmrem.fromScene(envScene, 0.04);
+          scene.environment = envRT.texture;
+          pmrem.dispose();
+        } catch (_) {}
+      }
+
       // Sculpted 84x84 Painterly Terrain with brushstroke canvas map + vertex biome blending
       var geo = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 84, 84);
       geo.rotateX(-Math.PI / 2);

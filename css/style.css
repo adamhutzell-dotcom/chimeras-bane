@@ -365,7 +365,7 @@
     /* Target Bar */
     #target-bar {
       position: fixed;
-      top: calc(58px + var(--safe-top));
+      top: calc(104px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
       background: var(--panel);
