@@ -2405,6 +2405,14 @@
         [-31.1, 23.3, 1.2, 1.0], [-8.6, -5.8, -0.8, 1.0]
       ], false);
 
+      // Photogrammetry medieval goblets & brass candleholders on Haven Village tavern table & stalls
+      placeGroundedProp('assets/ph/models/brass_goblets/brass_goblets.gltf', 0.24, [
+        [-9.3, -2.0, 0.4, 1.0], [8.5, -2.8, -0.3, 1.0]
+      ], false);
+      placeGroundedProp('assets/ph/models/brass_candleholders/brass_candleholders.gltf', 0.34, [
+        [-9.55, -2.2, 0.7, 1.0], [10.3, -2.2, 0.2, 1.0]
+      ], false);
+
       if (lanternPosts && lanternPosts.length) {
         loadCachedGltf('assets/ph/models/lantern/Lantern_01.gltf', function (gltf) {
           if (!worldGroup.parent || !gltf || !gltf.scene) return;
@@ -2440,6 +2448,75 @@
           }
         });
       }
+    }
+
+    // 3. Real Poly Haven Photogrammetry Nature Dressing across ALL Realms (boulders, moss rocks, ferns, shrubs, stumps, fallen trunks)
+    var placeRealmAsset = function (url, targetHeight, coords, withShadow) {
+      loadCachedGltf(url, function (gltf) {
+        if (!worldGroup.parent || !gltf || !gltf.scene) return;
+        coords.forEach(function (pt) {
+          var wrap = new THREE.Group();
+          var model = gltf.scene.clone();
+          normalizeGlbToHeight(model, targetHeight * (pt[3] || 1), true);
+          model.traverse(function (n) {
+            if (n.isMesh) {
+              n.castShadow = withShadow !== false;
+              n.receiveShadow = true;
+              if (n.material && n.material.envMapIntensity !== undefined) n.material.envMapIntensity = 1.0;
+            }
+          });
+          wrap.add(model);
+          wrap.position.set(pt[0], getHeightFn(pt[0], pt[1]) - 0.04, pt[1]);
+          wrap.rotation.y = pt[2] || 0;
+          worldGroup.add(wrap);
+        });
+      });
+    };
+
+    var boulderPts = [], mossRockPts = [], fernPts = [], shrubPts = [], stumpPts = [], logPts = [];
+    for (var bi = 0; bi < 12; bi++) {
+      var ang = bi * 2.399 + realm.id * 0.77;
+      var rad = 22 + ((bi * 31 + realm.id * 17) % 86);
+      var bx = Math.cos(ang) * rad, bz = Math.sin(ang) * rad;
+      if (realm.id === 0 && Math.hypot(bx - 24, bz - 26) < 11.5) continue;
+      if (bi % 2 === 0) boulderPts.push([bx, bz, ang, 0.85 + (bi % 4) * 0.35]);
+      else mossRockPts.push([bx, bz, ang + 0.9, 0.9 + (bi % 3) * 0.32]);
+    }
+    placeRealmAsset('assets/ph/models/boulder_01/boulder_01.gltf', 2.0, boulderPts, true);
+    placeRealmAsset('assets/ph/models/rock_moss_set_02/rock_moss_set_02.gltf', 1.45, mossRockPts, true);
+
+    if (realm.id === 0 || realm.id === 1 || realm.id === 5) {
+      for (var fi = 0; fi < 16; fi++) {
+        var fa = fi * 1.97 + realm.id * 0.53;
+        var fr = 15 + ((fi * 23) % 72);
+        var fx = Math.cos(fa) * fr, fz = Math.sin(fa) * fr;
+        if (Math.hypot(fx, fz) < 14) continue;
+        if (realm.id === 0 && Math.hypot(fx - 24, fz - 26) < 10.5) continue;
+        fernPts.push([fx, fz, fa, 0.85 + (fi % 3) * 0.25]);
+      }
+      for (var si = 0; si < 12; si++) {
+        var sa = si * 2.61 + realm.id * 0.91;
+        var sr = 18 + ((si * 27) % 78);
+        var sx = Math.cos(sa) * sr, sz = Math.sin(sa) * sr;
+        if (Math.hypot(sx, sz) < 16) continue;
+        if (realm.id === 0 && Math.hypot(sx - 24, sz - 26) < 11.5) continue;
+        shrubPts.push([sx, sz, sa, 0.85 + (si % 3) * 0.28]);
+      }
+      placeRealmAsset('assets/ph/models/fern_02/fern_02.gltf', 0.95, fernPts, false);
+      placeRealmAsset('assets/ph/models/shrub_01/shrub_01.gltf', 1.35, shrubPts, true);
+    }
+
+    if (realm.id <= 5) {
+      for (var ti = 0; ti < 7; ti++) {
+        var ta = ti * 2.13 + realm.id * 1.37;
+        var tr = 19 + ((ti * 29) % 68);
+        var tx = Math.cos(ta) * tr, tz = Math.sin(ta) * tr;
+        if (realm.id === 0 && Math.hypot(tx - 24, tz - 26) < 11.5) continue;
+        if (ti % 2 === 0) stumpPts.push([tx, tz, ta, 0.9 + (ti % 3) * 0.2]);
+        else logPts.push([tx, tz, ta + 0.5, 0.95 + (ti % 2) * 0.28]);
+      }
+      placeRealmAsset('assets/ph/models/tree_stump_01/tree_stump_01.gltf', 0.92, stumpPts, true);
+      placeRealmAsset('assets/ph/models/dead_tree_trunk_02/dead_tree_trunk_02.gltf', 1.15, logPts, true);
     }
   }
 
@@ -2613,6 +2690,36 @@
     court.position.y = 0.04;
     court.receiveShadow = true;
     g.add(court);
+
+    // Grand Poly Haven Photogrammetry Horse Monument on a Carved Stone Plinth in Castle Courtyard
+    var plinth = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.15, 2.6), stoneMat);
+    plinth.position.set(0, 0.58, 1.8);
+    plinth.castShadow = true; plinth.receiveShadow = true;
+    g.add(plinth);
+    loadCachedGltf('assets/ph/models/horse_statue_01/horse_statue_01.gltf', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      var statue = gltf.scene.clone();
+      normalizeGlbToHeight(statue, 2.45, true);
+      statue.position.set(0, 1.16, 1.8);
+      statue.traverse(function (n) {
+        if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+      });
+      g.add(statue);
+    });
+
+    // Flank Citadel Keep entrance with Poly Haven brass candleholders
+    loadCachedGltf('assets/ph/models/brass_candleholders/brass_candleholders.gltf', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      [-2.35, 2.35].forEach(function (cx) {
+        var ped = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.05, 0.65), stoneMat);
+        ped.position.set(cx, 0.52, -5.85);
+        g.add(ped);
+        var ch = gltf.scene.clone();
+        normalizeGlbToHeight(ch, 0.62, true);
+        ch.position.set(cx, 1.05, -5.85);
+        g.add(ch);
+      });
+    });
 
     return g;
   }

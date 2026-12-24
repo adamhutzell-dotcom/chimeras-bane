@@ -281,6 +281,7 @@
       logsByTier: { log_oak: 0, log_birch: 0, log_ironwood: 0, log_ash: 0, log_astral: 0 },
       upgradeMats: { mat_fang: 2, mat_shard: 0, mat_core: 0, mat_bone: 0, mat_essence: 0 },
       soulRemains: { soul_wisp: 1 },
+      lootBag: { ml_whetstone: 1, ml_coin_pouch: 1 },
       farmSlots: [{}, {}, {}, {}, {}, {}, {}, {}],
       capturedSouls: [],
       activeBuffs: {},
@@ -300,6 +301,8 @@
     var wikiFilter = { search: '', cat: 'all', tier: 'all', sort: 'recommended' };
     var equipUiState = { slotFilter: 'all', compareUid: null, compareSecondUid: null, descUid: null, multiMode: false, selected: {} };
     var bagUiState = { catFilter: 'all', descKey: null, multiMode: false, selected: {} };
+    var stallUiState = { tab: 'buy', multiMode: false, selected: {} };
+    var salvageBanner = { text: '', until: 0 };
     var talentUiState = { search: '', domain: 'All', filter: 'all', panX: 0, panY: 0, zoom: 0.72 };
     var talentResetConfirmUntil = 0;
     var activeModal = null;
@@ -312,7 +315,7 @@
     var slashArcMesh = null, slashArcMat = null;
     var heroCtrl = null, activeStreamedWorld = null;
     var trees = [], gatherNodes = [], monsters = [], guards = [], villagerNpcs = [], shadowAllies = [], telegraphs = [], activeRaid = null;
-    var groundDrops = [], projectiles = [], particles = [], vfxEffects = [], landmarks = [], campfires = [];
+    var groundDrops = [], pendingSoulOrbs = [], projectiles = [], particles = [], vfxEffects = [], landmarks = [], campfires = [];
     var portalMesh = null, buyerNpc = null, blacksmithNpc = null, groundMesh = null, hemiLight = null, sunLight = null, rimLight = null;
     var waterMat = null, grassUniforms = { uTime: { value: 0 } };
     var poolLights = { portal: null, lanterns: [], flash: null, flashTimer: 0 };
@@ -327,10 +330,12 @@
     var lastFrameAt = 0;
     var audioCtx = null;
 
-    /* Input states */
+    /* Input & Fluid Motion states */
     var keys = {};
     var joyTouchId = null, joyOrigin = { x: 0, y: 0 }, joyVec = { x: 0, y: 0 };
     var lookTouchId = null, lookLast = { x: 0, y: 0 };
+    var moveVelX = 0, moveVelZ = 0, camYawVel = 0, camPitchVel = 0;
+    var smoothCamPos = null;
     var mouseLooking = false;
     var blockTouchIds = new Set();
 
@@ -617,7 +622,7 @@
           shadowCharges: state.shadowCharges, skills: state.skills,
           fishingMethod: state.fishingMethod, rawFish: state.rawFish, cookedFish: state.cookedFish,
           seeds: state.seeds, herbs: state.herbs, logsByTier: state.logsByTier,
-          upgradeMats: state.upgradeMats, soulRemains: state.soulRemains, farmSlots: state.farmSlots,
+          upgradeMats: state.upgradeMats, soulRemains: state.soulRemains, lootBag: state.lootBag, farmSlots: state.farmSlots,
           capturedSouls: state.capturedSouls,
           cameraMode: state.cameraMode, discoveredWaystones: state.discoveredWaystones,
           inventory: state.inventory, equipped: state.equipped,
@@ -654,6 +659,7 @@
         if (d.logsByTier && typeof d.logsByTier === 'object') state.logsByTier = Object.assign(state.logsByTier, d.logsByTier);
         if (d.upgradeMats && typeof d.upgradeMats === 'object') state.upgradeMats = Object.assign(state.upgradeMats, d.upgradeMats);
         if (d.soulRemains && typeof d.soulRemains === 'object') state.soulRemains = d.soulRemains;
+        if (d.lootBag && typeof d.lootBag === 'object') state.lootBag = d.lootBag;
         if (Array.isArray(d.farmSlots)) state.farmSlots = d.farmSlots.slice(0, 8);
         while (state.farmSlots.length < 8) state.farmSlots.push({});
         if (Array.isArray(d.capturedSouls)) state.capturedSouls = d.capturedSouls;
@@ -729,11 +735,12 @@
         out.lifesteal += 4;
         out.lootLuck += 3;
       }
-      // Active Herblore Potions buffs
+      // Active Herblore Potions & Relic Consumable buffs
       if (state.activeBuffs) {
         if ((state.activeBuffs.wardBuff || 0) > 0) { out.armor = Math.round(out.armor * 1.28); out.maxHp += 40; }
         if ((state.activeBuffs.furyBuff || 0) > 0) { out.atk = Math.round(out.atk * 1.25); out.critChance += 10; }
         if ((state.activeBuffs.manaBuff || 0) > 0) { out.spellPower += 25; }
+        if ((state.activeBuffs.hasteBuff || 0) > 0) { out.moveSpeed += 22; out.atkSpeed += 18; }
         if ((state.activeBuffs.luckBuff || 0) > 0) { out.lootLuck += 6; out.goldFind += 20; }
         if ((state.activeBuffs.astralBuff || 0) > 0) { out.atk = Math.round(out.atk * 1.25); out.spellPower += 25; }
       }
@@ -887,61 +894,245 @@
       return Math.round(clamp(base + talentAdd + skAdd - rPenalty, 12, 85));
     }
 
+    function useMonsterLootItem(lootId) {
+      var RS = window.RpgSystems;
+      if (!RS || !RS.MONSTER_LOOT_CATALOG || !state.lootBag || (state.lootBag[lootId] || 0) <= 0) return false;
+      var item = RS.MONSTER_LOOT_CATALOG.find(function (x) { return x.id === lootId; });
+      if (!item || item.useKind === 'trade') return false;
+
+      if (item.useKind === 'infuse') {
+        var target = getEquippedItem(item.slotPref) || getEquippedItem('weapon');
+        if (!target) { showToast('Equip a Weapon or Armor piece first to infuse this gem!', 2200); return false; }
+        target.stats = target.stats || {};
+        target.stats[item.statKey] = (target.stats[item.statKey] || 0) + item.statVal;
+        state.lootBag[lootId] -= 1;
+        if (state.lootBag[lootId] <= 0) delete state.lootBag[lootId];
+        recomputeBuffs(); saveGame(); updateHUD();
+        playTone(780, 0.2, 'triangle', 0.08);
+        showToast('Infused ' + item.name + ' into ' + target.name + ' (+' + item.statVal + ' ' + item.statKey + ')!', 2800);
+        return true;
+      }
+
+      state.lootBag[lootId] -= 1;
+      if (state.lootBag[lootId] <= 0) delete state.lootBag[lootId];
+
+      if (item.useKind === 'buff') {
+        state.activeBuffs[item.buffKey] = Math.max(state.activeBuffs[item.buffKey] || 0, item.dur || 90);
+        recomputeBuffs();
+        showToast('Activated ' + item.name + ' (' + item.short + ')!', 2400);
+      } else if (item.useKind === 'mana') {
+        state.mp = state.maxMp;
+        state.activeBuffs[item.buffKey] = Math.max(state.activeBuffs[item.buffKey] || 0, item.dur || 75);
+        recomputeBuffs();
+        showToast(item.name + ': Full Mana & +25% Spell Power!', 2400);
+      } else if (item.useKind === 'prayer') {
+        state.prayer = state.maxPrayer;
+        grantPrayerXp(35, 'Lantern');
+        showToast(item.name + ': Prayer Spirit 100% + 35 Prayer XP!', 2400);
+      } else if (item.useKind === 'astral') {
+        state.hp = state.maxHp; state.mp = state.maxMp; state.prayer = state.maxPrayer;
+        state.activeBuffs.astralBuff = Math.max(state.activeBuffs.astralBuff || 0, item.dur || 90);
+        recomputeBuffs();
+        showToast(item.name + ': Full Vitals + +25% All Damage (90s)!', 2600);
+      } else if (item.useKind === 'gold') {
+        var gAmt = item.minGold + Math.floor(Math.random() * (item.maxGold - item.minGold + 1));
+        state.gold += gAmt;
+        var extraMsg = '';
+        if (item.id === 'ml_royal_chest') {
+          state.upgradeMats.mat_bone = (state.upgradeMats.mat_bone || 0) + 1;
+          extraMsg = ' + 1 Wyrmbone Plate';
+        }
+        showToast('Opened ' + item.name + ' -> +' + gAmt + 'g' + extraMsg + '!', 2500);
+      } else if (item.useKind === 'skillXp') {
+        var pKeys = ['fishing', 'mining', 'woodcutting', 'smithing', 'farming', 'herblore', 'summoning'];
+        var pickK = pKeys[Math.floor(Math.random() * pKeys.length)];
+        RS.grantSkillXp(state.skills, pickK, item.xpVal || 75);
+        showToast('Read ' + item.name + ': +' + (item.xpVal || 75) + ' ' + pickK.toUpperCase() + ' XP!', 2500);
+      } else if (item.useKind === 'heroXp') {
+        state.xp += (item.xpVal || 140);
+        checkLevelUp();
+        showToast('Read ' + item.name + ': +' + (item.xpVal || 140) + ' Hero XP!', 2400);
+      } else if (item.useKind === 'prayerXp') {
+        grantPrayerXp(item.xpVal || 95, 'Tome');
+        state.prayer = Math.min(state.maxPrayer, (state.prayer || 0) + 40);
+        showToast('Read ' + item.name + ': +' + (item.xpVal || 95) + ' Prayer XP & +40 Spirit!', 2400);
+      } else if (item.useKind === 'tp') {
+        state.tp += (item.tpVal || 1);
+        showToast('Absorbed ' + item.name + ': +' + (item.tpVal || 1) + ' Talent Point!', 2800);
+      } else if (item.useKind === 'refine') {
+        state.upgradeMats[item.matId] = (state.upgradeMats[item.matId] || 0) + (item.matQty || 1);
+        var mDef = (RS.UPGRADE_MATS || []).find(function (u) { return u.id === item.matId; });
+        showToast('Refined ' + item.name + ' -> +' + (item.matQty || 1) + ' ' + (mDef ? mDef.name : item.matId) + '!', 2300);
+      }
+      playTone(660, 0.14, 'triangle', 0.07);
+      saveGame(); updateHUD();
+      return true;
+    }
+
     function grantMonsterMaterialDrops(def) {
       var RS = window.RpgSystems;
       if (!RS) return;
+      if (!state.lootBag) state.lootBag = {};
       var arch = def.archetype || 'goblin';
       var isDragon = arch.indexOf('dragon_') === 0 || arch === 'wyvern';
       var r = def.realm || 0;
-      var matId = 'mat_fang';
-      if (arch === 'dragon_elder' || def.boss || arch === 'chimera') matId = (Math.random() < 0.52 || r >= 4) ? 'mat_essence' : 'mat_bone';
-      else if (isDragon) matId = (Math.random() < 0.25 && r >= 5) ? 'mat_essence' : 'mat_bone';
-      else if (arch === 'abyssal' || arch === 'minotaur' || r >= 6) matId = Math.random() < 0.45 ? 'mat_bone' : 'mat_core';
-      else if (arch === 'treant' || arch === 'golem' || arch === 'gargoyle' || r >= 3) matId = Math.random() < 0.55 ? 'mat_core' : 'mat_shard';
-      else if (arch === 'orc' || arch === 'skeleton' || arch === 'spider' || r >= 1) matId = Math.random() < 0.65 ? 'mat_shard' : 'mat_fang';
+      var lootHighlights = [];
 
-      var matChance = (def.boss || isDragon) ? 0.96 : clamp(0.54 + (buffs.lootLuck || 0) * 0.008, 0.5, 0.9);
+      // 1. Upgrade Materials (generous & scaled by foe)
+      var matId = 'mat_fang';
+      if (arch === 'dragon_elder' || def.boss || arch === 'chimera') matId = (Math.random() < 0.58 || r >= 4) ? 'mat_essence' : 'mat_bone';
+      else if (isDragon) matId = (Math.random() < 0.30 && r >= 5) ? 'mat_essence' : 'mat_bone';
+      else if (arch === 'abyssal' || arch === 'minotaur' || r >= 6) matId = Math.random() < 0.48 ? 'mat_bone' : 'mat_core';
+      else if (arch === 'treant' || arch === 'golem' || arch === 'gargoyle' || r >= 3) matId = Math.random() < 0.58 ? 'mat_core' : 'mat_shard';
+      else if (arch === 'orc' || arch === 'skeleton' || arch === 'spider' || r >= 1) matId = Math.random() < 0.68 ? 'mat_shard' : 'mat_fang';
+
+      var matChance = (def.boss || isDragon) ? 1.0 : clamp(0.72 + (buffs.lootLuck || 0) * 0.008, 0.65, 0.98);
       if (Math.random() < matChance) {
-        var matAmt = (def.boss || arch === 'dragon_elder') ? 2 : 1;
+        var matAmt = (def.boss || arch === 'dragon_elder') ? 3 : (isDragon ? 2 : 1);
         state.upgradeMats[matId] = (state.upgradeMats[matId] || 0) + matAmt;
         var mObj = (RS.UPGRADE_MATS || []).find(function (u) { return u.id === matId; });
-        spawnFloatText('+' + matAmt + ' ' + (mObj ? mObj.name : matId), '#38bdf8', window.innerWidth * 0.5, window.innerHeight * 0.34);
+        lootHighlights.push('+' + matAmt + ' ' + (mObj ? mObj.name : matId));
       }
 
-      // Buryable Soul Remains & Dragon Bones drop (trains Prayer from Lv 0 upward!)
+      // 2. Buryable Soul Remains & Dragon Bones (always drops for Prayer leveling!)
       if (!state.soulRemains) state.soulRemains = {};
       var soulId = 'soul_wisp';
       if (arch === 'dragon_elder' || (def.boss && (isDragon || r >= 4))) soulId = 'soul_elder';
       else if (isDragon) soulId = 'soul_dragon';
       else if (def.boss || arch === 'abyssal' || arch === 'minotaur' || arch === 'chimera' || r >= 5) soulId = 'soul_abyss';
       else if (arch === 'orc' || arch === 'skeleton' || arch === 'golem' || arch === 'treant' || arch === 'werewolf' || r >= 2) soulId = 'soul_feral';
-      state.soulRemains[soulId] = (state.soulRemains[soulId] || 0) + 1;
+      state.soulRemains[soulId] = (state.soulRemains[soulId] || 0) + (def.boss ? 2 : 1);
 
-      // Seeds & Herbs drop table
-      var seedChance = (def.boss || isDragon) ? 0.88 : clamp(0.36 + (buffs.seedDrop || 0) * 0.004 + (buffs.lootLuck || 0) * 0.005, 0.3, 0.85);
+      // 3. Rich Useful Monster Loot Rolls (2–3 rolls normal, 4–6 rolls Dragon/Boss!)
+      var cat = RS.MONSTER_LOOT_CATALOG || [];
+      if (cat.length) {
+        // Guaranteed signature part/scale drop matching monster species!
+        var sigMap = {
+          wolf: 'ml_wolf_pelt', werewolf: 'ml_wolf_pelt', boar: 'ml_boar_tusk',
+          spider: 'ml_spider_silk', golem: 'ml_iron_scrap', orc: 'ml_iron_scrap',
+          treant: 'ml_runic_dust', gargoyle: 'ml_runic_dust', abyssal: 'ml_runic_dust',
+          dragon_emerald: 'ml_emerald_sc', dragon_venom: 'ml_emerald_sc',
+          dragon_crimson: 'ml_crimson_sc', dragon_solar: 'ml_crimson_sc', dragon_frost: 'ml_crimson_sc',
+          dragon_storm: 'ml_crimson_sc', dragon_shadow: 'ml_crimson_sc', dragon_undead: 'ml_crimson_sc',
+          wyvern: 'ml_emerald_sc', dragon_elder: 'ml_elder_heart', chimera: 'ml_elder_heart'
+        };
+        var sigId = sigMap[arch];
+        if (sigId && (isDragon || def.boss || Math.random() < 0.72)) {
+          state.lootBag[sigId] = (state.lootBag[sigId] || 0) + (def.boss ? 2 : 1);
+          var sigObj = cat.find(function (x) { return x.id === sigId; });
+          if (sigObj) lootHighlights.push(sigObj.icon + ' ' + sigObj.name);
+        }
+
+        // Extra varied useful loot rolls (buff oils, gems, pouches, scrolls, treasures!)
+        var maxTier = clamp(Math.floor(r / 2) + (def.boss ? 2 : (isDragon ? 2 : 1)), 1, 5);
+        var eligible = cat.filter(function (x) { return x.tier <= maxTier && (x.id !== 'ml_talent_orb' || def.boss || isDragon); });
+        var extraRolls = def.boss ? 4 : (isDragon ? 3 : 2);
+        var luckBonus = (buffs.lootLuck || 0) * 0.01;
+        for (var er = 0; er < extraRolls; er++) {
+          if (er > 0 && Math.random() > clamp(0.68 + luckBonus, 0.65, 0.96)) continue;
+          var pick = eligible[Math.floor(Math.random() * eligible.length)];
+          if (!pick) continue;
+          if (pick.id === 'ml_talent_orb' && Math.random() > 0.22) continue;
+          state.lootBag[pick.id] = (state.lootBag[pick.id] || 0) + 1;
+          if (lootHighlights.length < 3) lootHighlights.push(pick.icon + ' ' + pick.name);
+        }
+      }
+
+      // 4. Seeds, Herbs & Bonus Ore/Fish rations
+      var seedChance = (def.boss || isDragon) ? 0.92 : clamp(0.48 + (buffs.seedDrop || 0) * 0.004 + (buffs.lootLuck || 0) * 0.005, 0.42, 0.90);
       if (Math.random() < seedChance && RS.SEEDS && RS.SEEDS.length) {
         var maxIdx = Math.min(RS.SEEDS.length - 1, Math.floor((r + 2) * 0.85));
         var sPick = RS.SEEDS[Math.floor(Math.random() * (maxIdx + 1))];
         var sQty = def.boss ? 2 : 1;
         state.seeds[sPick.id] = (state.seeds[sPick.id] || 0) + sQty;
-        showToast('Found +' + sQty + ' ' + sPick.name + '!', 1800);
       }
-      if (Math.random() < 0.24 && RS.HERBS && RS.HERBS.length) {
+      if (Math.random() < 0.42 && RS.HERBS && RS.HERBS.length) {
         var hMax = Math.min(RS.HERBS.length - 1, Math.floor((r + 2) * 0.8));
         var hPick = RS.HERBS[Math.floor(Math.random() * (hMax + 1))];
-        state.herbs[hPick.id] = (state.herbs[hPick.id] || 0) + 1;
+        state.herbs[hPick.id] = (state.herbs[hPick.id] || 0) + (def.boss ? 2 : 1);
+      }
+      if (Math.random() < 0.32) {
+        state.potions = (state.potions || 0) + 1;
+      }
+      if (lootHighlights.length) {
+        spawnFloatText(lootHighlights.slice(0, 2).join(' · '), '#7ef7a5', window.innerWidth * 0.5, window.innerHeight * 0.34);
       }
     }
 
-    function attemptSoulCapture(def) {
+    /* Two-Stage Post-Kill Soul Capture:
+       Stage 1 (Chance at a Soul Opportunity right after killing a monster — spawns glowing 3D orb)
+       Stage 2 (Tap ARISE (Q) in the world to attempt the % Soul Capture roll — NOT a menu button!) */
+    function getSoulOpportunityChancePct(def) {
+      var sumLv = (state.skills && state.skills.summoning) ? state.skills.summoning.level : 1;
+      var base = def.boss ? 74 : (def.isDragon ? 58 : 44);
+      return Math.round(clamp(base + Math.min(18, (sumLv - 1) * 1.4) + Math.min(12, (buffs.soulCapture || 0) * 0.25), 35, 92));
+    }
+
+    function spawnPostKillSoulOpportunity(def, x, z) {
+      var oppPct = getSoulOpportunityChancePct(def);
+      if (Math.random() * 100 >= oppPct) return false;
+      if (!worldGroup) return false;
+
+      var y = getTerrainHeight(x, z) + 1.15;
+      var grp = new THREE.Group();
+      var core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.42, 1),
+        new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.92 })
+      );
+      var ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.68, 0.055, 8, 22),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      grp.add(core);
+      grp.add(ring);
+      grp.position.set(x, y, z);
+      worldGroup.add(grp);
+
+      pendingSoulOrbs.push({
+        uid: 'orb_' + (++state.uidCounter),
+        def: def,
+        x: x, y: y, z: z,
+        group: grp, core: core, ring: ring,
+        life: 16.0,
+        capPct: getSoulCaptureChancePct(def)
+      });
+      // Keep max 4 active world orbs so performance stays clean
+      while (pendingSoulOrbs.length > 4) {
+        var old = pendingSoulOrbs.shift();
+        if (old.group && worldGroup) worldGroup.remove(old.group);
+      }
+
+      spawnFloatText('✨ SOUL EMERGED! Tap ARISE (' + getSoulCaptureChancePct(def) + '%)', '#d8b4fe', window.innerWidth * 0.5, window.innerHeight * 0.27);
+      showToast('Soul Opportunity! Tap ARISE (Q) within 16s for a ' + getSoulCaptureChancePct(def) + '% capture roll on ' + def.name.replace(/^👑\s*/, '') + '!', 3200);
+      playTone(540, 0.16, 'sine', 0.07);
+      return true;
+    }
+
+    function attemptExtractSoulOrb(orbIdx) {
+      var orb = pendingSoulOrbs[orbIdx];
+      if (!orb) return false;
+      pendingSoulOrbs.splice(orbIdx, 1);
+      if (orb.group && worldGroup) worldGroup.remove(orb.group);
+
+      var def = orb.def;
       var capPct = getSoulCaptureChancePct(def);
-      if (Math.random() * 100 >= capPct) return false;
       var RS = window.RpgSystems;
       if (RS && RS.grantSkillXp && state.skills) {
-        if (RS.grantSkillXp(state.skills, 'summoning', def.boss ? 42 : 18)) {
+        if (RS.grantSkillXp(state.skills, 'summoning', def.boss ? 42 : 20)) {
           showToast('Summoning Level Up -> Lv ' + state.skills.summoning.level + '!', 2400);
         }
       }
+
+      if (Math.random() * 100 >= capPct) {
+        spawnPainterlyBurst(orb.x, orb.y, orb.z, '#94a3b8', 14, 2.2);
+        playTone(210, 0.22, 'sawtooth', 0.06);
+        spawnFloatText('SOUL RESISTED (' + capPct + '%)', '#94a3b8');
+        showToast(def.name.replace(/^👑\s*/, '') + "'s soul slipped away (" + capPct + '% chance). +Summoning XP!', 2400);
+        saveGame(); updateHUD();
+        return false;
+      }
+
       if (!Array.isArray(state.capturedSouls)) state.capturedSouls = [];
       var newSoul = {
         uid: 'soul_' + (++state.uidCounter) + '_' + Date.now().toString(36).slice(-3),
@@ -957,13 +1148,22 @@
         baseAtk: def.atk
       };
       if (state.capturedSouls.length >= 24) {
-        // Keep strongest 23 + new capture
         state.capturedSouls.sort(function (a, b) { return (b.level + (b.boss ? 25 : 0)) - (a.level + (a.boss ? 25 : 0)); });
         state.capturedSouls.pop();
       }
       state.capturedSouls.push(newSoul);
-      showToast('BEAST SOUL CAPTURED (' + capPct + '% roll): ' + newSoul.name + '!', 2900);
+      spawnPainterlyBurst(orb.x, orb.y, orb.z, '#c084fc', 24, 3.4);
+      playTone(660, 0.16, 'triangle', 0.09);
+      setTimeout(function () { playTone(880, 0.24, 'sine', 0.09); }, 110);
       spawnFloatText('SOUL CAPTURED!', '#c084fc', window.innerWidth * 0.5, window.innerHeight * 0.28);
+
+      // Auto-summon compact companion immediately if player has unlocked Arise slots available!
+      if (getAriseMaxSlots() > shadowAllies.length) {
+        summonCapturedSoul(newSoul);
+      } else {
+        showToast('⚡ BEAST SOUL CAPTURED (' + capPct + '% roll): ' + newSoul.name + ' added to Roster!', 3000);
+      }
+      saveGame(); updateHUD();
       return true;
     }
 
@@ -993,7 +1193,7 @@
       }
 
       grantMonsterMaterialDrops(m.def);
-      attemptSoulCapture(m.def);
+      spawnPostKillSoulOpportunity(m.def, m.group.position.x, m.group.position.z);
 
       if (m.raidGateId && activeRaid && activeRaid.id === m.raidGateId) {
         var remaining = monsters.some(function (om) { return !om.dead && om.raidGateId === activeRaid.id; });
@@ -1019,12 +1219,13 @@
         }
       }
 
-      var drops = m.def.boss ? 2 : (Math.random() < clamp(0.76 + (buffs.lootLuck || 0) * 0.005, 0, 1) ? 1 : 0);
+      // Abundant physical ground loot drops (Gear, Potions, Tools)
+      var drops = m.def.boss ? 3 : (m.def.isDragon ? 2 : (Math.random() < clamp(0.86 + (buffs.lootLuck || 0) * 0.006, 0, 1) ? 1 : 0));
       for (var i = 0; i < drops; i++) {
         var it = rollLootDrop(m.def);
-        if (it) spawnGroundLoot(it, m.group.position.x, m.group.position.z);
+        if (it) spawnGroundLoot(it, m.group.position.x + (i - 0.5) * 0.9, m.group.position.z + (Math.random() - 0.5) * 0.8);
       }
-      if (m.def.boss && Math.random() < 0.7) {
+      if (m.def.boss && Math.random() < 0.8) {
         spawnGroundLoot({ kind: 'potion', name: 'Health Potion', rarity: 'rare', count: 2 }, m.group.position.x, m.group.position.z);
       }
       saveGame();
@@ -1393,7 +1594,7 @@
       });
       trees = []; gatherNodes = []; monsters = []; guards = []; villagerNpcs = []; shadowAllies = []; telegraphs = [];
       activeRaid = null; activeStreamedWorld = null; skyDomeGroup = null;
-      groundDrops = []; projectiles = []; particles = []; vfxEffects = []; landmarks = []; campfires = [];
+      groundDrops = []; pendingSoulOrbs = []; projectiles = []; particles = []; vfxEffects = []; landmarks = []; campfires = [];
       portalMesh = null; buyerNpc = null; blacksmithNpc = null; waterMat = null;
       targetMonster = null; nearestLoot = null; nearestInteract = null;
       poolLights.flashTimer = 0;
@@ -1558,10 +1759,22 @@
           scene.environment = envRT.texture;
           pmrem.dispose();
 
-          if (realm.id <= 3 && THREE.ImageLoader && THREE.EquirectangularReflectionMapping) {
+          if (THREE.ImageLoader && THREE.EquirectangularReflectionMapping) {
             var activeWG = worldGroup;
+            var envSkyMap = {
+              0: 'assets/ph/sky/day.jpg',
+              1: 'assets/ph/sky/day.jpg',
+              2: 'assets/ph/sky/sunset.jpg',
+              3: 'assets/ph/sky/dawn.jpg',
+              4: 'assets/ph/sky/volcano.jpg',
+              5: 'assets/ph/sky/overcast.jpg',
+              6: 'assets/ph/sky/night.jpg',
+              7: 'assets/ph/sky/overcast.jpg',
+              8: 'assets/ph/sky/night.jpg',
+              9: 'assets/ph/sky/night.jpg'
+            };
             var il = new THREE.ImageLoader();
-            il.load('assets/ph/sky/sunset.jpg', function (img) {
+            il.load(envSkyMap[realm.id] || 'assets/ph/sky/day.jpg', function (img) {
               if (!scene || !renderer || activeWG.parent !== scene) return;
               try {
                 var eqTex = new THREE.Texture(img);
@@ -2139,11 +2352,11 @@
     function summonCapturedSoul(soul) {
       var maxSh = getAriseMaxSlots();
       if (maxSh <= 0) {
-        showToast("Unlock 'Soul Binder' in Talents (Center Arise Branch) first!", 2600);
+        showToast("Unlock 'Soul Binder' in Talents (Arise Constellation) first!", 2600);
         return false;
       }
       if (shadowAllies.length >= maxSh) {
-        showToast('Summon cap reached (' + shadowAllies.length + '/' + maxSh + '). Dismiss one first!', 2300);
+        showToast('Summon cap reached (' + shadowAllies.length + '/' + maxSh + '). Dismiss one in Skills -> Arise!', 2300);
         return false;
       }
       if (soul && shadowAllies.some(function (a) { return a.soulUid === soul.uid; })) {
@@ -2152,19 +2365,32 @@
       }
       var OM = window.OrganicModels;
       var RS = window.RpgSystems;
+      // Compact companion scale so even Dragon & Boss summons stay sleek and NEVER cover the screen!
+      var rawSc = soul ? (soul.scale || 1.0) : 1.0;
+      var miniScale = clamp(rawSc * 0.42, 0.34, 0.56);
       var def = soul ? {
         id: soul.defId || 'soul',
         name: soul.name,
         archetype: soul.archetype || 'wolf',
         color: soul.color || '#656a72',
-        scale: (soul.scale || 1.0) * 0.92,
+        scale: miniScale,
         boss: !!soul.boss,
         fightStyle: soul.fightStyle || 'skirmish',
         atk: soul.baseAtk || 12
-      } : (BESTIARY.find(function (b) { return b.archetype === 'skeleton'; }) || BESTIARY[0]);
+      } : {
+        id: 'soul_guard',
+        name: 'Shadow Vanguard',
+        archetype: 'skeleton',
+        color: '#818cf8',
+        scale: 0.46,
+        boss: false,
+        fightStyle: 'duelist',
+        atk: 12 + state.level * 2
+      };
 
-      var sx = playerPos.x + (Math.random() - 0.5) * 3.0;
-      var sz = playerPos.z + (Math.random() - 0.5) * 3.0;
+      var sideAng = camYaw + Math.PI * 0.5 + shadowAllies.length * 1.15;
+      var sx = playerPos.x + Math.cos(sideAng) * 3.1;
+      var sz = playerPos.z + Math.sin(sideAng) * 3.1;
       var sg = OM && OM.buildOrganicMonsterMesh ? OM.buildOrganicMonsterMesh(def, { shadowAlly: true }) : new THREE.Group();
       sg.position.set(sx, getTerrainHeight(sx, sz), sz);
       worldGroup.add(sg);
@@ -2183,7 +2409,7 @@
       });
 
       if (RS && RS.grantSkillXp && state.skills) RS.grantSkillXp(state.skills, 'summoning', 22);
-      spawnPainterlyBurst(sx, getTerrainHeight(sx, sz) + 1.0, sz, '#818cf8', 18, 3.2);
+      spawnPainterlyBurst(sx, getTerrainHeight(sx, sz) + 0.7, sz, '#818cf8', 14, 2.4);
       playTone(280, 0.22, 'sine', 0.08);
       setTimeout(function () { playTone(420, 0.25, 'sine', 0.08); }, 100);
       showToast('ARISE! Summoned ' + def.name + ' (' + shadowAllies.length + '/' + maxSh + ')!', 2500);
@@ -2196,15 +2422,28 @@
 
     function performArise() {
       if (!state.running) return;
+
+      // Priority 1: In-World Post-Kill Soul Capture Opportunity (percent roll right after killing — NOT a menu!)
+      if (pendingSoulOrbs.length > 0) {
+        var bestIdx = -1, bestD = 9999;
+        for (var oi = 0; oi < pendingSoulOrbs.length; oi++) {
+          var d = Math.hypot(pendingSoulOrbs[oi].x - playerPos.x, pendingSoulOrbs[oi].z - playerPos.z);
+          if (d < bestD) { bestD = d; bestIdx = oi; }
+        }
+        if (bestIdx !== -1 && bestD < 32) {
+          attemptExtractSoulOrb(bestIdx);
+          return;
+        }
+      }
+
+      // Priority 2: Summon from owned captured Beast Souls roster
       var maxSh = getAriseMaxSlots();
       if (maxSh <= 0) {
-        showToast("Unlock 'Soul Binder' in Talents (Center Arise Branch) to command Summons!", 2800);
-        openModal('skills', 'arise');
+        showToast("Unlock 'Soul Binder' in Talents (Arise Constellation) to command Summons!", 2800);
         return;
       }
       if (shadowAllies.length >= maxSh) {
-        showToast('Summon Roster Full (' + shadowAllies.length + '/' + maxSh + ') — Manage Summons', 2200);
-        openModal('skills', 'arise');
+        showToast('Summons Full (' + shadowAllies.length + '/' + maxSh + ') — Manage in Skills -> Arise', 2200);
         return;
       }
       var owned = (state.capturedSouls || []).slice().sort(function (a, b) {
@@ -2221,8 +2460,7 @@
         state.shadowCharges -= 1;
         summonCapturedSoul(null);
       } else {
-        showToast('Slay beasts to capture Beast Souls (Base ' + getSoulCaptureChancePct({ realm: state.realm }) + '% chance)!', 2600);
-        openModal('skills', 'arise');
+        showToast('Slay monsters for a chance at a glowing Soul Opportunity, then press ARISE!', 2600);
       }
     }
 
@@ -2997,7 +3235,15 @@
         }
       }
 
-      // Movement (Walk vs Run Toggle + Shift Sprint + Solid Wall/Tree/Rock Collisions)
+      // Fluid Movement (Smooth Velocity Acceleration + Right-Side Walk & Look Steering + Inertial Camera)
+      if (Math.abs(camYawVel) > 0.0001 || Math.abs(camPitchVel) > 0.0001) {
+        camYaw += camYawVel * dt;
+        camPitch = clamp(camPitch + camPitchVel * dt, -0.92, 0.72);
+        var damp = Math.exp(-11.5 * dt);
+        camYawVel *= damp;
+        camPitchVel *= damp;
+      }
+
       var mx = joyVec.x, mz = joyVec.y;
       if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
       if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
@@ -3006,12 +3252,25 @@
       var mLen = Math.hypot(mx, mz);
       if (mLen > 1) { mx /= mLen; mz /= mLen; }
 
+      // Right-side joystick gently steers where you are looking when turning left/right while walking!
+      if (joyTouchId !== null && Math.abs(joyVec.x) > 0.14) {
+        camYaw -= joyVec.x * dt * 1.55;
+      }
+
       var isRunningNow = (state.runningMode !== false) || !!(keys['ShiftLeft'] || keys['ShiftRight']);
-      var baseSpd = isRunningNow ? 10.6 : 5.4;
+      var baseSpd = isRunningNow ? 10.8 : 5.5;
       var moveSpd = baseSpd * (1 + (buffs.moveSpeed || 0) / 100) * (state.blocking ? 0.62 : 1);
       var sinY = Math.sin(camYaw), cosY = Math.cos(camYaw);
-      var vx = (mx * cosY + mz * sinY) * moveSpd;
-      var vz = (-mx * sinY + mz * cosY) * moveSpd;
+      var targetVx = (mx * cosY + mz * sinY) * moveSpd;
+      var targetVz = (-mx * sinY + mz * cosY) * moveSpd;
+
+      // Smooth velocity acceleration & braking for fluid feel
+      var accelRate = mLen > 0.05 ? 12.5 : 14.5;
+      var blend = 1 - Math.exp(-accelRate * dt);
+      moveVelX += (targetVx - moveVelX) * blend;
+      moveVelZ += (targetVz - moveVelZ) * blend;
+      var vx = moveVelX, vz = moveVelZ;
+      var curSpeed = Math.hypot(vx, vz);
 
       var nextPx = clamp(playerPos.x + vx * dt, -WORLD_HALF + 6, WORLD_HALF - 6);
       var nextPz = clamp(playerPos.z + vz * dt, -WORLD_HALF + 6, WORLD_HALF - 6);
@@ -3037,17 +3296,17 @@
       if (activeStreamedWorld) activeStreamedWorld.updateStreaming(playerPos.x, playerPos.z, dt, animTime);
       if (skyDomeGroup) skyDomeGroup.position.set(playerPos.x, 0, playerPos.z);
 
-      // Camera: 3rd-Person Action-RPG Shoulder Follow vs 1st-Person Classic
+      // Camera: Fluid 3rd-Person Action-RPG Shoulder Follow vs 1st-Person Classic
       var is3P = state.cameraMode !== 'first';
       if (heroCtrl && heroCtrl.group) {
         heroCtrl.group.visible = is3P;
         heroCtrl.group.position.set(playerPos.x, playerPos.y - 1.75, playerPos.z);
-        var desiredHeroYaw = (mLen > 0.08 && state.slashAnim <= 0 && !state.blocking)
+        var desiredHeroYaw = (curSpeed > 0.45 && state.slashAnim <= 0 && !state.blocking)
           ? Math.atan2(vx, vz)
           : (camYaw + Math.PI);
         var diffY = Math.atan2(Math.sin(desiredHeroYaw - heroCtrl.group.rotation.y), Math.cos(desiredHeroYaw - heroCtrl.group.rotation.y));
-        heroCtrl.group.rotation.y += diffY * Math.min(1, dt * 13);
-        if (heroCtrl.ctrl) heroCtrl.ctrl.update(dt, mLen > 0.08, (isRunningNow ? 1.48 : 0.78) * (1 + (buffs.moveSpeed || 0) / 140));
+        heroCtrl.group.rotation.y += diffY * Math.min(1, dt * 11.5);
+        if (heroCtrl.ctrl) heroCtrl.ctrl.update(dt, curSpeed > 0.45, (isRunningNow ? 1.48 : 0.78) * (1 + (buffs.moveSpeed || 0) / 140));
         if (heroCtrl.slashTrailMat) {
           heroCtrl.slashTrailMat.opacity = state.slashAnim > 0 ? Math.sin(state.slashAnim * Math.PI) * 0.85 : 0;
         }
@@ -3055,13 +3314,22 @@
 
       if (is3P) {
         if (weaponRig) weaponRig.visible = false;
-        var camDist = 4.35;
+        var camDist = 4.45;
         var pClamp = clamp(camPitch, -0.78, 0.52);
         var camX = playerPos.x + Math.sin(camYaw) * Math.cos(pClamp) * camDist + Math.cos(camYaw) * 0.42;
         var camZ = playerPos.z + Math.cos(camYaw) * Math.cos(pClamp) * camDist - Math.sin(camYaw) * 0.42;
-        var rawCamY = (playerPos.y - 1.75) + 2.08 - Math.sin(pClamp) * camDist;
+        var rawCamY = (playerPos.y - 1.75) + 2.12 - Math.sin(pClamp) * camDist;
         var camMinY = getTerrainHeight(camX, camZ) + 0.65;
-        camera.position.set(camX, Math.max(rawCamY, camMinY), camZ);
+        var goalY = Math.max(rawCamY, camMinY);
+        if (!smoothCamPos || Math.hypot(smoothCamPos.x - camX, smoothCamPos.z - camZ) > 12) {
+          smoothCamPos = { x: camX, y: goalY, z: camZ };
+        } else {
+          var cf = 1 - Math.exp(-16 * dt);
+          smoothCamPos.x += (camX - smoothCamPos.x) * cf;
+          smoothCamPos.y += (goalY - smoothCamPos.y) * cf;
+          smoothCamPos.z += (camZ - smoothCamPos.z) * cf;
+        }
+        camera.position.set(smoothCamPos.x, smoothCamPos.y, smoothCamPos.z);
         camera.rotation.order = 'YXZ';
         camera.rotation.y = camYaw;
         camera.rotation.x = camPitch;
@@ -3270,7 +3538,22 @@
         if (vf.life <= 0) { worldGroup.remove(vf.mesh); vfxEffects.splice(vi, 1); }
       }
 
-      // Shadow Allies (Arise!) AI & Skeletal Movement
+      // Animate & expire Post-Kill Soul Opportunity Orbs in the 3D world
+      for (var soi = pendingSoulOrbs.length - 1; soi >= 0; soi--) {
+        var so = pendingSoulOrbs[soi];
+        so.life -= dt;
+        if (so.group) {
+          so.group.position.y = so.y + Math.sin(animTime * 4.2 + soi) * 0.22;
+          if (so.core) so.core.rotation.y += dt * 2.6;
+          if (so.ring) so.ring.rotation.z -= dt * 3.1;
+        }
+        if (so.life <= 0) {
+          if (so.group && worldGroup) worldGroup.remove(so.group);
+          pendingSoulOrbs.splice(soi, 1);
+        }
+      }
+
+      // Shadow Allies (Arise!) AI & Compact Flank Movement
       for (var si = shadowAllies.length - 1; si >= 0; si--) {
         var al = shadowAllies[si];
         al.life -= dt;
@@ -3305,22 +3588,31 @@
             dealDamageToMonster(allyTgt, al.atk, false);
           }
         } else {
-          var flAng = camYaw + Math.PI * 0.5 + al.slotIdx * 1.1;
-          var ftx = playerPos.x + Math.cos(flAng) * 2.8, ftz = playerPos.z + Math.sin(flAng) * 2.8;
+          // Stay cleanly on player's side/back flanks so compact summons never block the camera!
+          var flAng = camYaw + Math.PI * 0.42 + al.slotIdx * 0.85;
+          var ftx = playerPos.x + Math.cos(flAng) * 3.25, ftz = playerPos.z + Math.sin(flAng) * 3.25;
           var fdx = ftx - ax, fdz = ftz - az, fd = Math.hypot(fdx, fdz);
-          if (fd > 1.8) {
-            al.group.position.x += (fdx / fd) * 6.4 * dt;
-            al.group.position.z += (fdz / fd) * 6.4 * dt;
+          if (fd > 1.6) {
+            al.group.position.x += (fdx / fd) * 6.8 * dt;
+            al.group.position.z += (fdz / fd) * 6.8 * dt;
             al.group.rotation.y = Math.atan2(fdx, fdz);
             al.moving = true;
           }
+        }
+        // Keep allies outside player's personal body space
+        var apDx = al.group.position.x - playerPos.x, apDz = al.group.position.z - playerPos.z;
+        var apDist = Math.hypot(apDx, apDz);
+        if (apDist < 1.65) {
+          var pushAng = apDist > 0.01 ? Math.atan2(apDz, apDx) : (camYaw + Math.PI * 0.5 + si);
+          al.group.position.x = playerPos.x + Math.cos(pushAng) * 1.65;
+          al.group.position.z = playerPos.z + Math.sin(pushAng) * 1.65;
         }
         al.group.position.y = getTerrainHeight(al.group.position.x, al.group.position.z);
         var aAnim = al.group.userData && al.group.userData.anim;
         if (aAnim && aAnim.ctrl) aAnim.ctrl.update(dt, al.moving, 1.25);
       }
 
-      // Monsters AI, Telegraphed Fight Styles & Real Skeletal Animations
+      // Monsters AI, Telegraphed Fight Styles, Real Skeletal Animations & Solid Body Separation
       var inVillage = (state.realm === 0 && Math.hypot(playerPos.x, playerPos.z) < VILLAGE_SAFE_R);
       var closestTarget = null, closestTD = 26;
       for (var i = 0; i < monsters.length; i++) {
@@ -3338,6 +3630,11 @@
         if (m.stunTimer > 0) m.stunTimer = Math.max(0, m.stunTimer - dt);
         if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
         if (m.specialTimer > 0) m.specialTimer = Math.max(0, m.specialTimer - dt);
+
+        var bodySep = m.def.isDragon
+          ? Math.max(2.65, 1.85 * (m.def.scale || 1))
+          : Math.max(1.90, 1.35 * (m.def.scale || 1));
+        var meleeReach = bodySep + 0.72;
 
         var mdx = playerPos.x - m.group.position.x, mdz = playerPos.z - m.group.position.z;
         var mDist = Math.hypot(mdx, mdz);
@@ -3361,9 +3658,8 @@
           shouldChase = false; shouldFlee = false;
         } else if (shouldChase) {
           var style = m.def.fightStyle || 'skirmish';
-          // Trigger monster fight-style special (Venom/Dragon bolts, Charge lanes, Boss/Ground Slams)
           if (RS && m.specialTimer <= 0) {
-            if ((style === 'venom' || style === 'dragon' || style === 'ranged' || style === 'flyer') && mDist > 4.2 && mDist < 15.5) {
+            if ((style === 'venom' || style === 'dragon' || style === 'ranged' || style === 'flyer') && mDist > bodySep + 2.2 && mDist < 15.5) {
               m.specialTimer = 4.2 + Math.random() * 2.5;
               if (anim && anim.ctrl) anim.ctrl.setState('Attack', 1.25);
               var bHex = (style === 'dragon' && m.def.breathHex) ? m.def.breathHex : (style === 'venom' ? '#4ade80' : '#ff6b2b');
@@ -3381,25 +3677,28 @@
                 vx: (mdx / lenR) * 16.5, vy: ((playerPos.y - 0.35 - orb.position.y) / lenR) * 16.5, vz: (mdz / lenR) * 16.5,
                 dmg: m.def.atk * (m.def.isDragon ? 1.25 : 1.15), life: 1.75, trailT: 0
               });
-            } else if ((style === 'charge' || style === 'charger' || style === 'pounce') && mDist > 3.8 && mDist < 12.0) {
+            } else if ((style === 'charge' || style === 'charger' || style === 'pounce') && mDist > bodySep + 1.8 && mDist < 12.0) {
               m.specialTimer = 5.5 + Math.random() * 3.0;
               var cyaw = Math.atan2(mdx, mdz);
               var tgLane = RS.createTelegraphGround('lane', m.group.position.x, m.group.position.y, m.group.position.z, 9.0, cyaw, 0.85);
               worldGroup.add(tgLane.mesh);
-              (function (mon, yawL) {
+              (function (mon, yawL, minS) {
                 tgLane.onFire = function () {
                   if (mon.dead) return;
                   if (mon.group.userData.anim && mon.group.userData.anim.ctrl) mon.group.userData.anim.ctrl.setState('Attack', 1.45);
                   var sxL = Math.sin(yawL), szL = Math.cos(yawL);
-                  mon.group.position.x = clamp(mon.group.position.x + sxL * 7.2, -WORLD_HALF + 8, WORLD_HALF - 8);
-                  mon.group.position.z = clamp(mon.group.position.z + szL * 7.2, -WORLD_HALF + 8, WORLD_HALF - 8);
-                  if (Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z) < 2.8) {
+                  // Stop charge cleanly IN FRONT of player rather than landing on top of the character!
+                  var curToP = Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z);
+                  var stepDist = Math.min(7.0, Math.max(0, curToP - minS));
+                  mon.group.position.x = clamp(mon.group.position.x + sxL * stepDist, -WORLD_HALF + 8, WORLD_HALF - 8);
+                  mon.group.position.z = clamp(mon.group.position.z + szL * stepDist, -WORLD_HALF + 8, WORLD_HALF - 8);
+                  if (Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z) <= minS + 1.15) {
                     applyPlayerIncomingHit(mon.def.atk * 1.35, mon, true, mon.def.boss ? 'boss' : 'melee');
                   }
                 };
-              })(m, cyaw);
+              })(m, cyaw, bodySep);
               telegraphs.push(tgLane);
-            } else if ((style === 'slam' || style === 'bruiser' || style === 'bulwark' || style === 'apex' || m.def.boss) && mDist < 5.2) {
+            } else if ((style === 'slam' || style === 'bruiser' || style === 'bulwark' || style === 'apex' || m.def.boss) && mDist < bodySep + 3.2) {
               m.specialTimer = 6.2 + Math.random() * 3.0;
               var radS = m.def.boss ? 4.8 : 3.8;
               var tgRing = RS.createTelegraphGround('circle', m.group.position.x, m.group.position.y, m.group.position.z, radS, 0, 1.0);
@@ -3418,10 +3717,13 @@
             }
           }
 
-          if (mDist > 2.1 + m.def.scale * 0.45) {
-            m.group.position.x += (mdx / mDist) * spd * dt;
-            m.group.position.z += (mdz / mDist) * spd * dt;
-            m.moving = true;
+          if (mDist > meleeReach) {
+            var moveStep = Math.min(spd * dt, mDist - bodySep);
+            if (moveStep > 0) {
+              m.group.position.x += (mdx / mDist) * moveStep;
+              m.group.position.z += (mdz / mDist) * moveStep;
+              m.moving = true;
+            }
           } else {
             m.attackTimer -= dt;
             if (m.attackTimer <= 0) {
@@ -3451,6 +3753,33 @@
             m.group.position.z += (wz / wd) * spd * 0.35 * dt;
             m.group.rotation.y = Math.atan2(wx, wz);
             m.moving = true;
+          }
+        }
+
+        // HARD BODY SEPARATION: Monsters NEVER walk on top of the player character!
+        var sepDx = m.group.position.x - playerPos.x;
+        var sepDz = m.group.position.z - playerPos.z;
+        var sepD = Math.hypot(sepDx, sepDz);
+        if (sepD < bodySep) {
+          var sAng = sepD > 0.001 ? Math.atan2(sepDz, sepDx) : (i * 1.37);
+          m.group.position.x = clamp(playerPos.x + Math.cos(sAng) * bodySep, -WORLD_HALF + 6, WORLD_HALF - 6);
+          m.group.position.z = clamp(playerPos.z + Math.sin(sAng) * bodySep, -WORLD_HALF + 6, WORLD_HALF - 6);
+        }
+        // Soft separation from nearby monsters so packs fan out cleanly around the player
+        for (var j = i + 1; j < monsters.length; j++) {
+          var om = monsters[j];
+          if (om.dead) continue;
+          var mmDx = m.group.position.x - om.group.position.x;
+          var mmDz = m.group.position.z - om.group.position.z;
+          var mmD = Math.hypot(mmDx, mmDz);
+          var mmMin = 1.65;
+          if (mmD > 0.001 && mmD < mmMin) {
+            var push = (mmMin - mmD) * 0.35;
+            var nxM = mmDx / mmD, nzM = mmDz / mmD;
+            m.group.position.x += nxM * push;
+            m.group.position.z += nzM * push;
+            om.group.position.x -= nxM * push;
+            om.group.position.z -= nzM * push;
           }
         }
         m.group.position.y = getTerrainHeight(m.group.position.x, m.group.position.z);
@@ -3760,7 +4089,17 @@
       var dashBtn = document.getElementById('btn-dash');
       if (dashBtn) dashBtn.textContent = state.dashCd > 0 ? ('DSH ' + Math.ceil(state.dashCd) + 's') : 'DASH';
       var ariseBtn = document.getElementById('btn-arise');
-      if (ariseBtn) ariseBtn.textContent = 'ARISE ' + shadowAllies.length + '/' + getAriseMaxSlots();
+      if (ariseBtn) {
+        if (pendingSoulOrbs.length > 0) {
+          ariseBtn.textContent = 'CAPTURE! ' + Math.ceil(pendingSoulOrbs[0].life) + 's';
+          ariseBtn.classList.add('loot-ready');
+          ariseBtn.style.background = 'linear-gradient(135deg,#7e22ce,#a855f7)';
+        } else {
+          ariseBtn.textContent = 'ARISE ' + shadowAllies.length + '/' + getAriseMaxSlots();
+          ariseBtn.classList.remove('loot-ready');
+          ariseBtn.style.background = '';
+        }
+      }
 
       var gBtn = document.getElementById('btn-gather');
       var nearOre = false, nearTree = false;
@@ -3843,40 +4182,343 @@
       return true;
     }
 
-    function openStallModal(station) {
-      activeModal = 'stall';
-      var RS = window.RpgSystems;
+    function getGearSellPrice(it) {
+      if (!it) return 0;
+      return Math.round(10 * (RARITY_MULT[it.rarity] || 1) * (1 + (it.level || 1) * 0.25) * (1 + (it.upgradeLv || 0) * 0.3));
+    }
+
+    function salvageGearUids(uids) {
+      var valid = (uids || []).filter(function (u) {
+        var it = state.inventory.find(function (x) { return x.uid === u; });
+        return it && state.equipped[it.slot] !== it.uid;
+      });
+      if (!valid.length) return null;
+      var dropSet = {};
+      var gained = { mat_fang: 0, mat_shard: 0, mat_core: 0, mat_heart: 0 };
+      valid.forEach(function (u) {
+        dropSet[u] = true;
+        var it = state.inventory.find(function (x) { return x.uid === u; });
+        var rIdx = it ? RARITY_ORDER.indexOf(it.rarity) : 0;
+        var upBonus = it && it.upgradeLv ? Math.floor(it.upgradeLv / 2) : 0;
+        if (rIdx >= 5) { gained.mat_heart += 1; gained.mat_core += 1 + upBonus; }
+        else if (rIdx >= 3) { gained.mat_core += 1; gained.mat_shard += 1 + upBonus; }
+        else if (rIdx >= 2) { gained.mat_shard += 1 + upBonus; gained.mat_fang += 1; }
+        else { gained.mat_fang += 1 + (rIdx >= 1 ? 1 : 0) + upBonus; }
+      });
+      state.inventory = state.inventory.filter(function (it) { return !dropSet[it.uid]; });
+      var parts = [];
+      if (gained.mat_fang > 0) { state.upgradeMats.mat_fang = (state.upgradeMats.mat_fang || 0) + gained.mat_fang; parts.push('+' + gained.mat_fang + ' Monster Fang' + (gained.mat_fang > 1 ? 's' : '')); }
+      if (gained.mat_shard > 0) { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + gained.mat_shard; parts.push('+' + gained.mat_shard + ' Tempered Shard' + (gained.mat_shard > 1 ? 's' : '')); }
+      if (gained.mat_core > 0) { state.upgradeMats.mat_core = (state.upgradeMats.mat_core || 0) + gained.mat_core; parts.push('+' + gained.mat_core + ' Runic Core' + (gained.mat_core > 1 ? 's' : '')); }
+      if (gained.mat_heart > 0) { state.upgradeMats.mat_heart = (state.upgradeMats.mat_heart || 0) + gained.mat_heart; parts.push('+' + gained.mat_heart + ' Chimera Heart' + (gained.mat_heart > 1 ? 's' : '')); }
+      var summary = '🔨 Salvaged ' + valid.length + ' gear item' + (valid.length > 1 ? 's' : '') + ' → Received ' + parts.join(', ') + '!';
+      salvageBanner = { text: summary, until: Date.now() + 4500 };
+      playTone(540, 0.14, 'triangle', 0.08);
+      showToast(summary, 3200);
+      saveGame();
+      updateHUD();
+      return { count: valid.length, gained: gained, summary: summary };
+    }
+
+    var activeStallRef = null;
+    function openStallModal(station, preserveScroll) {
       var bd = document.getElementById('modal-backdrop');
       var title = document.getElementById('modal-title');
       var body = document.getElementById('modal-body');
+      var keepScroll = (preserveScroll && activeModal === 'stall') ? body.scrollTop : 0;
+      activeModal = 'stall';
+      activeStallRef = station || { name: 'Market Stall', subKind: 'peddler' };
+      var RS = window.RpgSystems;
       body.textContent = '';
+      body.style.overflowX = 'hidden';
+      body.scrollLeft = 0;
       bd.style.display = 'flex';
-      var kind = (station && station.subKind) || 'peddler';
-      title.textContent = (station ? station.name : 'Market Stall') + ' · Gold: ' + state.gold + 'g';
+      var kind = (activeStallRef && activeStallRef.subKind) || 'peddler';
+      title.textContent = (activeStallRef ? activeStallRef.name : 'Market Stall') + ' · Gold: ' + state.gold + 'g';
 
       var topStrip = document.createElement('div'); topStrip.className = 'buff-strip';
-      ['🪙 ' + state.gold + 'g', '🪵 Wood ' + state.wood, '⛏️ Ore ' + (state.ore || 0), '🐟 Raw Fish ' + Object.keys(state.rawFish || {}).reduce(function (a, k) { return a + state.rawFish[k]; }, 0)].forEach(function (t) {
+      var totalLootCnt = Object.keys(state.lootBag || {}).reduce(function (a, k) { return a + (state.lootBag[k] || 0); }, 0);
+      ['🪙 ' + state.gold + 'g', '🪵 Wood ' + state.wood, '⛏️ Ore ' + (state.ore || 0), '🎒 Loot ' + totalLootCnt, '🐟 Raw Fish ' + Object.keys(state.rawFish || {}).reduce(function (a, k) { return a + state.rawFish[k]; }, 0)].forEach(function (t) {
         var sp = document.createElement('span'); sp.className = 'buff-chip'; sp.textContent = t; topStrip.appendChild(sp);
       });
       body.appendChild(topStrip);
 
+      // Buy / Sell Tab Bar (Selling is exclusive to Town Stalls & NPC Merchants)
+      var modeBar = document.createElement('div'); modeBar.className = 'pill-bar';
+      [['buy', '🛒 Buy Wares'], ['sell', '🪙 Sell Gear, Loot & Supplies']].forEach(function (pair) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'pill-btn' + (stallUiState.tab === pair[0] ? ' active' : '');
+        b.textContent = pair[1];
+        b.onclick = function () { stallUiState.tab = pair[0]; openStallModal(activeStallRef, false); };
+        modeBar.appendChild(b);
+      });
       if (kind === 'weapons') {
-        var forgeRow = document.createElement('div'); forgeRow.className = 'pill-bar';
-        var fOpen = document.createElement('button'); fOpen.type = 'button'; fOpen.className = 'pill-btn active';
-        fOpen.textContent = '🔨 Use Town Blacksmith Forge & Tempering Bench';
+        var fOpen = document.createElement('button'); fOpen.type = 'button'; fOpen.className = 'pill-btn';
+        fOpen.textContent = '🔨 Town Forge & Tempering';
         fOpen.onclick = function () { openModal('forge', 'craft'); };
-        forgeRow.appendChild(fOpen);
-        body.appendChild(forgeRow);
+        modeBar.appendChild(fOpen);
+      }
+      body.appendChild(modeBar);
+
+      if (stallUiState.tab === 'sell') {
+        // ---- SELL TO MERCHANT TAB ----
+        var unequippedGear = state.inventory.filter(function (it) { return state.equipped[it.slot] !== it.uid; });
+        var hGear = document.createElement('h4'); hGear.style.margin = '4px 0 6px';
+        hGear.textContent = '⚔️ Sell Unequipped Equipment (' + unequippedGear.length + ')';
+        body.appendChild(hGear);
+
+        var gCtrl = document.createElement('div'); gCtrl.className = 'pill-bar';
+        var sMulti = document.createElement('button'); sMulti.type = 'button';
+        sMulti.className = 'pill-btn' + (stallUiState.multiMode ? ' active' : '');
+        sMulti.textContent = stallUiState.multiMode ? '☑️ Select Multiple: ON' : '☐ Select Multiple Gear';
+        sMulti.onclick = function () {
+          stallUiState.multiMode = !stallUiState.multiMode;
+          if (!stallUiState.multiMode) stallUiState.selected = {};
+          openStallModal(activeStallRef, true);
+        };
+        gCtrl.appendChild(sMulti);
+        body.appendChild(gCtrl);
+
+        if (stallUiState.multiMode) {
+          var selUids = unequippedGear.filter(function (it) { return !!stallUiState.selected[it.uid]; }).map(function (it) { return it.uid; });
+          var selGold = selUids.reduce(function (acc, u) {
+            var it = state.inventory.find(function (x) { return x.uid === u; });
+            return acc + (it ? getGearSellPrice(it) : 0);
+          }, 0);
+          var smBar = document.createElement('div'); smBar.className = 'multi-bar';
+          var smLbl = document.createElement('strong'); smLbl.style.fontSize = '12px'; smLbl.textContent = 'Selected: ' + selUids.length;
+          smBar.appendChild(smLbl);
+          var bAllU = document.createElement('button'); bAllU.type = 'button'; bAllU.className = 'pill-btn';
+          bAllU.textContent = 'Select All';
+          bAllU.onclick = function () { unequippedGear.forEach(function (it) { stallUiState.selected[it.uid] = true; }); openStallModal(activeStallRef, true); };
+          smBar.appendChild(bAllU);
+          var bClrU = document.createElement('button'); bClrU.type = 'button'; bClrU.className = 'pill-btn';
+          bClrU.textContent = 'Clear';
+          bClrU.onclick = function () { stallUiState.selected = {}; openStallModal(activeStallRef, true); };
+          smBar.appendChild(bClrU);
+          var bSellSelG = document.createElement('button'); bSellSelG.type = 'button'; bSellSelG.className = 'pill-btn danger';
+          bSellSelG.disabled = selUids.length === 0;
+          bSellSelG.textContent = '🪙 Sell Selected (+' + selGold + 'g)';
+          bSellSelG.onclick = function () {
+            if (!selUids.length) return;
+            var dropSet = {}; selUids.forEach(function (u) { dropSet[u] = true; });
+            state.inventory = state.inventory.filter(function (it) { return !dropSet[it.uid]; });
+            state.gold += selGold;
+            stallUiState.selected = {};
+            playTone(720, 0.14, 'triangle', 0.08);
+            showToast('Sold ' + selUids.length + ' gear items for +' + selGold + 'g!', 2200);
+            saveGame(); updateHUD(); openStallModal(activeStallRef, true);
+          };
+          smBar.appendChild(bSellSelG);
+          body.appendChild(smBar);
+        }
+
+        if (!unequippedGear.length) {
+          var noG = document.createElement('div'); noG.style.cssText = 'font-size:11.5px;color:#94a3b8;margin-bottom:10px;';
+          noG.textContent = 'No unequipped gear to sell right now.';
+          body.appendChild(noG);
+        } else {
+          var sgGrid = document.createElement('div'); sgGrid.className = 'grid-cards';
+          unequippedGear.forEach(function (it) {
+            var isSel = !!(stallUiState.multiMode && stallUiState.selected[it.uid]);
+            var val = getGearSellPrice(it);
+            var eff = getItemEffectiveStats(it);
+            var c = document.createElement('div'); c.className = 'card' + (isSel ? ' selected' : '');
+            c.innerHTML =
+              '<strong style="color:' + (RARITY_COLORS[it.rarity] || '#fff') + '">' + it.name + (it.upgradeLv ? ' [+' + it.upgradeLv + ']' : '') + '</strong>' +
+              '<span style="font-size:10.5px;color:#cbd5e1">' + it.rarity.toUpperCase() + ' · ' + it.slot + ' · Lv ' + it.level + '</span>' +
+              '<span style="font-size:10.5px;color:#94a3b8">' + Object.keys(eff).map(function (k) { return k + ' +' + eff[k]; }).join(', ') + '</span>';
+            var btn = document.createElement('button'); btn.type = 'button';
+            if (stallUiState.multiMode) {
+              btn.style.background = isSel ? '#0284c7' : '#334155';
+              btn.textContent = isSel ? '☑ Selected (' + val + 'g)' : '☐ Select (' + val + 'g)';
+              btn.onclick = function () {
+                if (stallUiState.selected[it.uid]) delete stallUiState.selected[it.uid];
+                else stallUiState.selected[it.uid] = true;
+                openStallModal(activeStallRef, true);
+              };
+            } else {
+              btn.style.background = '#78350f';
+              btn.textContent = '🪙 Sell (+' + val + 'g)';
+              btn.onclick = function () {
+                state.inventory = state.inventory.filter(function (x) { return x.uid !== it.uid; });
+                state.gold += val;
+                playTone(720, 0.12, 'triangle', 0.07);
+                showToast('Sold ' + it.name + ' for +' + val + 'g!', 1800);
+                saveGame(); updateHUD(); openStallModal(activeStallRef, true);
+              };
+            }
+            c.appendChild(btn); sgGrid.appendChild(c);
+          });
+          body.appendChild(sgGrid);
+        }
+
+        // Monster Loot, Relics, Treasures & Parts
+        var lootCatalog = (RS && RS.MONSTER_LOOT_CATALOG) ? RS.MONSTER_LOOT_CATALOG : [];
+        var ownedLoot = lootCatalog.filter(function (ml) { return state.lootBag && (state.lootBag[ml.id] || 0) > 0; });
+        var hLoot = document.createElement('h4'); hLoot.style.margin = '12px 0 6px';
+        hLoot.textContent = '🐉 Sell Monster Loot, Parts & Treasures (' + ownedLoot.length + ' types)';
+        body.appendChild(hLoot);
+
+        var treasureVal = ownedLoot.filter(function (m) { return m.cat === 'treasure'; }).reduce(function (a, m) { return a + (state.lootBag[m.id] || 0) * m.gold; }, 0);
+        if (treasureVal > 0) {
+          var tBtn = document.createElement('button'); tBtn.type = 'button'; tBtn.className = 'pill-btn active';
+          tBtn.style.marginBottom = '8px';
+          tBtn.textContent = '👑 Sell All Merchant Treasures (+' + treasureVal + 'g)';
+          tBtn.onclick = function () {
+            var earn = 0;
+            ownedLoot.forEach(function (m) {
+              if (m.cat === 'treasure') {
+                earn += (state.lootBag[m.id] || 0) * m.gold;
+                delete state.lootBag[m.id];
+              }
+            });
+            state.gold += earn; playTone(760, 0.16, 'triangle', 0.08);
+            showToast('Sold all merchant treasures for +' + earn + 'g!', 2200);
+            saveGame(); updateHUD(); openStallModal(activeStallRef, true);
+          };
+          body.appendChild(tBtn);
+        }
+
+        if (ownedLoot.length) {
+          var mlGrid = document.createElement('div'); mlGrid.className = 'grid-cards';
+          ownedLoot.forEach(function (ml) {
+            var qty = state.lootBag[ml.id] || 0;
+            var c = document.createElement('div'); c.className = 'card';
+            c.innerHTML =
+              '<strong style="color:' + (ml.color || '#fde68a') + '">' + ml.icon + ' ' + ml.name + ' x' + qty + '</strong>' +
+              '<span style="font-size:10.5px;color:#cbd5e1">' + ml.short + '</span>';
+            var row = document.createElement('div'); row.className = 'btn-row-sm';
+            var s1 = document.createElement('button'); s1.type = 'button'; s1.style.background = '#78350f';
+            s1.textContent = 'Sell 1 (+' + ml.gold + 'g)';
+            s1.onclick = function () {
+              state.lootBag[ml.id] = (state.lootBag[ml.id] || 0) - 1;
+              if (state.lootBag[ml.id] <= 0) delete state.lootBag[ml.id];
+              state.gold += ml.gold; playTone(700, 0.1, 'triangle', 0.06);
+              showToast('Sold ' + ml.name + ' for +' + ml.gold + 'g!', 1600);
+              saveGame(); updateHUD(); openStallModal(activeStallRef, true);
+            };
+            row.appendChild(s1);
+            if (qty > 1) {
+              var sAll = document.createElement('button'); sAll.type = 'button'; sAll.style.background = '#92400e';
+              sAll.textContent = 'Sell All (+' + (qty * ml.gold) + 'g)';
+              sAll.onclick = function () {
+                var e = qty * ml.gold;
+                delete state.lootBag[ml.id];
+                state.gold += e; playTone(740, 0.14, 'triangle', 0.07);
+                showToast('Sold ' + qty + 'x ' + ml.name + ' for +' + e + 'g!', 1800);
+                saveGame(); updateHUD(); openStallModal(activeStallRef, true);
+              };
+              row.appendChild(sAll);
+            }
+            c.appendChild(row); mlGrid.appendChild(c);
+          });
+          body.appendChild(mlGrid);
+        }
+
+        // Bulk Resource & Supply Selling (Accurate Tiered Wood, Ore, Raw/Cooked Fish, Herbs, Mats)
+        var hRes = document.createElement('h4'); hRes.style.margin = '12px 0 6px';
+        hRes.textContent = '🪵 Sell Resources & Supplies';
+        body.appendChild(hRes);
+        var sellBar = document.createElement('div'); sellBar.className = 'pill-bar';
+
+        // Accurate tiered wood value
+        var logGoldVal = 0;
+        var tieredCount = 0;
+        (RS && RS.LOG_TYPES ? RS.LOG_TYPES : []).forEach(function (lt) {
+          var q = (state.logsByTier && state.logsByTier[lt.id]) || 0;
+          tieredCount += q;
+          logGoldVal += q * lt.gold;
+        });
+        if (state.wood > tieredCount) logGoldVal += (state.wood - tieredCount) * 8;
+        var sellWood = document.createElement('button'); sellWood.type = 'button'; sellWood.className = 'pill-btn';
+        sellWood.disabled = state.wood <= 0;
+        sellWood.textContent = '🪵 Sell All Logs (' + state.wood + ' -> +' + logGoldVal + 'g)';
+        sellWood.onclick = function () {
+          if (state.wood <= 0) return;
+          state.gold += logGoldVal; state.wood = 0; state.logsByTier = { log_oak: 0, log_birch: 0, log_ironwood: 0, log_ash: 0, log_astral: 0 };
+          playTone(720, 0.14, 'triangle', 0.07);
+          saveGame(); updateHUD(); showToast('Sold logs for +' + logGoldVal + 'g!');
+          openStallModal(activeStallRef, true);
+        };
+        sellBar.appendChild(sellWood);
+
+        if ((state.ore || 0) > 0) {
+          var sellOre = document.createElement('button'); sellOre.type = 'button'; sellOre.className = 'pill-btn';
+          sellOre.textContent = '⛏️ Sell All Ore (' + state.ore + ' -> +' + (state.ore * 11) + 'g)';
+          sellOre.onclick = function () {
+            var earnO = state.ore * 11; state.gold += earnO; state.ore = 0;
+            playTone(720, 0.14, 'triangle', 0.07);
+            saveGame(); updateHUD(); showToast('Sold mined ore for +' + earnO + 'g!');
+            openStallModal(activeStallRef, true);
+          };
+          sellBar.appendChild(sellOre);
+        }
+
+        var rawKeys = Object.keys(state.rawFish || {}).filter(function (k) { return state.rawFish[k] > 0; });
+        if (rawKeys.length) {
+          var rawFishVal = rawKeys.reduce(function (acc, fid) {
+            var sp = (RS && RS.FISH_SPECIES) ? RS.FISH_SPECIES.find(function (f) { return f.id === fid; }) : null;
+            return acc + (state.rawFish[fid] || 0) * (sp ? sp.gold : 6);
+          }, 0);
+          var sellFish = document.createElement('button'); sellFish.type = 'button'; sellFish.className = 'pill-btn';
+          sellFish.textContent = '🐟 Sell Raw Fish (+' + rawFishVal + 'g)';
+          sellFish.onclick = function () {
+            rawKeys.forEach(function (fid) { delete state.rawFish[fid]; });
+            state.gold += rawFishVal; playTone(720, 0.14, 'triangle', 0.07);
+            saveGame(); updateHUD(); showToast('Sold raw catch for +' + rawFishVal + 'g!');
+            openStallModal(activeStallRef, true);
+          };
+          sellBar.appendChild(sellFish);
+        }
+
+        var cookedKeys = Object.keys(state.cookedFish || {}).filter(function (k) { return state.cookedFish[k] > 0; });
+        if (cookedKeys.length) {
+          var cookVal = cookedKeys.reduce(function (acc, fid) {
+            var sp = (RS && RS.FISH_SPECIES) ? RS.FISH_SPECIES.find(function (f) { return f.id === fid; }) : null;
+            return acc + (state.cookedFish[fid] || 0) * Math.round((sp ? sp.gold : 6) * 1.25);
+          }, 0);
+          var sellCook = document.createElement('button'); sellCook.type = 'button'; sellCook.className = 'pill-btn';
+          sellCook.textContent = '🍖 Sell Cooked Fish (+' + cookVal + 'g)';
+          sellCook.onclick = function () {
+            cookedKeys.forEach(function (fid) { delete state.cookedFish[fid]; });
+            state.gold += cookVal; playTone(720, 0.14, 'triangle', 0.07);
+            saveGame(); updateHUD(); showToast('Sold cooked meals for +' + cookVal + 'g!');
+            openStallModal(activeStallRef, true);
+          };
+          sellBar.appendChild(sellCook);
+        }
+
+        var herbTotal = Object.keys(state.herbs || {}).reduce(function (a, k) { return a + (state.herbs[k] || 0); }, 0);
+        if (herbTotal > 0) {
+          var sellHerbs = document.createElement('button'); sellHerbs.type = 'button'; sellHerbs.className = 'pill-btn';
+          sellHerbs.textContent = '🌿 Sell Herbs (' + herbTotal + ' -> +' + (herbTotal * 16) + 'g)';
+          sellHerbs.onclick = function () {
+            var earnH = herbTotal * 16;
+            Object.keys(state.herbs || {}).forEach(function (k) { state.herbs[k] = 0; });
+            state.gold += earnH; playTone(720, 0.14, 'triangle', 0.07);
+            saveGame(); updateHUD(); showToast('Sold herbs for +' + earnH + 'g!');
+            openStallModal(activeStallRef, true);
+          };
+          sellBar.appendChild(sellHerbs);
+        }
+        body.appendChild(sellBar);
+
+        body.scrollTop = keepScroll;
+        requestAnimationFrame(function () { if (activeModal === 'stall') body.scrollTop = keepScroll; });
+        return;
       }
 
+      // ---- BUY WARES TAB (Balanced & Level-Gated — No Game-Breaking Exploits) ----
       var wares = [];
       if (kind === 'weapons') {
         wares = [
-          { name: 'Steel Woodcutter Axe', desc: 'Tool Tier 1 · Chops Ironwood · +14 ATK', price: 110, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Woodcutter Axe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'axe', toolTier: 1, stats: { atk: 14, woodYield: 22 } }); } },
-          { name: 'Steel Prospect Pickaxe', desc: 'Tool Tier 1 · Mines Iron & Copper · +15 ATK', price: 115, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Prospect Pickaxe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 1, stats: { atk: 15, oreYield: 24 } }); } },
-          { name: 'Mithril Broadaxe', desc: 'Tool Tier 2 · Chops Ashen Cedar · +28 ATK', price: 340, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Broadaxe', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'axe', toolTier: 2, stats: { atk: 28, woodYield: 36, critChance: 6 } }); } },
-          { name: 'Mithril Deep-Delver Pick', desc: 'Tool Tier 2 · Mines Mithril Ore · +29 ATK', price: 360, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Deep-Delver Pick', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 2, stats: { atk: 29, oreYield: 38, armor: 6 } }); } },
-          { name: 'Pack of 3 Tempered Shards', desc: 'Upgrade material for +3 to +6 tempering', price: 95, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 3; } }
+          { name: 'Iron Hunter Blade', desc: 'Balanced starter steel-edged sword · +10 ATK · +2% Crit', price: 48, reqLv: 1, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Iron Hunter Blade', slot: 'weapon', rarity: 'uncommon', level: 2, upgradeLv: 0, stats: { atk: 10, critChance: 2 } }); } },
+          { name: 'Steel Woodcutter Axe', desc: 'Tool Tier 2 · Chops Ironwood · +14 ATK (Req Lv 4)', price: 110, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Woodcutter Axe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'axe', toolTier: 1, stats: { atk: 14, woodYield: 22 } }); } },
+          { name: 'Steel Prospect Pickaxe', desc: 'Tool Tier 2 · Mines Iron & Copper · +15 ATK (Req Lv 4)', price: 115, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Prospect Pickaxe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 1, stats: { atk: 15, oreYield: 24 } }); } },
+          { name: 'Mithril Broadaxe', desc: 'Tool Tier 3 · Chops Ashen Cedar · +28 ATK (Req Lv 12)', price: 340, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Broadaxe', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'axe', toolTier: 2, stats: { atk: 28, woodYield: 36, critChance: 6 } }); } },
+          { name: 'Mithril Deep-Delver Pick', desc: 'Tool Tier 3 · Mines Mithril Ore · +29 ATK (Req Lv 12)', price: 360, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Deep-Delver Pick', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 2, stats: { atk: 29, oreYield: 38, armor: 6 } }); } },
+          { name: 'Pack of 3 Tempered Shards', desc: 'Forge tempering material for +3 to +6 upgrades (Req Lv 3)', price: 95, reqLv: 3, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 3; } }
         ];
       } else if (kind === 'angler') {
         var cookList = (RS && RS.FISH_SPECIES) ? RS.FISH_SPECIES : [];
@@ -3884,32 +4526,46 @@
         var pickB = cookList[28] || { id: 'fish_fly_3', name: 'Cascade Salmon', heal: 29 };
         var pickC = cookList[82] || { id: 'fish_harpoon_7', name: 'Tidecutter Tuna', heal: 72 };
         wares = [
-          { name: '3x Cooked ' + pickA.name, desc: 'Ready-to-eat ration (+' + pickA.heal + ' HP each)', price: 24, buy: function () { state.cookedFish[pickA.id] = (state.cookedFish[pickA.id] || 0) + 3; } },
-          { name: '3x Cooked ' + pickB.name, desc: 'Mid-tier ration (+' + pickB.heal + ' HP each)', price: 65, buy: function () { state.cookedFish[pickB.id] = (state.cookedFish[pickB.id] || 0) + 3; } },
-          { name: '2x Cooked ' + pickC.name, desc: 'Heavy hunter meal (+' + pickC.heal + ' HP each)', price: 140, buy: function () { state.cookedFish[pickC.id] = (state.cookedFish[pickC.id] || 0) + 2; } },
-          { name: 'Angler Charm (+30 Fishing XP)', desc: 'Bait & technique manual', price: 45, buy: function () { if (RS && RS.grantSkillXp) RS.grantSkillXp(state.skills, 'fishing', 30); } }
+          { name: '3x Cooked ' + pickA.name, desc: 'Ready-to-eat trail ration (+' + pickA.heal + ' HP each)', price: 24, reqLv: 1, buy: function () { state.cookedFish[pickA.id] = (state.cookedFish[pickA.id] || 0) + 3; } },
+          { name: '3x Cooked ' + pickB.name, desc: 'Mid-tier ration (+' + pickB.heal + ' HP each · Req Lv 4)', price: 65, reqLv: 4, buy: function () { state.cookedFish[pickB.id] = (state.cookedFish[pickB.id] || 0) + 3; } },
+          { name: '2x Cooked ' + pickC.name, desc: 'Heavy hunter meal (+' + pickC.heal + ' HP each · Req Lv 10)', price: 140, reqLv: 10, buy: function () { state.cookedFish[pickC.id] = (state.cookedFish[pickC.id] || 0) + 2; } },
+          { name: '2x Field Health Potions', desc: 'Emergency combat healing stock', price: 38, reqLv: 1, buy: function () { state.potions += 2; } }
         ];
       } else if (kind === 'herbalist') {
         (RS && RS.SEEDS ? RS.SEEDS : []).slice(0, 6).forEach(function (sd) {
           wares.push({
             name: '2x ' + sd.name,
-            desc: 'Farming Lv ' + sd.reqLv + ' · Grows in ' + sd.growSec + 's',
+            desc: 'Farming Lv ' + sd.reqLv + ' to plant · Grows in ' + sd.growSec + 's',
             price: sd.gold * 2,
+            reqLv: 1,
             buy: function () { state.seeds[sd.id] = (state.seeds[sd.id] || 0) + 2; }
           });
         });
-        wares.push({ name: '2x Field Health Potions', desc: 'Instant emergency potion stock', price: 38, buy: function () { state.potions += 2; } });
+        wares.push({ name: '2x Field Health Potions', desc: 'Instant emergency potion stock', price: 38, reqLv: 1, buy: function () { state.potions += 2; } });
       } else {
-        var s = state.villagerWaresSeed || 1;
-        var rndPool = [
-          { name: 'Mystery Gear Parcel', desc: 'Guarantees Uncommon+ randomized weapon or armor', price: 75, buy: function () { var drop = rollLootDrop({ level: state.level + 2, boss: false }); if (drop && drop.kind === 'gear') { state.inventory.push(drop); showToast('Unpacked ' + drop.name + '!', 2500); } else { state.gold += 60; } } },
-          { name: '3x Monster Fangs', desc: 'Upgrade material for +1 to +3 tempering', price: 50, buy: function () { state.upgradeMats.mat_fang = (state.upgradeMats.mat_fang || 0) + 3; } },
-          { name: '2x Tempered Shards', desc: 'Upgrade material for +3 to +6 tempering', price: 72, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 2; } },
-          { name: '1x Runic Core', desc: 'Rare core for +5 to +8 equipment upgrades', price: 150, buy: function () { state.upgradeMats.mat_core = (state.upgradeMats.mat_core || 0) + 1; } },
-          { name: 'Seed Variety Bundle', desc: '+2 Meadowleaf, +2 Bloodroot, +1 Frostbloom Seeds', price: 48, buy: function () { state.seeds.seed_meadowleaf = (state.seeds.seed_meadowleaf || 0) + 2; state.seeds.seed_bloodroot = (state.seeds.seed_bloodroot || 0) + 2; state.seeds.seed_frostbloom = (state.seeds.seed_frostbloom || 0) + 1; } },
-          { name: 'Sacred Incense Vial', desc: 'Restores Full Prayer Spirit immediately', price: 35, buy: function () { state.prayer = state.maxPrayer; } }
+        wares = [
+          {
+            name: 'Sealed Adventurer Gear Crate',
+            desc: 'Unpacks 1 level-matched weapon or armor piece for your current Hero Lv (' + state.level + ')',
+            price: 85,
+            reqLv: 1,
+            buy: function () {
+              var drop = null;
+              for (var tries = 0; tries < 8; tries++) {
+                var cand = rollLootDrop({ level: state.level, boss: false });
+                if (cand && cand.kind === 'gear') { drop = cand; break; }
+              }
+              if (!drop) drop = { uid: 'cr_' + (++state.uidCounter), kind: 'gear', name: 'Traveler Steel Blade', slot: 'weapon', rarity: 'uncommon', level: state.level, upgradeLv: 0, stats: { atk: Math.max(8, Math.round(7 * (1 + state.level * 0.14))) } };
+              state.inventory.push(drop);
+              showToast('Unpacked ' + drop.name + ' (' + drop.rarity.toUpperCase() + ')!', 2500);
+            }
+          },
+          { name: '3x Monster Fangs', desc: 'Upgrade material for +1 to +3 tempering', price: 50, reqLv: 1, buy: function () { state.upgradeMats.mat_fang = (state.upgradeMats.mat_fang || 0) + 3; } },
+          { name: '2x Tempered Shards', desc: 'Upgrade material for +3 to +6 tempering (Req Lv 4)', price: 72, reqLv: 4, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 2; } },
+          { name: '1x Runic Core', desc: 'Rare core for +5 to +8 equipment upgrades (Req Lv 8)', price: 150, reqLv: 8, buy: function () { state.upgradeMats.mat_core = (state.upgradeMats.mat_core || 0) + 1; } },
+          { name: 'Seed Variety Bundle', desc: '+2 Meadowleaf, +2 Bloodroot, +1 Frostbloom Seeds', price: 48, reqLv: 1, buy: function () { state.seeds.seed_meadowleaf = (state.seeds.seed_meadowleaf || 0) + 2; state.seeds.seed_bloodroot = (state.seeds.seed_bloodroot || 0) + 2; state.seeds.seed_frostbloom = (state.seeds.seed_frostbloom || 0) + 1; } },
+          { name: 'Sacred Incense Vial', desc: 'Restores Full Prayer Spirit immediately', price: 35, reqLv: 1, disabledIf: function () { return state.prayer >= state.maxPrayer; }, disabledText: 'Prayer Spirit Full', buy: function () { state.prayer = state.maxPrayer; } }
         ];
-        wares = [rndPool[s % rndPool.length], rndPool[(s + 1) % rndPool.length], rndPool[(s + 3) % rndPool.length], rndPool[(s + 4) % rndPool.length]];
       }
 
       var grid = document.createElement('div'); grid.className = 'grid-cards';
@@ -3917,61 +4573,25 @@
         var c = document.createElement('div'); c.className = 'card';
         var st = document.createElement('strong'); st.textContent = w.name;
         var ds = document.createElement('span'); ds.style.cssText = 'font-size:11px;color:#cbd5e1;'; ds.textContent = w.desc;
+        var lvLocked = w.reqLv && state.level < w.reqLv;
+        var extraLock = w.disabledIf && w.disabledIf();
         var btn = document.createElement('button'); btn.type = 'button';
-        btn.textContent = 'Buy (' + w.price + 'g)';
-        btn.disabled = state.gold < w.price;
+        btn.textContent = lvLocked ? ('Requires Hero Lv ' + w.reqLv) : (extraLock ? (w.disabledText || 'Unavailable') : ('Buy (' + w.price + 'g)'));
+        btn.disabled = lvLocked || extraLock || state.gold < w.price;
         btn.onclick = function () {
-          if (state.gold < w.price) return;
+          if (lvLocked || extraLock || state.gold < w.price) return;
           state.gold -= w.price;
           w.buy();
           recomputeBuffs(); saveGame(); playTone(700, 0.14, 'triangle', 0.07);
           showToast('Purchased ' + w.name + '!');
-          openStallModal(station); updateHUD();
+          openStallModal(activeStallRef, true); updateHUD();
         };
         c.appendChild(st); c.appendChild(ds); c.appendChild(btn); grid.appendChild(c);
       });
       body.appendChild(grid);
 
-      var sellBar = document.createElement('div'); sellBar.className = 'pill-bar';
-      sellBar.style.marginTop = '10px';
-      var sellWood = document.createElement('button'); sellWood.type = 'button'; sellWood.className = 'pill-btn';
-      sellWood.textContent = 'Sell Wood (' + state.wood + ' x 8g)';
-      sellWood.onclick = function () {
-        if (state.wood <= 0) { showToast('No logs to sell'); return; }
-        var earn = state.wood * 8; state.gold += earn; state.wood = 0; state.logsByTier = { log_oak: 0, log_birch: 0, log_ironwood: 0, log_ash: 0, log_astral: 0 };
-        saveGame(); openStallModal(station); updateHUD(); showToast('Sold logs for +' + earn + 'g!');
-      };
-      sellBar.appendChild(sellWood);
-
-      var rawKeys = Object.keys(state.rawFish || {}).filter(function (k) { return state.rawFish[k] > 0; });
-      if (rawKeys.length) {
-        var sellFish = document.createElement('button'); sellFish.type = 'button'; sellFish.className = 'pill-btn';
-        sellFish.textContent = 'Sell Raw Fish';
-        sellFish.onclick = function () {
-          var earnedF = 0;
-          rawKeys.forEach(function (fid) {
-            var sp = (RS && RS.FISH_SPECIES) ? RS.FISH_SPECIES.find(function (f) { return f.id === fid; }) : null;
-            earnedF += (state.rawFish[fid] || 0) * (sp ? sp.gold : 6);
-            delete state.rawFish[fid];
-          });
-          state.gold += earnedF; saveGame(); openStallModal(station); updateHUD();
-          showToast('Sold raw catch for +' + earnedF + 'g!');
-        };
-        sellBar.appendChild(sellFish);
-      }
-
-      if (kind === 'peddler') {
-        var reroll = document.createElement('button'); reroll.type = 'button'; reroll.className = 'pill-btn active';
-        reroll.textContent = '🔄 Randomize Wares (20g)';
-        reroll.onclick = function () {
-          if (state.gold < 20) { showToast('Need 20g'); return; }
-          state.gold -= 20;
-          state.villagerWaresSeed = ((state.villagerWaresSeed || 1) + 1) % 99;
-          saveGame(); openStallModal(station); updateHUD();
-        };
-        sellBar.appendChild(reroll);
-      }
-      body.appendChild(sellBar);
+      body.scrollTop = keepScroll;
+      requestAnimationFrame(function () { if (activeModal === 'stall') body.scrollTop = keepScroll; });
     }
 
     function openNpcDialogueModal(npc) {
@@ -3999,10 +4619,10 @@
       };
 
       var btnTrade = document.createElement('button'); btnTrade.type = 'button'; btnTrade.className = 'pill-btn';
-      btnTrade.textContent = '🛒 Browse Wares & Trade';
+      btnTrade.textContent = '🛒 Buy & Sell with ' + npc.name;
       btnTrade.onclick = function () {
         var stallSub = npc.role === 'smith' ? 'weapons' : npc.role === 'angler' ? 'angler' : npc.role === 'herbalist' ? 'herbalist' : 'peddler';
-        openStallModal({ name: npc.name + "'s Pack", subKind: stallSub });
+        openStallModal({ name: npc.name + "'s Pack", subKind: stallSub }, false);
       };
 
       var btnQuest = document.createElement('button'); btnQuest.type = 'button'; btnQuest.className = 'pill-btn';
@@ -4038,20 +4658,20 @@
     }
 
     function openModal(kind, subTab) {
+      var prevModal = activeModal;
+      var prevTab = activeModalTab;
       activeModal = kind;
       if (subTab) activeModalTab = subTab;
       var RS = window.RpgSystems;
       var bd = document.getElementById('modal-backdrop');
       var title = document.getElementById('modal-title');
       var body = document.getElementById('modal-body');
+      var keepScroll = (prevModal === kind && (!subTab || subTab === prevTab)) ? body.scrollTop : 0;
       body.textContent = '';
       body.style.overflowX = 'hidden';
       body.scrollLeft = 0;
       bd.style.display = 'flex';
 
-      function getGearSellPrice(it) {
-        return Math.round(10 * (RARITY_MULT[it.rarity] || 1) * (1 + (it.level || 1) * 0.25) * (1 + (it.upgradeLv || 0) * 0.3));
-      }
       function getStatFriendlyLabel(k) {
         for (var bi = 0; bi < BUFF_DEFS.length; bi++) {
           if (BUFF_DEFS[bi].key === k) return BUFF_DEFS[bi].icon + ' ' + BUFF_DEFS[bi].label + (BUFF_DEFS[bi].unit ? (' (' + BUFF_DEFS[bi].unit + ')') : '');
@@ -4068,19 +4688,35 @@
           return '<li>' + getStatFriendlyLabel(k) + ': <b style="color:#4ade80">+' + eff[k] + '</b></li>';
         }).join('');
         var upNote = (it.upgradeLv || 0) < 10
-          ? ('Can be tempered up to +10 at any Town Blacksmith Forge (+12% all stats per level). Current: +' + (it.upgradeLv || 0) + '.')
+          ? ('Can be tempered up to +10 at any Town Blacksmith Forge (+12% all stats per level). Current: +' + (it.upgradeLv || 0) + '. Sell at Town Market Stalls or NPC Merchants.')
           : 'Fully tempered to Maximum +10 Mythic perfection!';
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
           '<strong style="color:' + (RARITY_COLORS[it.rarity] || '#fff') + ';font-size:14px;">' + it.name + (it.upgradeLv ? ' [+' + it.upgradeLv + ']' : '') + '</strong>' +
           '<button type="button" class="pill-btn" id="close-desc-btn">Close</button></div>' +
-          '<div style="color:#cbd5e1;font-size:11.5px;margin:4px 0;">Slot: <b>' + it.slot.toUpperCase() + '</b> · Rarity: <b>' + it.rarity.toUpperCase() + '</b> · Item Lv <b>' + (it.level || 1) + '</b> · Sell Value: <b style="color:#fde047">' + getGearSellPrice(it) + 'g</b></div>' +
+          '<div style="color:#cbd5e1;font-size:11.5px;margin:4px 0;">Slot: <b>' + it.slot.toUpperCase() + '</b> · Rarity: <b>' + it.rarity.toUpperCase() + '</b> · Item Lv <b>' + (it.level || 1) + '</b> · Merchant Value: <b style="color:#fde047">' + getGearSellPrice(it) + 'g</b></div>' +
           toolInfo +
           '<ul style="margin:6px 0 6px 18px;padding:0;font-size:11.5px;">' + (statLines || '<li>Base utility gear</li>') + '</ul>' +
           '<div style="font-size:11px;color:#94a3b8;">' + upNote + '</div>';
       }
 
+      try {
       if (kind === 'equip') {
         title.textContent = 'Equipment, Comparison & Active Buffs';
+
+        // Brief Salvage Reward Banner (auto-hides smoothly after ~4.5s)
+        if (salvageBanner && salvageBanner.text && salvageBanner.until > Date.now()) {
+          var sbEl = document.createElement('div'); sbEl.className = 'salvage-banner'; sbEl.id = 'salvage-reward-banner';
+          sbEl.textContent = salvageBanner.text;
+          body.appendChild(sbEl);
+          var remMs = Math.max(400, salvageBanner.until - Date.now());
+          setTimeout(function () {
+            if (sbEl && sbEl.parentNode && salvageBanner.until <= Date.now()) {
+              sbEl.style.transition = 'opacity 0.35s ease';
+              sbEl.style.opacity = '0';
+              setTimeout(function () { if (sbEl && sbEl.parentNode) sbEl.parentNode.removeChild(sbEl); }, 360);
+            }
+          }, remMs);
+        }
 
         // 1. Live Active Buffs & Combat Summary
         var buffSec = document.createElement('div'); buffSec.className = 'wiki-section';
@@ -4113,7 +4749,7 @@
         });
         if (activePotNames.length) {
           var pChip = document.createElement('span'); pChip.className = 'buff-chip'; pChip.style.color = '#4ade80';
-          pChip.textContent = '🧪 Active Tonics: ' + activePotNames.join(', ');
+          pChip.textContent = '🧪 Active Buffs: ' + activePotNames.join(', ');
           bStrip.appendChild(pChip);
         }
         buffSec.appendChild(bStrip);
@@ -4136,7 +4772,7 @@
         });
         body.appendChild(eqStrip);
 
-        // 3. Toolbar: Slot Filter + Select Multiple + Bag Shortcut
+        // 3. Toolbar: Slot Filter + Select Multiple + Bag Shortcut + Merchant Hint
         var tBar = document.createElement('div'); tBar.className = 'pill-bar';
         var multiBtn = document.createElement('button'); multiBtn.type = 'button'; multiBtn.id = 'btn-equip-multi';
         multiBtn.className = 'pill-btn' + (equipUiState.multiMode ? ' active' : '');
@@ -4161,9 +4797,13 @@
         bagJump.textContent = '🎒 Open Bag';
         bagJump.onclick = function () { openModal('bag'); };
         tBar.appendChild(bagJump);
+
+        var sellHint = document.createElement('span'); sellHint.className = 'buff-chip'; sellHint.style.color = '#fde68a';
+        sellHint.textContent = '🪙 Sell gear at Town Stalls / NPCs';
+        tBar.appendChild(sellHint);
         body.appendChild(tBar);
 
-        // 4. Multi-Select Bulk Action Bar
+        // 4. Multi-Select Bulk Action Bar (Salvage & Compare — Selling is at Town Stalls / NPCs)
         if (equipUiState.multiMode) {
           var selUids = Object.keys(equipUiState.selected).filter(function (u) {
             return equipUiState.selected[u] && state.inventory.some(function (x) { return x.uid === u; });
@@ -4172,10 +4812,6 @@
             var it = state.inventory.find(function (x) { return x.uid === u; });
             return it && state.equipped[it.slot] !== it.uid;
           });
-          var totalSellVal = selUnequipped.reduce(function (acc, u) {
-            var it = state.inventory.find(function (x) { return x.uid === u; });
-            return acc + (it ? getGearSellPrice(it) : 0);
-          }, 0);
           var mBar = document.createElement('div'); mBar.className = 'multi-bar';
           var mLbl = document.createElement('strong'); mLbl.style.fontSize = '12px'; mLbl.textContent = 'Selected: ' + selUids.length;
           mBar.appendChild(mLbl);
@@ -4206,39 +4842,13 @@
             mBar.appendChild(bCmp2);
           }
 
-          var bSellSel = document.createElement('button'); bSellSel.type = 'button'; bSellSel.className = 'pill-btn danger';
-          bSellSel.disabled = selUnequipped.length === 0;
-          bSellSel.textContent = '🪙 Sell Selected (+' + totalSellVal + 'g)';
-          bSellSel.onclick = function () {
-            if (!selUnequipped.length) return;
-            var dropSet = {}; selUnequipped.forEach(function (u) { dropSet[u] = true; });
-            state.inventory = state.inventory.filter(function (it) { return !dropSet[it.uid]; });
-            state.gold += totalSellVal;
-            equipUiState.selected = {};
-            saveGame(); updateHUD();
-            showToast('Sold ' + selUnequipped.length + ' gear items for +' + totalSellVal + 'g!', 2200);
-            openModal('equip');
-          };
-          mBar.appendChild(bSellSel);
-
-          var bSalv = document.createElement('button'); bSalv.type = 'button'; bSalv.className = 'pill-btn';
+          var bSalv = document.createElement('button'); bSalv.type = 'button'; bSalv.className = 'pill-btn active';
           bSalv.disabled = selUnequipped.length === 0;
-          bSalv.textContent = '🔨 Salvage (+Mats)';
+          bSalv.textContent = '🔨 Salvage Selected (' + selUnequipped.length + ' -> Mats)';
           bSalv.onclick = function () {
             if (!selUnequipped.length) return;
-            var dropSet = {}; var gainedShards = 0; var gainedFangs = 0;
-            selUnequipped.forEach(function (u) {
-              dropSet[u] = true;
-              var it = state.inventory.find(function (x) { return x.uid === u; });
-              if (it && RARITY_ORDER.indexOf(it.rarity) >= 2) gainedShards += 1;
-              else gainedFangs += 1;
-            });
-            state.inventory = state.inventory.filter(function (it) { return !dropSet[it.uid]; });
-            state.upgradeMats.mat_fang = (state.upgradeMats.mat_fang || 0) + gainedFangs;
-            state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + gainedShards;
+            salvageGearUids(selUnequipped);
             equipUiState.selected = {};
-            saveGame(); updateHUD();
-            showToast('Salvaged ' + selUnequipped.length + ' gear -> +' + gainedFangs + ' Fangs, +' + gainedShards + ' Shards!', 2400);
             openModal('equip');
           };
           mBar.appendChild(bSalv);
@@ -4308,7 +4918,7 @@
           if (cdb) cdb.onclick = function () { equipUiState.descUid = null; openModal('equip'); };
         }
 
-        // 7. Equipment Cards Grid
+        // 7. Equipment Cards Grid with Inline +/- Comparison Badges vs Equipped
         var shownGear = state.inventory.filter(function (it) {
           return (equipUiState.slotFilter === 'all') || it.slot === equipUiState.slotFilter;
         });
@@ -4316,18 +4926,60 @@
         shownGear.forEach(function (it) {
           var isEq = state.equipped[it.slot] === it.uid;
           var isSel = !!(equipUiState.multiMode && equipUiState.selected[it.uid]);
+          var curEq = getEquippedItem(it.slot);
+          var eff = getItemEffectiveStats(it);
+          var eqEff = curEq ? getItemEffectiveStats(curEq) : {};
+
           var card = document.createElement('div'); card.className = 'card' + (isEq ? ' equipped' : '') + (isSel ? ' selected' : '');
+          var nmRow = document.createElement('div'); nmRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;';
           var nm = document.createElement('div'); nm.style.fontWeight = '800';
           nm.textContent = it.name + (it.upgradeLv ? ' [+' + it.upgradeLv + ']' : '');
           if (it.rarity === 'cosmic') nm.classList.add('cosmic-text');
           else nm.style.color = RARITY_COLORS[it.rarity] || '#fff';
+          nmRow.appendChild(nm);
+
+          // Inline +/- Summary Pill vs Currently Equipped in same slot
+          var keyUnion = {};
+          Object.keys(eff).forEach(function (k) { keyUnion[k] = true; });
+          if (!isEq) Object.keys(eqEff).forEach(function (k) { keyUnion[k] = true; });
+          var unionList = Object.keys(keyUnion);
+          if (!isEq) {
+            var netSum = 0;
+            unionList.forEach(function (k) { netSum += (eff[k] || 0) - (eqEff[k] || 0); });
+            netSum = +netSum.toFixed(1);
+            var sumBadge = document.createElement('span');
+            sumBadge.className = 'diff-badge ' + (netSum > 0 ? 'pos' : (netSum < 0 ? 'neg' : 'eq'));
+            sumBadge.textContent = netSum > 0 ? ('▲ +' + netSum + ' vs Eq') : (netSum < 0 ? ('▼ ' + netSum + ' vs Eq') : '±0 vs Eq');
+            nmRow.appendChild(sumBadge);
+          } else {
+            var eqBadge = document.createElement('span'); eqBadge.className = 'diff-badge pos'; eqBadge.textContent = '✓ Equipped';
+            nmRow.appendChild(eqBadge);
+          }
+          card.appendChild(nmRow);
+
           var meta = document.createElement('div'); meta.style.fontSize = '11px'; meta.style.color = '#cbd5e1';
           var tTag = it.toolKind ? (' · ' + it.toolKind.toUpperCase() + ' T' + ((it.toolTier || 0) + 1)) : '';
           meta.textContent = it.rarity.toUpperCase() + ' · ' + it.slot + ' · Lv ' + it.level + tTag;
-          var eff = getItemEffectiveStats(it);
-          var stTxt = document.createElement('div'); stTxt.style.fontSize = '11px';
-          stTxt.textContent = Object.keys(eff).map(function (k) { return k + ' +' + eff[k]; }).join(', ');
-          card.appendChild(nm); card.appendChild(meta); card.appendChild(stTxt);
+          card.appendChild(meta);
+
+          // Per-Stat Inline +/- Badges
+          var stWrap = document.createElement('div'); stWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;margin:2px 0;';
+          unionList.forEach(function (k) {
+            var nv = eff[k] || 0;
+            var ov = eqEff[k] || 0;
+            var diff = +(nv - ov).toFixed(1);
+            var b = document.createElement('span');
+            if (isEq) {
+              b.className = 'diff-badge eq';
+              b.textContent = k + ' +' + nv;
+            } else {
+              b.className = 'diff-badge ' + (diff > 0 ? 'pos' : (diff < 0 ? 'neg' : 'eq'));
+              var dStr = diff > 0 ? ('+' + diff) : (diff < 0 ? String(diff) : '±0');
+              b.textContent = k + ' ' + nv + ' (' + dStr + ')';
+            }
+            stWrap.appendChild(b);
+          });
+          card.appendChild(stWrap);
 
           var row = document.createElement('div'); row.className = 'btn-row-sm';
           if (equipUiState.multiMode) {
@@ -4358,14 +5010,13 @@
           row.appendChild(descBtn);
 
           if (!isEq && !equipUiState.multiMode) {
-            var sell = document.createElement('button'); sell.type = 'button';
-            var val = getGearSellPrice(it);
-            sell.textContent = 'Sell (' + val + 'g)'; sell.style.background = '#78350f';
-            sell.onclick = function () {
-              state.inventory = state.inventory.filter(function (x) { return x.uid !== it.uid; });
-              state.gold += val; saveGame(); openModal('equip'); updateHUD();
+            var salvBtn = document.createElement('button'); salvBtn.type = 'button';
+            salvBtn.textContent = '🔨 Salvage'; salvBtn.style.background = '#6d28d9';
+            salvBtn.onclick = function () {
+              salvageGearUids([it.uid]);
+              openModal('equip');
             };
-            row.appendChild(sell);
+            row.appendChild(salvBtn);
           }
           card.appendChild(row);
           grid.appendChild(card);
@@ -4375,10 +5026,33 @@
       }
 
       if (kind === 'bag') {
-        title.textContent = 'Bag & Supplies (Non-Equipment Items)';
+        title.textContent = 'Bag, Monster Loot & Supplies';
 
         // Build unified list of ALL non-equipment items in the Bag
         var bagEntries = [];
+
+        // 1. Rich Monster Loot Catalog (Oils, Gems, Scrolls, Coin Pouches, Dragon Scales, Parts, Treasures)
+        (RS && RS.MONSTER_LOOT_CATALOG ? RS.MONSTER_LOOT_CATALOG : []).forEach(function (ml) {
+          var q = (state.lootBag && state.lootBag[ml.id]) || 0;
+          if (q <= 0) return;
+          var bagCat = (ml.cat === 'relic' || ml.cat === 'gem') ? 'relics' : (ml.cat === 'scroll' ? 'scrolls' : 'parts');
+          var actLbl = null;
+          if (ml.useKind === 'buff') actLbl = '✨ Activate';
+          else if (ml.useKind === 'mana' || ml.useKind === 'prayer' || ml.useKind === 'astral') actLbl = '💧 Use';
+          else if (ml.useKind === 'infuse') actLbl = '💎 Infuse Gear';
+          else if (ml.useKind === 'gold') actLbl = '💰 Open';
+          else if (ml.useKind === 'skillXp' || ml.useKind === 'heroXp' || ml.useKind === 'prayerXp' || ml.useKind === 'tp') actLbl = '📖 Claim';
+          else if (ml.useKind === 'refine') actLbl = '🔨 Refine -> Mat';
+          bagEntries.push({
+            key: 'ml_' + ml.id, cat: bagCat, lootId: ml.id, lootUseKind: ml.useKind,
+            icon: ml.icon, name: ml.name, qty: q, color: ml.color || '#fde68a', unitGold: ml.gold,
+            short: ml.useKind === 'trade' ? (ml.short + ' · Sell at Town Stall/NPC') : ml.short,
+            desc: ml.desc + ' Merchant trade value: ' + ml.gold + 'g each (sell at Town Stalls or NPC Merchants).',
+            actionLabel: actLbl,
+            onAction: actLbl ? function () { if (useMonsterLootItem(ml.id)) openModal('bag'); } : null
+          });
+        });
+
         if ((state.potions || 0) > 0) {
           bagEntries.push({
             key: 'pot_hp', cat: 'food', icon: '🧪', name: 'Field Health Potion', qty: state.potions, color: '#f87171', unitGold: 12,
@@ -4395,14 +5069,9 @@
           bagEntries.push({
             key: 'soul_' + sr.id, cat: 'souls', soulId: sr.id, icon: sr.icon, name: sr.name, qty: q, color: sr.color, unitGold: sr.gold,
             short: 'Bury for +' + sr.prayerXp + ' Prayer XP & +' + sr.spiritRestore + ' Spirit.',
-            desc: sr.desc + ' Tier ' + sr.tier + ' soul remains. Sell value: ' + sr.gold + 'g each. Burying souls trains Prayer from Level 0 upward and unlocks Protection Prayers on your combat bar!',
+            desc: sr.desc + ' Tier ' + sr.tier + ' soul remains. Merchant value: ' + sr.gold + 'g each. Burying souls trains Prayer from Level 0 upward and unlocks Protection Prayers on your combat bar!',
             actionLabel: '🙏 Bury 1',
-            onAction: function () { burySoulRemains(sr.id, 1); openModal('bag'); },
-            onSellAll: function () {
-              var earned = (state.soulRemains[sr.id] || 0) * sr.gold;
-              delete state.soulRemains[sr.id];
-              return earned;
-            }
+            onAction: function () { burySoulRemains(sr.id, 1); openModal('bag'); }
           });
         });
         // Cooked Fish
@@ -4413,18 +5082,13 @@
           bagEntries.push({
             key: 'cfish_' + fid, cat: 'food', icon: '🍖', name: 'Cooked ' + fs.name, qty: q, color: RARITY_COLORS[fs.rarity] || '#4ade80', unitGold: Math.round(fs.gold * 1.25),
             short: 'Heals +' + fs.heal + ' HP · ' + fs.rarity.toUpperCase(),
-            desc: 'Perfectly roasted ' + fs.name + ' (Fishing Lv ' + fs.reqLv + ' · Cooking Lv ' + fs.cookLv + '). Eating restores +' + fs.heal + ' HP (boosted by Heal Power). Tap EAT on the HUD or Eat here. Value: ' + Math.round(fs.gold * 1.25) + 'g each.',
+            desc: 'Perfectly roasted ' + fs.name + ' (Fishing Lv ' + fs.reqLv + ' · Cooking Lv ' + fs.cookLv + '). Eating restores +' + fs.heal + ' HP (boosted by Heal Power). Tap EAT on the HUD or Eat here. Merchant value: ' + Math.round(fs.gold * 1.25) + 'g each.',
             actionLabel: 'Eat 1 (+' + fs.heal + ' HP)',
             onAction: function () {
               if (state.hp >= state.maxHp) { showToast('HP already full!'); return; }
               state.cookedFish[fid] -= 1; if (state.cookedFish[fid] <= 0) delete state.cookedFish[fid];
               state.hp = Math.min(state.maxHp, state.hp + Math.round(fs.heal * (1 + (buffs.potPower || 0) / 100)));
               saveGame(); updateHUD(); openModal('bag');
-            },
-            onSellAll: function () {
-              var earned = (state.cookedFish[fid] || 0) * Math.round(fs.gold * 1.25);
-              delete state.cookedFish[fid];
-              return earned;
             }
           });
         });
@@ -4436,14 +5100,9 @@
           bagEntries.push({
             key: 'rfish_' + fid, cat: 'food', icon: '🐟', name: 'Raw ' + fs.name, qty: q, color: RARITY_COLORS[fs.rarity] || '#93c5fd', unitGold: fs.gold,
             short: 'Cook Lv ' + fs.cookLv + ' -> Heals +' + fs.heal + ' HP',
-            desc: 'Freshly caught raw ' + fs.name + ' (' + fs.method.toUpperCase() + ' method, Fishing Lv ' + fs.reqLv + '). Cook over a City Hearth or Wild Campfire (Cooking Lv ' + fs.cookLv + ') for +' + fs.cookXp + ' Cooking XP and +' + fs.heal + ' HP food! Sells for ' + fs.gold + 'g each.',
+            desc: 'Freshly caught raw ' + fs.name + ' (' + fs.method.toUpperCase() + ' method, Fishing Lv ' + fs.reqLv + '). Cook over a City Hearth or Wild Campfire (Cooking Lv ' + fs.cookLv + ') for +' + fs.cookXp + ' Cooking XP and +' + fs.heal + ' HP food! Merchant value: ' + fs.gold + 'g each.',
             actionLabel: '🔥 Cook 1',
-            onAction: function () { cookRawFish(fid); openModal('bag'); },
-            onSellAll: function () {
-              var earned = (state.rawFish[fid] || 0) * fs.gold;
-              delete state.rawFish[fid];
-              return earned;
-            }
+            onAction: function () { cookRawFish(fid); openModal('bag'); }
           });
         });
         // Upgrade Materials
@@ -4453,12 +5112,7 @@
           bagEntries.push({
             key: 'mat_' + um.id, cat: 'mats', icon: um.icon, name: um.name, qty: q, color: um.color, unitGold: price,
             short: 'Tier ' + um.tier + ' Town Forge Tempering Material',
-            desc: um.desc + ' Bring to any Town Blacksmith Forge or Castle Armorer to temper gear (+12% all stats per level). Sell value: ' + price + 'g each.',
-            onSellAll: function () {
-              var earned = (state.upgradeMats[um.id] || 0) * price;
-              state.upgradeMats[um.id] = 0;
-              return earned;
-            }
+            desc: um.desc + ' Bring to any Town Blacksmith Forge or Castle Armorer to temper gear (+12% all stats per level). Merchant value: ' + price + 'g each.'
           });
         });
         // Seeds
@@ -4467,14 +5121,9 @@
           bagEntries.push({
             key: 'seed_' + sd.id, cat: 'farm', icon: '🌱', name: sd.name, qty: q, color: sd.tint, unitGold: sd.gold,
             short: 'Farm Lv ' + sd.reqLv + ' · Grows in ' + sd.growSec + 's',
-            desc: 'Plant ' + sd.name + ' in any Town or Castle Soil Plot (requires Farming Lv ' + sd.reqLv + '). Matures in ' + sd.growSec + ' seconds through 4 visual growth stages and yields ' + sd.minYield + '-' + sd.maxYield + ' fresh Herbs (+' + sd.xpHarvest + ' Farming XP). Value: ' + sd.gold + 'g each.',
+            desc: 'Plant ' + sd.name + ' in any Town or Castle Soil Plot (requires Farming Lv ' + sd.reqLv + '). Matures in ' + sd.growSec + ' seconds through 4 visual growth stages and yields ' + sd.minYield + '-' + sd.maxYield + ' fresh Herbs (+' + sd.xpHarvest + ' Farming XP). Merchant value: ' + sd.gold + 'g each.',
             actionLabel: '🌾 Farm Plots',
-            onAction: function () { openModal('skills', 'farm'); },
-            onSellAll: function () {
-              var earned = (state.seeds[sd.id] || 0) * sd.gold;
-              state.seeds[sd.id] = 0;
-              return earned;
-            }
+            onAction: function () { openModal('skills', 'farm'); }
           });
         });
         // Herbs
@@ -4483,14 +5132,9 @@
           bagEntries.push({
             key: 'herb_' + hb.id, cat: 'farm', icon: '🌿', name: hb.name, qty: q, color: hb.color, unitGold: 16,
             short: 'Herblore Potion Brewing Ingredient',
-            desc: 'Freshly harvested ' + hb.name + '. Combine herbs in Skills -> Farm & Brew to distill Health Potions, Sunsage Prayer Incense, Ironweed Bastion Flasks, Berserk Vials, and Fortune Elixirs. Value: 16g each.',
+            desc: 'Freshly harvested ' + hb.name + '. Combine herbs in Skills -> Farm & Brew to distill Health Potions, Sunsage Prayer Incense, Ironweed Bastion Flasks, Berserk Vials, and Fortune Elixirs. Merchant value: 16g each.',
             actionLabel: '⚗️ Brew Potions',
-            onAction: function () { openModal('skills', 'farm'); },
-            onSellAll: function () {
-              var earned = (state.herbs[hb.id] || 0) * 16;
-              state.herbs[hb.id] = 0;
-              return earned;
-            }
+            onAction: function () { openModal('skills', 'farm'); }
           });
         });
         // Tree Logs by Tier & Mined Ore
@@ -4498,32 +5142,21 @@
           var q = (state.logsByTier && state.logsByTier[lt.id]) || 0; if (q <= 0) return;
           bagEntries.push({
             key: 'log_' + lt.id, cat: 'logs', icon: '🪵', name: lt.name, qty: q, color: lt.color, unitGold: lt.gold,
-            short: 'Woodcutting Lv ' + lt.wcLv + ' · Campfire, Hafts, Forge or Sell',
-            desc: lt.name + ' (Axe Tier ' + (lt.toolTier + 1) + ', Woodcutting Lv ' + lt.wcLv + '). Can be used 4 ways: Kindle Wild Campfires (+' + lt.fmXp + ' Firemaking XP), Carve Tempered Shards, Forge equipment in Towns, or Sell for ' + lt.gold + 'g each.',
+            short: 'Woodcutting Lv ' + lt.wcLv + ' · Campfire, Hafts, Forge or Stall',
+            desc: lt.name + ' (Axe Tier ' + (lt.toolTier + 1) + ', Woodcutting Lv ' + lt.wcLv + '). Can be used 4 ways: Kindle Wild Campfires (+' + lt.fmXp + ' Firemaking XP), Carve Tempered Shards, Forge equipment in Towns, or Sell at Town Stalls for ' + lt.gold + 'g each.',
             actionLabel: '🔥 Campfire',
-            onAction: function () { if (lightWildCampfire()) closeModal(); },
-            onSellAll: function () {
-              var c = state.logsByTier[lt.id] || 0;
-              state.logsByTier[lt.id] = 0;
-              state.wood = Math.max(0, state.wood - c);
-              return c * lt.gold;
-            }
+            onAction: function () { if (lightWildCampfire()) closeModal(); }
           });
         });
         if ((state.ore || 0) > 0) {
           bagEntries.push({
             key: 'ore_all', cat: 'logs', icon: '⛏️', name: 'Mined Ore Chunks', qty: state.ore, color: '#94a3b8', unitGold: 11,
             short: 'Smelted at Town Forges into Weapons, Shields & Armor',
-            desc: 'Raw metallic ore mined from realm veins using your Pickaxe. Take to any Town Blacksmith Forge or Castle Citadel Armorer to craft higher-tier Axes, Pickaxes, Shields, and Cuirasses, or sell for 11g each.',
-            onSellAll: function () {
-              var earned = (state.ore || 0) * 11;
-              state.ore = 0;
-              return earned;
-            }
+            desc: 'Raw metallic ore mined from realm veins using your Pickaxe. Take to any Town Blacksmith Forge or Castle Citadel Armorer to craft higher-tier Axes, Pickaxes, Shields, and Cuirasses, or sell at Town Stalls for 11g each.'
           });
         }
 
-        // Toolbar: Category Filters + Select Multiple + Equip Shortcut
+        // Toolbar: Category Filters + Select Multiple + Equip Shortcut + Merchant Hint
         var bBar = document.createElement('div'); bBar.className = 'pill-bar';
         var bMulti = document.createElement('button'); bMulti.type = 'button'; bMulti.id = 'btn-bag-multi';
         bMulti.className = 'pill-btn' + (bagUiState.multiMode ? ' active' : '');
@@ -4535,7 +5168,17 @@
         };
         bBar.appendChild(bMulti);
 
-        [['all','All (' + bagEntries.length + ')'], ['souls','🙏 Souls'], ['food','🍖 Food/Pots'], ['mats','🦴 Upgrade Mats'], ['farm','🌿 Seeds/Herbs'], ['logs','🪵 Logs/Ore']].forEach(function (pair) {
+        [
+          ['all', 'All (' + bagEntries.length + ')'],
+          ['relics', '✨ Relics & Gems'],
+          ['scrolls', '📜 Scrolls'],
+          ['parts', '🐉 Loot & Parts'],
+          ['souls', '🙏 Souls'],
+          ['food', '🍖 Food/Pots'],
+          ['mats', '🦴 Upgrade Mats'],
+          ['farm', '🌿 Seeds/Herbs'],
+          ['logs', '🪵 Logs/Ore']
+        ].forEach(function (pair) {
           var fb = document.createElement('button'); fb.type = 'button';
           fb.className = 'pill-btn' + (bagUiState.catFilter === pair[0] ? ' active' : '');
           fb.textContent = pair[1];
@@ -4547,15 +5190,19 @@
         eqJump.textContent = '⚔️ Open Equip';
         eqJump.onclick = function () { openModal('equip'); };
         bBar.appendChild(eqJump);
+
+        var bagSellHint = document.createElement('span'); bagSellHint.className = 'buff-chip'; bagSellHint.style.color = '#fde68a';
+        bagSellHint.textContent = '🪙 Sell items at Town Stalls / NPCs';
+        bBar.appendChild(bagSellHint);
         body.appendChild(bBar);
 
         var shownBag = bagEntries.filter(function (e) { return bagUiState.catFilter === 'all' || e.cat === bagUiState.catFilter; });
 
-        // Multi-Select Bulk Action Bar for Bag
+        // Multi-Select Bulk Action Bar for Bag (Bury Souls / Open Pouches / Refine Parts — NO Sell outside Stalls/NPCs)
         if (bagUiState.multiMode) {
           var selEntries = shownBag.filter(function (e) { return !!bagUiState.selected[e.key]; });
-          var selSellGold = selEntries.reduce(function (acc, e) { return acc + (e.onSellAll ? e.qty * e.unitGold : 0); }, 0);
           var selSouls = selEntries.filter(function (e) { return !!e.soulId; });
+          var selBatchUsable = selEntries.filter(function (e) { return e.lootId && (e.lootUseKind === 'gold' || e.lootUseKind === 'refine' || e.lootUseKind === 'skillXp' || e.lootUseKind === 'heroXp' || e.lootUseKind === 'prayerXp'); });
           var bmBar = document.createElement('div'); bmBar.className = 'multi-bar';
           var bmLbl = document.createElement('strong'); bmLbl.style.fontSize = '12px'; bmLbl.textContent = 'Selected: ' + selEntries.length;
           bmBar.appendChild(bmLbl);
@@ -4581,21 +5228,19 @@
             bmBar.appendChild(bBurySel);
           }
 
-          var bSellBag = document.createElement('button'); bSellBag.type = 'button'; bSellBag.className = 'pill-btn danger';
-          bSellBag.disabled = selSellGold <= 0;
-          bSellBag.textContent = '🪙 Sell Selected (+' + selSellGold + 'g)';
-          bSellBag.onclick = function () {
-            var earned = 0;
-            selEntries.forEach(function (e) { if (e.onSellAll) earned += e.onSellAll(); });
-            if (earned > 0) {
-              state.gold += earned;
+          if (selBatchUsable.length) {
+            var bUseSel = document.createElement('button'); bUseSel.type = 'button'; bUseSel.className = 'pill-btn active';
+            bUseSel.textContent = '✨ Open / Refine / Claim Selected';
+            bUseSel.onclick = function () {
+              selBatchUsable.forEach(function (se) {
+                var cnt = (state.lootBag && state.lootBag[se.lootId]) || 0;
+                for (var bi = 0; bi < cnt; bi++) useMonsterLootItem(se.lootId);
+              });
               bagUiState.selected = {};
-              saveGame(); updateHUD();
-              showToast('Sold selected bag supplies for +' + earned + 'g!', 2200);
               openModal('bag');
-            }
-          };
-          bmBar.appendChild(bSellBag);
+            };
+            bmBar.appendChild(bUseSel);
+          }
           body.appendChild(bmBar);
         }
 
@@ -4609,7 +5254,7 @@
               '<button type="button" class="pill-btn" id="close-bag-desc">Close</button>' +
             '</div>' +
             '<p style="margin:6px 0 4px;color:#e2e8f0;">' + descItem.desc + '</p>' +
-            '<div style="font-size:11px;color:#fde047;">Unit Value: ' + descItem.unitGold + 'g · Stack Value: ' + (descItem.unitGold * descItem.qty) + 'g</div>';
+            '<div style="font-size:11px;color:#fde047;">Merchant Value: ' + descItem.unitGold + 'g each · Stack Value: ' + (descItem.unitGold * descItem.qty) + 'g (Sell at Town Stalls / NPCs)</div>';
           body.appendChild(dDraw);
           var cb = dDraw.querySelector('#close-bag-desc');
           if (cb) cb.onclick = function () { bagUiState.descKey = null; openModal('bag'); };
@@ -4617,7 +5262,7 @@
 
         if (!shownBag.length) {
           var empB = document.createElement('p'); empB.style.color = '#94a3b8';
-          empB.textContent = 'No items in this category yet. Gather wood/ore, catch fish, harvest herbs, or slay beasts & dragons for Souls and Upgrade Materials! (Your weapons & armor are in the Equip tab.)';
+          empB.textContent = 'No items in this category yet. Slay monsters & dragons for combat oils, infusion gems, skill scrolls, coin pouches, dragon scales, souls, and materials! (Weapons & armor are in Equip.)';
           body.appendChild(empB);
           return;
         }
@@ -4651,17 +5296,6 @@
             aBtn.textContent = it.actionLabel;
             aBtn.onclick = it.onAction;
             row.appendChild(aBtn);
-          }
-          if (it.onSellAll && !bagUiState.multiMode) {
-            var sBtn = document.createElement('button'); sBtn.type = 'button'; sBtn.style.background = '#78350f';
-            sBtn.textContent = 'Sell (' + (it.qty * it.unitGold) + 'g)';
-            sBtn.onclick = function () {
-              var earn = it.onSellAll();
-              state.gold += earn; saveGame(); updateHUD();
-              showToast('Sold ' + it.name + ' for +' + earn + 'g!');
-              openModal('bag');
-            };
-            row.appendChild(sBtn);
           }
           card.appendChild(row);
           bGrid.appendChild(card);
@@ -4847,14 +5481,17 @@
         if (sTab === 'arise') {
           var maxSlots = getAriseMaxSlots();
           var sumLv = (skObj.summoning && skObj.summoning.level) || 1;
+          var baseOppPct = getSoulOpportunityChancePct({ realm: state.realm, boss: false });
+          var bossOppPct = getSoulOpportunityChancePct({ realm: state.realm, boss: true });
           var baseCapPct = getSoulCaptureChancePct({ realm: state.realm, boss: false });
           var bossCapPct = getSoulCaptureChancePct({ realm: state.realm, boss: true });
           var topS = document.createElement('div'); topS.className = 'buff-strip';
           [
             '💀 Summoning Lv ' + sumLv,
             '👥 Active Summons: ' + shadowAllies.length + ' / ' + maxSlots + ' (3 Max)',
-            '🔮 Capture Chance: ' + baseCapPct + '% Beast · ' + bossCapPct + '% Boss',
-            '✨ Essence: ' + (state.shadowCharges || 0)
+            '✨ Soul Orb Chance: ' + baseOppPct + '% Beast · ' + bossOppPct + '% Boss',
+            '🔮 Capture Roll: ' + baseCapPct + '% Beast · ' + bossCapPct + '% Boss',
+            '⚡ Essence: ' + (state.shadowCharges || 0)
           ].forEach(function (txt) {
             var sp = document.createElement('span'); sp.className = 'buff-chip'; sp.textContent = txt; topS.appendChild(sp);
           });
@@ -4862,7 +5499,7 @@
 
           // Show 3-step Arise Talent progress card right inside Summons manager
           var tSec = document.createElement('div'); tSec.className = 'wiki-section';
-          tSec.innerHTML = '<h4>Arise Summon Mastery (Available TP: ' + state.tp + ')</h4><p>Unlock nodes down the center Arise branch in Talents: <b>Soul Binder</b> (1 Summon & Roster), <b>Twin Vessel</b> (2 Summons), <b>Soul Resonance</b> (+16% Capture & Lifesteal), <b>Sovereign Pact</b> (Full 3 Summons at once).</p>';
+          tSec.innerHTML = '<h4>Arise Summon Mastery (Available TP: ' + state.tp + ')</h4><p><b>In-World Soul Capture:</b> Defeating monsters has a <b>' + baseOppPct + '%–' + bossOppPct + '%</b> chance to spawn a glowing purple <b>Soul Orb</b> in the 3D world for 16s. Tap <b>ARISE (Q)</b> before it fades to roll your <b>' + baseCapPct + '%–' + bossCapPct + '%</b> capture chance! Unlock <b>Soul Binder</b> (1), <b>Twin Vessel</b> (2), <b>Soul Resonance</b> (+16% Capture), and <b>Sovereign Pact</b> (3 Summons at once).</p>';
           var ariseCoreIds = ['st_arise_1', 'st_arise_2', 'st_arise_3', 'st_arise_cap'];
           var treeNodes = getSkillTreeNodes().filter(function (n) { return ariseCoreIds.indexOf(n.id) !== -1; });
           var nRow = document.createElement('div'); nRow.className = 'pill-bar';
@@ -4882,7 +5519,7 @@
           body.appendChild(hAct);
           if (!shadowAllies.length) {
             var emp = document.createElement('p'); emp.style.cssText = 'font-size:12px;color:#94a3b8;';
-            emp.textContent = maxSlots > 0 ? 'No summons currently active. Tap Summon on an owned Beast Soul below!' : 'Unlock Soul Binder (1 TP) above to summon Beast Souls.';
+            emp.textContent = maxSlots > 0 ? 'No summons currently active. Tap ARISE (Q) in the world or Summon an owned Beast Soul below!' : 'Unlock Soul Binder (1 TP) above to summon Beast Souls.';
             body.appendChild(emp);
           } else {
             var aGrid = document.createElement('div'); aGrid.className = 'grid-cards';
@@ -4900,7 +5537,7 @@
           body.appendChild(hRos);
           if (!state.capturedSouls || !state.capturedSouls.length) {
             var emp2 = document.createElement('p'); emp2.style.cssText = 'font-size:12px;color:#94a3b8;';
-            emp2.textContent = 'Slay beasts across the realms — each victory has a ' + baseCapPct + '%+ chance to capture its Beast Soul permanently into your Roster!';
+            emp2.textContent = 'Slay beasts & dragons in the world — when a glowing violet Soul Orb rises from a fallen foe (' + baseOppPct + '%+ chance), tap ARISE (Q) to roll a ' + baseCapPct + '%+ Soul Capture!';
             body.appendChild(emp2);
           } else {
             var sGrid = document.createElement('div'); sGrid.className = 'grid-cards';
@@ -5470,6 +6107,10 @@
         openL.onclick = function () { openModal('skills', 'logs'); };
         body.appendChild(info); body.appendChild(sellAll); body.appendChild(openL);
       }
+      } finally {
+        body.scrollTop = keepScroll;
+        requestAnimationFrame(function () { if (activeModal === kind) body.scrollTop = keepScroll; });
+      }
     }
 
     function renderWikiList() {
@@ -5614,6 +6255,70 @@
       wrap.appendChild(bGrid);
     }
 
+    function findShortestTalentPath(targetId, tree, nodeById) {
+      if (!targetId || !nodeById[targetId] || state.talents[targetId]) return { steps: [], edges: [] };
+      var childrenByParent = {};
+      for (var i = 0; i < tree.length; i++) {
+        var reqs = tree[i].req || [];
+        for (var r = 0; r < reqs.length; r++) {
+          if (!childrenByParent[reqs[r]]) childrenByParent[reqs[r]] = [];
+          childrenByParent[reqs[r]].push(tree[i].id);
+        }
+      }
+      var q = [];
+      var visited = {};
+      var prev = {};
+      var ownedAny = false;
+      for (var j = 0; j < tree.length; j++) {
+        if (state.talents[tree[j].id]) {
+          ownedAny = true;
+          visited[tree[j].id] = true;
+          prev[tree[j].id] = null;
+          q.push(tree[j].id);
+        }
+      }
+      if (!ownedAny) {
+        for (var k = 0; k < tree.length; k++) {
+          if (!tree[k].req || !tree[k].req.length) {
+            visited[tree[k].id] = true;
+            prev[tree[k].id] = null;
+            q.push(tree[k].id);
+          }
+        }
+      }
+      var head = 0;
+      while (head < q.length) {
+        var cur = q[head++];
+        if (cur === targetId) break;
+        var kids = childrenByParent[cur] || [];
+        for (var ci = 0; ci < kids.length; ci++) {
+          var cid = kids[ci];
+          if (!visited[cid]) {
+            visited[cid] = true;
+            prev[cid] = cur;
+            q.push(cid);
+          }
+        }
+      }
+      if (!visited[targetId]) return { steps: [], edges: [] };
+      var chain = [];
+      var walk = targetId;
+      while (walk !== null && walk !== undefined) {
+        chain.push(walk);
+        walk = prev[walk];
+      }
+      chain.reverse();
+      var steps = [];
+      for (var si = 0; si < chain.length; si++) {
+        if (!state.talents[chain[si]] && nodeById[chain[si]]) steps.push(nodeById[chain[si]]);
+      }
+      var edges = [];
+      for (var ei = 0; ei < chain.length - 1; ei++) {
+        edges.push([chain[ei], chain[ei + 1]]);
+      }
+      return { steps: steps, edges: edges };
+    }
+
     function renderTalentList() {
       var wrap = document.getElementById('talent-list-wrap');
       var strip = document.getElementById('active-buff-strip');
@@ -5649,6 +6354,12 @@
       }
 
       var selNode = nodeById[selectedSkillTreeId] || tree[0];
+      var talentPath = (selNode && !state.talents[selNode.id]) ? findShortestTalentPath(selNode.id, tree, nodeById) : { steps: [], edges: [] };
+      var pathStepMap = {};
+      for (var psi = 0; psi < talentPath.steps.length; psi++) {
+        pathStepMap[talentPath.steps[psi].id] = psi + 1;
+      }
+
       if (insp && selNode) {
         var isOwned = !!state.talents[selNode.id];
         var unlockable = canUnlockTreeNode(selNode);
@@ -5658,26 +6369,57 @@
           var pn = nodeById[rid];
           return pn ? ((state.talents[rid] ? '✅ ' : '🔒 ') + pn.name) : rid;
         }).join(' OR ');
+
+        var pathHtml = '';
+        if (!isOwned && talentPath.steps.length > 0) {
+          var totalTp = talentPath.steps.reduce(function (acc, st) { return acc + (st.cost || 1); }, 0);
+          var previewSteps = talentPath.steps.slice(0, 6).map(function (st, idx) { return (idx + 1) + '. ' + st.name; }).join(' → ');
+          if (talentPath.steps.length > 6) previewSteps += ' → … → ' + selNode.name;
+          pathHtml =
+            '<div style="background:rgba(8,51,68,0.85);border:1px solid #22d3ee;border-radius:8px;padding:5px 8px;margin:4px 0 6px;font-size:11px;color:#cffafe;">' +
+              '<b>🧭 Path Required: ' + talentPath.steps.length + ' step' + (talentPath.steps.length > 1 ? 's' : '') + ' (' + totalTp + ' TP total)</b><br>' +
+              '<span style="color:#a5f3fc;">' + previewSteps + '</span>' +
+            '</div>';
+        }
+
         insp.innerHTML =
           '<h4 style="margin-bottom:3px;">' + selNode.icon + ' ' + selNode.name + ' <small style="color:' + (domColors[selNode.branch] || '#94a3b8') + '">[' + selNode.branch + ' · ' + tierBadge + ']</small></h4>' +
           '<p style="margin:2px 0 4px;">' + selNode.summary + '</p>' +
-          (reqNames ? ('<div style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">Requires: ' + reqNames + '</div>') : '');
+          (reqNames ? ('<div style="font-size:10.5px;color:#94a3b8;margin-bottom:4px;">Requires: ' + reqNames + '</div>') : '') +
+          pathHtml;
+
         var btnRow = document.createElement('div'); btnRow.className = 'pill-bar'; btnRow.style.marginBottom = '0';
         var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pill-btn' + (canBuy ? ' active' : '');
         btn.disabled = isOwned || !canBuy;
-        btn.textContent = isOwned ? '✅ Unlocked' : (unlockable ? ('Unlock ' + selNode.name + ' (' + selNode.cost + ' TP)') : '🔒 Unlock Connected Parent First');
+        btn.textContent = isOwned ? '✅ Unlocked' : (unlockable ? ('Unlock ' + selNode.name + ' (' + selNode.cost + ' TP)') : '🔒 Follow Highlighted Path');
         btn.onclick = function () {
           if (unlockTreeNode(selNode)) {
             renderTalentList(); updateHUD();
           }
         };
         btnRow.appendChild(btn);
+
+        if (!isOwned && !unlockable && talentPath.steps.length > 0) {
+          var nextStep = talentPath.steps[0];
+          var canStep = canUnlockTreeNode(nextStep) && state.tp >= nextStep.cost;
+          var nextBtn = document.createElement('button'); nextBtn.type = 'button'; nextBtn.id = 'btn-unlock-path-next';
+          nextBtn.className = 'pill-btn' + (canStep ? ' active' : '');
+          nextBtn.disabled = !canStep;
+          nextBtn.textContent = '⚡ Unlock Step 1: ' + nextStep.name + ' (' + nextStep.cost + ' TP)';
+          nextBtn.onclick = function () {
+            if (unlockTreeNode(nextStep)) {
+              renderTalentList(); updateHUD();
+            }
+          };
+          btnRow.appendChild(nextBtn);
+        }
+
         var focusBtn = document.createElement('button'); focusBtn.type = 'button'; focusBtn.className = 'pill-btn';
-        focusBtn.textContent = '🎯 Center on Node';
+        focusBtn.textContent = '🎯 Zoom to Node';
         focusBtn.onclick = function () {
           talentUiState.panX = -selNode.x;
           talentUiState.panY = -selNode.y;
-          talentUiState.zoom = Math.max(0.85, talentUiState.zoom);
+          talentUiState.zoom = Math.max(1.5, talentUiState.zoom);
           renderTalentList();
         };
         btnRow.appendChild(focusBtn);
@@ -5705,7 +6447,7 @@
         }
       }
 
-      // Build or reuse the Interactive High-DPI Constellation Canvas
+      // Build or reuse the Interactive High-DPI Constellation Canvas (Deep Zoom up to 4.0x + Pinch-to-Zoom)
       var canvas = document.getElementById('st-canvas');
       if (!canvas) {
         wrap.textContent = '';
@@ -5713,11 +6455,20 @@
         canvas = document.createElement('canvas'); canvas.id = 'st-canvas';
         cWrap.appendChild(canvas);
 
+        function redrawNow() { if (canvas._draw) canvas._draw(); }
+
         var zCtrl = document.createElement('div'); zCtrl.className = 'st-zoom-controls';
-        [['+', function () { talentUiState.zoom = clamp(talentUiState.zoom * 1.28, 0.24, 2.2); drawConstellation(); }],
-         ['−', function () { talentUiState.zoom = clamp(talentUiState.zoom / 1.28, 0.24, 2.2); drawConstellation(); }],
-         ['Fit All', function () { talentUiState.panX = 0; talentUiState.panY = 0; talentUiState.zoom = 0.26; drawConstellation(); }],
-         ['Center', function () { talentUiState.panX = 0; talentUiState.panY = 0; talentUiState.zoom = 0.78; drawConstellation(); }]
+        [
+          ['+', function () { talentUiState.zoom = clamp(talentUiState.zoom * 1.35, 0.22, 4.0); redrawNow(); }],
+          ['−', function () { talentUiState.zoom = clamp(talentUiState.zoom / 1.35, 0.22, 4.0); redrawNow(); }],
+          ['2x', function () {
+            var curSel = getSkillTreeNodes().find(function (x) { return x.id === selectedSkillTreeId; });
+            if (curSel) { talentUiState.panX = -curSel.x; talentUiState.panY = -curSel.y; }
+            talentUiState.zoom = 2.0;
+            redrawNow();
+          }],
+          ['Fit', function () { talentUiState.panX = 0; talentUiState.panY = 0; talentUiState.zoom = 0.24; redrawNow(); }],
+          ['Center', function () { talentUiState.panX = 0; talentUiState.panY = 0; talentUiState.zoom = 0.85; redrawNow(); }]
         ].forEach(function (pair) {
           var zb = document.createElement('button'); zb.type = 'button'; zb.textContent = pair[0];
           zb.onclick = function (e) { e.stopPropagation(); pair[1](); };
@@ -5726,22 +6477,49 @@
         cWrap.appendChild(zCtrl);
         wrap.appendChild(cWrap);
 
-        // Pointer drag-pan & tap-to-select/unlock on the 1,201-node canvas
-        var dragging = false, movedDist = 0, lastX = 0, lastY = 0;
+        // Pointer drag-pan, 2-finger pinch-to-zoom, cursor-centered wheel zoom & tap-to-select/unlock
+        var activePtrs = {};
+        var dragging = false, movedDist = 0, lastX = 0, lastY = 0, pinchStartDist = 0, pinchStartZoom = 1;
         canvas.addEventListener('pointerdown', function (e) {
-          dragging = true; movedDist = 0; lastX = e.clientX; lastY = e.clientY;
+          activePtrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+          var pIds = Object.keys(activePtrs);
+          if (pIds.length === 2) {
+            var a = activePtrs[pIds[0]], b = activePtrs[pIds[1]];
+            pinchStartDist = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+            pinchStartZoom = talentUiState.zoom || 0.72;
+            dragging = false;
+            movedDist = 99;
+          } else {
+            dragging = true; movedDist = 0; lastX = e.clientX; lastY = e.clientY;
+          }
           if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
         });
         canvas.addEventListener('pointermove', function (e) {
+          if (activePtrs[e.pointerId]) {
+            activePtrs[e.pointerId].x = e.clientX;
+            activePtrs[e.pointerId].y = e.clientY;
+          }
+          var pIds = Object.keys(activePtrs);
+          if (pIds.length >= 2) {
+            var a = activePtrs[pIds[0]], b = activePtrs[pIds[1]];
+            var curD = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+            if (pinchStartDist > 0) {
+              talentUiState.zoom = clamp(pinchStartZoom * (curD / pinchStartDist), 0.22, 4.0);
+              redrawNow();
+            }
+            return;
+          }
           if (!dragging) return;
           var dx = e.clientX - lastX, dy = e.clientY - lastY;
           lastX = e.clientX; lastY = e.clientY;
           movedDist += Math.hypot(dx, dy);
           talentUiState.panX += dx / talentUiState.zoom;
           talentUiState.panY += dy / talentUiState.zoom;
-          drawConstellation();
+          redrawNow();
         });
-        canvas.addEventListener('pointerup', function (e) {
+        function finishPtr(e) {
+          delete activePtrs[e.pointerId];
+          if (Object.keys(activePtrs).length < 2) pinchStartDist = 0;
           if (!dragging) return;
           dragging = false;
           if (movedDist < 8) {
@@ -5750,7 +6528,7 @@
             var sy = e.clientY - rect.top;
             var wx = (sx - rect.width * 0.5) / talentUiState.zoom - talentUiState.panX;
             var wy = (sy - rect.height * 0.5) / talentUiState.zoom - talentUiState.panY;
-            var bestN = null, bestD = 36 / Math.max(0.45, talentUiState.zoom);
+            var bestN = null, bestD = 38 / Math.max(0.45, talentUiState.zoom);
             var curTree = getSkillTreeNodes();
             for (var k = 0; k < curTree.length; k++) {
               var d = Math.hypot(curTree[k].x - wx, curTree[k].y - wy);
@@ -5766,12 +6544,23 @@
               updateHUD();
             }
           }
-        });
+        }
+        canvas.addEventListener('pointerup', finishPtr);
+        canvas.addEventListener('pointercancel', finishPtr);
         canvas.addEventListener('wheel', function (e) {
           e.preventDefault();
-          var factor = e.deltaY < 0 ? 1.15 : 0.87;
-          talentUiState.zoom = clamp(talentUiState.zoom * factor, 0.24, 2.2);
-          drawConstellation();
+          var rect = canvas.getBoundingClientRect();
+          var sx = e.clientX - rect.left;
+          var sy = e.clientY - rect.top;
+          var oldZ = talentUiState.zoom || 0.72;
+          var wxBefore = (sx - rect.width * 0.5) / oldZ - talentUiState.panX;
+          var wyBefore = (sy - rect.height * 0.5) / oldZ - talentUiState.panY;
+          var factor = e.deltaY < 0 ? 1.2 : 0.83;
+          var newZ = clamp(oldZ * factor, 0.22, 4.0);
+          talentUiState.zoom = newZ;
+          talentUiState.panX = (sx - rect.width * 0.5) / newZ - wxBefore;
+          talentUiState.panY = (sy - rect.height * 0.5) / newZ - wyBefore;
+          redrawNow();
         }, { passive: false });
       }
 
@@ -5798,7 +6587,7 @@
 
         // Draw Constellation Domain Radial Labels
         ctx.save();
-        ctx.font = '700 ' + Math.max(10, Math.round(13 * zm)) + 'px system-ui, sans-serif';
+        ctx.font = '700 ' + Math.max(10, Math.round(13 * Math.min(1.6, zm))) + 'px system-ui, sans-serif';
         ctx.textAlign = 'center';
         (RS && RS.SKILL_DOMAINS ? RS.SKILL_DOMAINS : []).forEach(function (dom) {
           var rad = (dom.angleDeg * Math.PI) / 180;
@@ -5809,7 +6598,7 @@
         });
         ctx.restore();
 
-        // Draw Connection Lines
+        // Draw Base Connection Lines
         ctx.lineCap = 'round';
         for (var ei = 0; ei < tree.length; ei++) {
           var n = tree[ei];
@@ -5822,7 +6611,7 @@
             if ((x1 < -40 && x2 < -40) || (x1 > w + 40 && x2 > w + 40) || (y1 < -40 && y2 < -40) || (y1 > h + 40 && y2 > h + 40)) continue;
             var bothOwned = state.talents[n.id] && state.talents[par.id];
             var ready = state.talents[par.id] && !state.talents[n.id];
-            ctx.strokeStyle = bothOwned ? '#fbbf24' : (ready ? '#38bdf8' : 'rgba(100,116,139,0.38)');
+            ctx.strokeStyle = bothOwned ? '#fbbf24' : (ready ? '#38bdf8' : 'rgba(100,116,139,0.34)');
             ctx.lineWidth = bothOwned ? Math.max(1.8, 3.0 * zm) : (ready ? Math.max(1.4, 2.2 * zm) : Math.max(0.8, 1.2 * zm));
             ctx.beginPath();
             ctx.moveTo(x1, y1);
@@ -5831,51 +6620,99 @@
           }
         }
 
+        // Draw Highlighted Shortest Unlock Path Edges on top in bright glowing cyan!
+        if (talentPath && talentPath.edges && talentPath.edges.length > 0) {
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (var pe = 0; pe < talentPath.edges.length; pe++) {
+            var pa = nodeById[talentPath.edges[pe][0]];
+            var pb = nodeById[talentPath.edges[pe][1]];
+            if (!pa || !pb) continue;
+            var px1 = toSX(pa.x), py1 = toSY(pa.y);
+            var px2 = toSX(pb.x), py2 = toSY(pb.y);
+            ctx.strokeStyle = 'rgba(34,211,238,0.35)';
+            ctx.lineWidth = Math.max(6, 9.5 * zm);
+            ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(px2, py2); ctx.stroke();
+
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = Math.max(2.6, 4.2 * zm);
+            ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(px2, py2); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
         // Draw all 1,201 Nodes (culling off-screen cleanly)
         var hasHighlight = !!(q || fMode !== 'all');
         for (var i2 = 0; i2 < tree.length; i2++) {
           var nd = tree[i2];
           var sx = toSX(nd.x), sy = toSY(nd.y);
-          if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) continue;
+          if (sx < -45 || sx > w + 45 || sy < -45 || sy > h + 45) continue;
           var owned = !!state.talents[nd.id];
           var avail = canUnlockTreeNode(nd);
           var isSel = selectedSkillTreeId === nd.id;
+          var pathIdx = pathStepMap[nd.id] || 0;
           var isMatch = hasHighlight ? !!matchSet[nd.id] : true;
           var baseR = nd.tier === 'root' ? 21 : (nd.tier === 'keystone' ? 18 : (nd.tier === 'notable' ? 14 : 9));
           var r = Math.max(3.5, baseR * zm);
 
-          ctx.globalAlpha = isMatch || owned || isSel ? 1.0 : 0.24;
+          ctx.globalAlpha = (isMatch || owned || isSel || pathIdx > 0) ? 1.0 : 0.24;
+
+          if (pathIdx > 0) {
+            ctx.beginPath();
+            ctx.arc(sx, sy, r + Math.max(3.5, 5 * zm), 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(34,211,238,0.85)';
+            ctx.lineWidth = Math.max(2, 2.6 * zm);
+            ctx.stroke();
+          }
+
           ctx.beginPath();
           ctx.arc(sx, sy, r, 0, Math.PI * 2);
-          ctx.fillStyle = owned ? '#b45309' : (avail ? '#1d4ed8' : '#161b2a');
+          ctx.fillStyle = owned ? '#b45309' : (pathIdx > 0 ? '#0e7490' : (avail ? '#1d4ed8' : '#161b2a'));
           ctx.fill();
-          ctx.lineWidth = isSel ? 2.6 : (owned || avail ? 1.8 : 1.1);
-          ctx.strokeStyle = isSel ? '#ffffff' : (owned ? '#fbbf24' : (avail ? '#38bdf8' : (domColors[nd.branch] || '#475569')));
+          ctx.lineWidth = isSel ? 3.0 : (pathIdx > 0 ? 2.4 : (owned || avail ? 1.8 : 1.1));
+          ctx.strokeStyle = isSel ? '#ffffff' : (pathIdx > 0 ? '#22d3ee' : (owned ? '#fbbf24' : (avail ? '#38bdf8' : (domColors[nd.branch] || '#475569'))));
           ctx.stroke();
 
-          if (zm >= 0.45 && (nd.tier !== 'minor' || zm >= 0.72 || isSel || owned || avail)) {
+          if (zm >= 0.45 && (nd.tier !== 'minor' || zm >= 0.68 || isSel || owned || avail || pathIdx > 0)) {
             ctx.font = Math.max(8, Math.round(r * 1.05)) + 'px system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = '#fff';
             ctx.fillText(nd.icon, sx, sy + 0.5);
           }
-          if (zm >= 0.85 && (nd.tier !== 'minor' || isSel)) {
-            ctx.font = '700 ' + Math.max(8, Math.round(9.5 * zm)) + 'px system-ui, sans-serif';
-            ctx.fillStyle = owned ? '#fde68a' : '#e2e8f0';
-            ctx.fillText(nd.name.slice(0, 18), sx, sy + r + 8 * zm);
+
+          // Numbered step badge for highlighted shortest path!
+          if (pathIdx > 0 && zm >= 0.34) {
+            var br = Math.max(6.5, 7.5 * Math.min(1.5, zm));
+            var bx = sx + r * 0.72, by = sy - r * 0.72;
+            ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
+            ctx.fillStyle = '#0891b2'; ctx.fill();
+            ctx.strokeStyle = '#cffafe'; ctx.lineWidth = 1.2; ctx.stroke();
+            ctx.font = '800 ' + Math.max(8, Math.round(br * 1.15)) + 'px system-ui, sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(String(pathIdx), bx, by + 0.5);
+          }
+
+          if ((zm >= 0.85 && (nd.tier !== 'minor' || isSel || pathIdx > 0)) || zm >= 1.35) {
+            ctx.font = '700 ' + Math.max(8, Math.round(9.5 * Math.min(1.55, zm))) + 'px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = pathIdx > 0 ? '#67e8f9' : (owned ? '#fde68a' : '#e2e8f0');
+            ctx.fillText(nd.name.slice(0, 20), sx, sy + r + 3 * Math.min(1.4, zm));
           }
         }
         ctx.globalAlpha = 1.0;
 
         // Subtle drag/zoom hint footer inside canvas
-        ctx.fillStyle = 'rgba(203,213,225,0.75)';
+        ctx.fillStyle = 'rgba(203,213,225,0.82)';
         ctx.font = '700 10px system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'bottom';
-        ctx.fillText('Drag to pan · Tap node to inspect · Tap again to unlock (' + tree.length + ' total nodes)', 8, h - 8);
+        ctx.fillText('Zoom ' + Math.round(zm * 100) + '% · Pinch / + / − · Tap any node to highlight shortest unlock path (' + tree.length + ' nodes)', 8, h - 8);
       }
 
+      canvas._draw = drawConstellation;
       drawConstellation();
 
       // When searching or filtering, show quick-jump clickable cards right below the Constellation!
@@ -5884,7 +6721,7 @@
         if (q || fMode !== 'all') {
           var hInfo = document.createElement('div');
           hInfo.style.cssText = 'font-size:11px;color:#94a3b8;margin-bottom:5px;';
-          hInfo.textContent = 'Matching talents: ' + matchedNodes.length + ' (showing up to 24 — tap any to jump & unlock)';
+          hInfo.textContent = 'Matching talents: ' + matchedNodes.length + ' (showing up to 24 — tap any to jump & highlight path)';
           hitsWrap.appendChild(hInfo);
           var hGrid = document.createElement('div'); hGrid.className = 'grid-cards';
           matchedNodes.slice(0, 24).forEach(function (mn) {
@@ -5895,12 +6732,12 @@
               '<strong style="color:' + (domColors[mn.branch] || '#fde68a') + '">' + mn.icon + ' ' + mn.name + '</strong>' +
               '<span style="font-size:10.5px;color:#cbd5e1">' + mn.branch + ' · ' + mn.summary + '</span>';
             var jBtn = document.createElement('button'); jBtn.type = 'button';
-            jBtn.textContent = own ? '✅ Owned (View)' : (av ? ('Jump & Unlock (' + mn.cost + ' TP)') : '🎯 Locate on Web');
+            jBtn.textContent = own ? '✅ Owned (View)' : (av ? ('Jump & Unlock (' + mn.cost + ' TP)') : '🧭 Highlight Path');
             jBtn.onclick = function () {
               selectedSkillTreeId = mn.id;
               talentUiState.panX = -mn.x;
               talentUiState.panY = -mn.y;
-              talentUiState.zoom = 0.92;
+              talentUiState.zoom = 1.25;
               if (av && state.tp >= mn.cost) unlockTreeNode(mn);
               renderTalentList(); updateHUD();
             };
@@ -5919,8 +6756,10 @@
 
     /* ==================== MULTI-TOUCH & KEYBOARD INPUT ==================== */
     function bindControls() {
+      // Right-Side Walk & Look Joystick (fluid touch + mouse/pointer fallback)
       var joy = document.getElementById('joystick-zone');
       var knob = document.getElementById('joystick-knob');
+      var joyPointerId = null;
       function updateJoy(cx, cy) {
         var rect = joy.getBoundingClientRect();
         var maxR = rect.width * 0.36;
@@ -5952,22 +6791,55 @@
       }
       joy.addEventListener('touchend', endJoy);
       joy.addEventListener('touchcancel', endJoy);
+      joy.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'touch') return;
+        e.preventDefault(); e.stopPropagation();
+        joyPointerId = e.pointerId;
+        var r = joy.getBoundingClientRect(); joyOrigin.x = r.left + r.width / 2; joyOrigin.y = r.top + r.height / 2;
+        updateJoy(e.clientX, e.clientY);
+        if (joy.setPointerCapture) { try { joy.setPointerCapture(e.pointerId); } catch (_) {} }
+      });
+      joy.addEventListener('pointermove', function (e) {
+        if (e.pointerId !== joyPointerId) return;
+        updateJoy(e.clientX, e.clientY);
+      });
+      function endJoyPtr(e) {
+        if (e.pointerId !== joyPointerId) return;
+        joyPointerId = null; joyVec.x = 0; joyVec.y = 0; knob.style.transform = 'translate(-50%, -50%)';
+      }
+      joy.addEventListener('pointerup', endJoyPtr);
+      joy.addEventListener('pointercancel', endJoyPtr);
 
-      // Camera drag on open canvas (independent touch ID)
+      // Fluid Right-Side & Open-Canvas Camera Look with Smooth Inertial Glide (multi-touch safe with Left Attack!)
       var wrap = document.getElementById('canvas-wrap');
+      var lookLastTime = 0;
       wrap.addEventListener('touchstart', function (e) {
         if (!state.running || lookTouchId !== null) return;
-        var t = e.changedTouches[0]; lookTouchId = t.identifier;
-        lookLast.x = t.clientX; lookLast.y = t.clientY;
+        // Prefer a touch on the right half if multiple touches arrive together
+        var chosen = e.changedTouches[0];
+        for (var ti = 0; ti < e.changedTouches.length; ti++) {
+          if (e.changedTouches[ti].clientX >= window.innerWidth * 0.42) { chosen = e.changedTouches[ti]; break; }
+        }
+        lookTouchId = chosen.identifier;
+        lookLast.x = chosen.clientX; lookLast.y = chosen.clientY;
+        lookLastTime = performance.now();
+        camYawVel = 0; camPitchVel = 0;
       }, { passive: true });
       wrap.addEventListener('touchmove', function (e) {
         if (!state.running) return;
+        var nowT = performance.now();
+        var dtLook = Math.max(0.008, (nowT - lookLastTime) / 1000);
         for (var i = 0; i < e.changedTouches.length; i++) {
           var t = e.changedTouches[i];
           if (t.identifier === lookTouchId) {
-            camYaw -= (t.clientX - lookLast.x) * 0.006;
-            camPitch = clamp(camPitch - (t.clientY - lookLast.y) * 0.005, -0.95, 0.95);
+            var dyaw = -(t.clientX - lookLast.x) * 0.0068;
+            var dpitch = -(t.clientY - lookLast.y) * 0.0052;
+            camYaw += dyaw;
+            camPitch = clamp(camPitch + dpitch, -0.95, 0.95);
+            camYawVel = clamp(dyaw / dtLook * 0.45, -4.5, 4.5);
+            camPitchVel = clamp(dpitch / dtLook * 0.38, -3.2, 3.2);
             lookLast.x = t.clientX; lookLast.y = t.clientY;
+            lookLastTime = nowT;
           }
         }
       }, { passive: true });
@@ -5978,12 +6850,12 @@
       }
       wrap.addEventListener('touchend', endLook); wrap.addEventListener('touchcancel', endLook);
 
-      // Mouse look
-      wrap.addEventListener('mousedown', function (e) { if (state.running && e.button === 0) { mouseLooking = true; lookLast.x = e.clientX; lookLast.y = e.clientY; } });
+      // Mouse look (desktop)
+      wrap.addEventListener('mousedown', function (e) { if (state.running && e.button === 0) { mouseLooking = true; lookLast.x = e.clientX; lookLast.y = e.clientY; camYawVel = 0; camPitchVel = 0; } });
       window.addEventListener('mousemove', function (e) {
         if (!mouseLooking || !state.running) return;
-        camYaw -= (e.clientX - lookLast.x) * 0.0045;
-        camPitch = clamp(camPitch - (e.clientY - lookLast.y) * 0.004, -0.95, 0.95);
+        camYaw -= (e.clientX - lookLast.x) * 0.0048;
+        camPitch = clamp(camPitch - (e.clientY - lookLast.y) * 0.0042, -0.95, 0.95);
         lookLast.x = e.clientX; lookLast.y = e.clientY;
       });
       window.addEventListener('mouseup', function () { mouseLooking = false; });

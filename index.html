@@ -34,10 +34,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=10" defer></script>
+  <script src="js/GLTFLoader.js?v=11" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -159,21 +159,21 @@
         <button class="act-btn grid-tile" type="button" id="btn-bury" title="Bury Soul Remains for Prayer XP (Z)">BURY (0)</button>
       </div>
 
-      <!-- Roomy Bottom Thumb Row: Joystick (left), Quick Combat Prayers (center), Slash (right) -->
+      <!-- Roomy Bottom Thumb Row: Attack (LEFT), Quick Combat Prayers (CENTER), Move & Look Pad (RIGHT) -->
       <div id="bottom-thumb-row">
-        <div id="joystick-zone" aria-label="Move Joystick">
-          <div id="joystick-knob"></div>
-        </div>
+        <button id="slash-btn" type="button">
+          <svg class="slash-ico" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 22 C11 16, 16 11, 22 5 C20.5 10.5, 16 15.5, 9.5 21 Z" fill="#fff5d6" stroke="#450a0a" stroke-width="1.3"/><path d="M5 17 C11 7, 18 4, 24 6" fill="none" stroke="#ffe49e" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>SLASH</span>
+        </button>
 
         <div id="quick-prayer-bar" aria-label="In-Combat Protection Prayers">
           <div id="qp-meta">🙏 Prayer Lv 0 · 15/15</div>
           <div id="qp-row"></div>
         </div>
 
-        <button id="slash-btn" type="button">
-          <svg class="slash-ico" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 22 C11 16, 16 11, 22 5 C20.5 10.5, 16 15.5, 9.5 21 Z" fill="#fff5d6" stroke="#450a0a" stroke-width="1.3"/><path d="M5 17 C11 7, 18 4, 24 6" fill="none" stroke="#ffe49e" stroke-width="2" stroke-linecap="round"/></svg>
-          <span>SLASH</span>
-        </button>
+        <div id="joystick-zone" aria-label="Move & Look Joystick">
+          <div id="joystick-knob"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -559,10 +559,10 @@
   </script>
 
   <!-- World Streaming, RPG Progression, Painterly PBR & 3D Models + Main Game Script (ZERO top-level THREE. calls!) -->
-  <script src="js/painterly-textures.js?v=10" defer></script>
-  <script src="js/organic-models.js?v=10" defer></script>
-  <script src="js/world-engine.js?v=10" defer></script>
-  <script src="js/rpg-systems.js?v=10" defer></script>
-  <script src="js/main.js?v=10" defer></script>
+  <script src="js/painterly-textures.js?v=11" defer></script>
+  <script src="js/organic-models.js?v=11" defer></script>
+  <script src="js/world-engine.js?v=11" defer></script>
+  <script src="js/rpg-systems.js?v=11" defer></script>
+  <script src="js/main.js?v=11" defer></script>
 </body>
 </html>
