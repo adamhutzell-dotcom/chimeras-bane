@@ -293,14 +293,14 @@
     }
     .bar-row {
       position: relative;
-      height: 11px;
+      height: 12px;
       border-radius: 6px;
       background: rgba(8, 7, 10, 0.72);
       border: 1px solid rgba(232, 198, 128, 0.24);
       margin-bottom: 3px;
       overflow: hidden;
     }
-    .bar-row:last-child { margin-bottom: 0; height: 7px; }
+    .bar-row:last-child { margin-bottom: 0; height: 12px; }
     .bar-fill {
       height: 100%;
       width: 100%;
@@ -315,8 +315,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 800;
+      line-height: 1;
       text-shadow: 0 1px 2px #000;
     }
     .mini-stats {
@@ -498,7 +499,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      width: 66px;
+      width: 70px;
       flex-shrink: 0;
     }
     .act-btn {
@@ -507,11 +508,11 @@
       border: 2px solid rgba(232, 198, 128, 0.32);
       background: linear-gradient(170deg, rgba(35, 30, 40, 0.92), rgba(20, 17, 24, 0.94));
       color: var(--text);
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 900;
       cursor: pointer;
       touch-action: none;
-      padding: 0 4px;
+      padding: 0 3px;
       white-space: nowrap;
       box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14), 0 2px 5px rgba(0, 0, 0, 0.52);
     }
@@ -573,8 +574,8 @@
       .spell-btn { border-radius: 9px 4px 9px 4px; }
       .spell-ico { width: 18px; height: 18px; }
       .spell-btn span.lbl { font-size: 7px; }
-      #action-col { width: 56px; gap: 3px; }
-      .act-btn { height: 28px; font-size: 8.5px; border-radius: 7px 3px 7px 3px; }
+      #action-col { width: 62px; gap: 3px; }
+      .act-btn { height: 28px; font-size: 8px; border-radius: 7px 3px 7px 3px; }
       #slash-btn { width: 78px; height: 78px; font-size: 10.5px; margin-bottom: 6px; }
       .slash-ico { width: 21px; height: 21px; }
       .stat-card { min-width: 138px; max-width: 178px; padding: 4px 6px; }

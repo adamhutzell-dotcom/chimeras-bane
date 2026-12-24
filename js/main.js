@@ -4,7 +4,7 @@
     var WORLD_HALF = 120;
     var SAVE_KEY = 'chimeras_bane_save_v3';
     var VILLAGE_SAFE_R = 18;
-    var TREE_COUNT = 110;
+    var TREE_COUNT = 84;
     var NODE_COUNT = 24;
     var MONSTER_COUNT = 28;
     var PICKUP_RANGE = 5.0;
@@ -648,7 +648,7 @@
 
       if (!renderer) {
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 900 ? 1.35 : 1.75));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
@@ -681,16 +681,16 @@
     function frameWeaponRig() {
       if (!weaponRig || !camera) return;
       var aspect = clamp(camera.aspect, 0.45, 2.2);
-      var s = aspect < 0.72 ? 0.68 : aspect < 0.9 ? 0.76 : aspect < 1.2 ? 0.88 : 1.0;
+      var s = aspect < 0.72 ? 0.56 : aspect < 0.9 ? 0.74 : aspect < 1.2 ? 0.88 : 1.0;
       weaponRig.scale.setScalar(s);
       if (shieldGroup) {
         // Lower-left upright shield angled RIGHT (-0.78 idle -> -0.22 block)
-        shieldGroup.position.set(aspect < 0.72 ? -0.34 : aspect < 0.9 ? -0.43 : -0.58, aspect < 0.72 ? -0.46 : -0.42, aspect < 0.72 ? -0.86 : -0.78);
+        shieldGroup.position.set(aspect < 0.72 ? -0.22 : aspect < 0.9 ? -0.42 : -0.58, aspect < 0.72 ? -0.40 : -0.42, aspect < 0.72 ? -1.04 : -0.78);
         shieldGroup.rotation.z = 0;
       }
       var sw = weaponRig.getObjectByName('swordGroup');
       if (sw) {
-        sw.position.set(aspect < 0.72 ? 0.34 : 0.48, aspect < 0.72 ? -0.46 : -0.42, aspect < 0.72 ? -0.78 : -0.72);
+        sw.position.set(aspect < 0.72 ? 0.21 : 0.48, aspect < 0.72 ? -0.42 : -0.42, aspect < 0.72 ? -0.96 : -0.72);
       }
     }
 
@@ -975,8 +975,8 @@
         } catch (_) {}
       }
 
-      // Sculpted 120x120 High-Detail Terrain with full multi-map PBR + biome vertex shading
-      var geo = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 120, 120);
+      // Sculpted 96x96 High-Detail Terrain with full multi-map PBR + biome vertex shading
+      var geo = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 96, 96);
       geo.rotateX(-Math.PI / 2);
       var pos = geo.attributes.position;
       var vCols = new Float32Array(pos.count * 3);
@@ -1186,9 +1186,9 @@
         gatherNodes.push({ group: ng, x: nx, z: nz, y: ny, active: true, respawn: 0, kind: kind });
       }
 
-      // Wind-Swaying Instanced Grass & Wildflower Tufts (1 draw call for 680 tufts!)
+      // Wind-Swaying Instanced Grass & Wildflower Tufts (1 draw call for 460 tufts!)
       if (PA && PA.makeGrassTuftTexture && THREE.InstancedMesh) {
-        var tuftCount = 680;
+        var tuftCount = 460;
         var grassTex = PA.makeGrassTuftTexture(realm.ground, realm.accent);
         var tuftGeo = buildGrassTuftClusterGeo();
         var tuftMat = new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.35, side: THREE.DoubleSide });
@@ -1302,14 +1302,14 @@
       sunLight = new THREE.DirectionalLight(0xfff0d2, 1.32);
       sunLight.position.set(36, 44, 32);
       sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 1536;
-      sunLight.shadow.mapSize.height = 1536;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
       sunLight.shadow.camera.near = 5;
       sunLight.shadow.camera.far = 140;
-      sunLight.shadow.camera.left = -30;
-      sunLight.shadow.camera.right = 30;
-      sunLight.shadow.camera.top = 30;
-      sunLight.shadow.camera.bottom = -30;
+      sunLight.shadow.camera.left = -28;
+      sunLight.shadow.camera.right = 28;
+      sunLight.shadow.camera.top = 28;
+      sunLight.shadow.camera.bottom = -28;
       sunLight.shadow.bias = -0.0005;
       sunLight.shadow.normalBias = 0.03;
       scene.add(sunLight);
@@ -2481,11 +2481,17 @@
       updateHUD();
     }
 
+    var lastTitleDrawAt = 0;
     function loop(now) {
-      requestAnimationFrame(loop);
+      if (!state.running && lastTitleDrawAt && (now - lastTitleDrawAt) < 42) {
+        requestAnimationFrame(loop);
+        return;
+      }
+      if (!state.running) lastTitleDrawAt = now;
       var dt = lastFrameAt ? Math.min(0.05, (now - lastFrameAt) / 1000) : 0.016;
       lastFrameAt = now;
       updateGame(dt);
+      requestAnimationFrame(loop);
     }
 
     function bootWhenThreeReady(attempt) {
@@ -2494,23 +2500,36 @@
       var playBtn = document.getElementById('play-btn');
 
       if (typeof window.THREE === 'object' && window.THREE.WebGLRenderer) {
-        loadGame();
-        recomputeBuffs();
-        state.hp = state.maxHp; state.mp = state.maxMp;
-        initScene();
-        bindControls();
-        playBtn.disabled = false;
-        playBtn.onclick = startGame;
-        if (statusEl) statusEl.textContent = 'Ready — Tap PLAY to enter!';
-        lastFrameAt = performance.now();
-        requestAnimationFrame(loop);
+        try {
+          loadGame();
+          recomputeBuffs();
+          state.hp = state.maxHp; state.mp = state.maxMp;
+          initScene();
+          bindControls();
+          playBtn.disabled = false;
+          playBtn.onclick = startGame;
+          playBtn.addEventListener('touchend', function (e) {
+            if (!playBtn.disabled && !state.running) {
+              e.preventDefault();
+              startGame();
+            }
+          });
+          if (statusEl) statusEl.textContent = 'Ready — Tap PLAY to enter!';
+          lastFrameAt = performance.now();
+          requestAnimationFrame(loop);
+        } catch (err) {
+          playBtn.disabled = true;
+          var msg = '3D engine init error: ' + (err && err.message ? err.message : String(err));
+          if (statusEl) statusEl.textContent = msg;
+          if (window.__cbReportError) window.__cbReportError(msg);
+        }
         return;
       }
 
-      if (tries >= 100) {
+      if (tries >= 120) {
         playBtn.disabled = true;
         if (statusEl) statusEl.textContent = 'Three.js CDN timed out. Check connection & reload.';
-        if (window.__cbReportError) window.__cbReportError('Three.js failed to load from CDN after 10 seconds.');
+        if (window.__cbReportError) window.__cbReportError('Three.js failed to load from CDN after 12 seconds.');
         return;
       }
 

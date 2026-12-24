@@ -169,6 +169,85 @@
     return geo;
   }
 
+  var omSharedUnitPlane = null;
+  var omSharedContactShadowTex = null;
+  var omMatCache = new Map();
+
+  function getUnitLeafPlane() {
+    if (!omSharedUnitPlane) {
+      var p = new THREE.PlaneGeometry(1, 1);
+      omSharedUnitPlane = p.index && p.toNonIndexed ? p.toNonIndexed() : p;
+    }
+    return omSharedUnitPlane;
+  }
+
+  function mergeMeshEntries(entries, withVertexColor) {
+    if (!entries || !entries.length) return new THREE.BufferGeometry();
+    var m4 = THREE.Matrix4 ? new THREE.Matrix4() : null;
+    var q = THREE.Quaternion ? new THREE.Quaternion() : null;
+    var e = THREE.Euler ? new THREE.Euler() : null;
+    var p = new THREE.Vector3();
+    var sc = new THREE.Vector3();
+
+    var prepared = [];
+    var totalVerts = 0;
+    for (var i = 0; i < entries.length; i++) {
+      var ent = entries[i];
+      var g = (ent.geo.index && ent.geo.toNonIndexed) ? ent.geo.toNonIndexed() : ent.geo.clone();
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (m4 && q && e && (ent.x || ent.y || ent.z || ent.rx || ent.ry || ent.rz || (ent.sx !== undefined && ent.sx !== 1) || (ent.sy !== undefined && ent.sy !== 1) || (ent.sz !== undefined && ent.sz !== 1))) {
+        p.set(ent.x || 0, ent.y || 0, ent.z || 0);
+        e.set(ent.rx || 0, ent.ry || 0, ent.rz || 0);
+        q.setFromEuler(e);
+        sc.set(ent.sx !== undefined ? ent.sx : 1, ent.sy !== undefined ? ent.sy : 1, ent.sz !== undefined ? ent.sz : 1);
+        m4.compose(p, q, sc);
+        g.applyMatrix4(m4);
+      }
+      totalVerts += g.attributes.position.count;
+      prepared.push(g);
+    }
+
+    var outPos = new Float32Array(totalVerts * 3);
+    var outNorm = new Float32Array(totalVerts * 3);
+    var outUv = new Float32Array(totalVerts * 2);
+    var outCol = withVertexColor ? new Float32Array(totalVerts * 3) : null;
+
+    var vOff = 0;
+    for (var j = 0; j < prepared.length; j++) {
+      var pg = prepared[j];
+      var pAttr = pg.attributes.position;
+      var nAttr = pg.attributes.normal;
+      var uAttr = pg.attributes.uv;
+      var cAttr = pg.attributes.color;
+      var cnt = pAttr.count;
+      for (var k = 0; k < cnt; k++) {
+        var d3 = (vOff + k) * 3;
+        var d2 = (vOff + k) * 2;
+        outPos[d3] = pAttr.getX(k);
+        outPos[d3 + 1] = pAttr.getY(k);
+        outPos[d3 + 2] = pAttr.getZ(k);
+        outNorm[d3] = nAttr ? nAttr.getX(k) : 0;
+        outNorm[d3 + 1] = nAttr ? nAttr.getY(k) : 1;
+        outNorm[d3 + 2] = nAttr ? nAttr.getZ(k) : 0;
+        outUv[d2] = uAttr ? uAttr.getX(k) : 0;
+        outUv[d2 + 1] = uAttr ? uAttr.getY(k) : 0;
+        if (outCol) {
+          outCol[d3] = cAttr ? cAttr.getX(k) : 1;
+          outCol[d3 + 1] = cAttr ? cAttr.getY(k) : 1;
+          outCol[d3 + 2] = cAttr ? cAttr.getZ(k) : 1;
+        }
+      }
+      vOff += cnt;
+    }
+
+    var merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(outPos, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(outNorm, 3));
+    merged.setAttribute('uv', new THREE.BufferAttribute(outUv, 2));
+    if (outCol) merged.setAttribute('color', new THREE.BufferAttribute(outCol, 3));
+    return merged;
+  }
+
   function makePainterlyMat(opts) {
     var params = {
       color: opts.color !== undefined ? opts.color : 0xffffff,
@@ -361,40 +440,49 @@
       ? (isBlossom ? '#ddd4be' : (idx % 3 === 0 ? '#405128' : (idx % 3 === 1 ? '#516332' : '#354521')))
       : realm.tree;
     var leafAlphaTex = PA && PA.makeLeafBranchAlphaTexture ? PA.makeLeafBranchAlphaTexture(folColor, realm.accent) : null;
-    var folTex = PA ? PA.makeFoliageTexture(folColor, realm.accent) : {};
+    var folTex = !leafAlphaTex && PA ? PA.makeFoliageTexture(folColor, realm.accent) : {};
 
     var tg = new THREE.Group();
     var seed = idx * 1.37 + realm.id * 7.1;
     var scaleVar = 0.88 + hash3(idx, realm.id, 3, seed) * 0.44;
 
-    var barkMat = makePainterlyMat({
-      color: 0xffffff,
-      map: barkTex.map || null,
-      normalMap: barkTex.normalMap || null,
-      normalScale: new THREE.Vector2(1.15, 1.15),
-      roughnessMap: barkTex.roughnessMap || null,
-      roughness: barkTex.roughnessMap ? 1.0 : 0.94
-    });
-    var leafCardMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: leafAlphaTex || folTex.map || null,
-      alphaTest: leafAlphaTex ? 0.4 : 0,
-      side: THREE.DoubleSide,
-      roughness: 0.82,
-      metalness: 0.02,
-      envMapIntensity: 0.65
-    });
+    var barkKey = 'bark_' + (realm.trunk || 'def');
+    var barkMat = omMatCache.get(barkKey);
+    if (!barkMat) {
+      barkMat = makePainterlyMat({
+        color: 0xffffff,
+        map: barkTex.map || null,
+        normalMap: barkTex.normalMap || null,
+        normalScale: new THREE.Vector2(1.15, 1.15),
+        roughnessMap: barkTex.roughnessMap || null,
+        roughness: barkTex.roughnessMap ? 1.0 : 0.94
+      });
+      omMatCache.set(barkKey, barkMat);
+    }
 
-    // Flared gnarly root stump (stays grounded when felled)
+    var leafKey = 'leaf_' + folColor + '_' + (realm.accent || '');
+    var leafCardMat = omMatCache.get(leafKey);
+    if (!leafCardMat) {
+      leafCardMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: leafAlphaTex || (folTex ? folTex.map : null) || null,
+        alphaTest: leafAlphaTex ? 0.4 : 0,
+        side: THREE.DoubleSide,
+        roughness: 0.82,
+        metalness: 0.02,
+        envMapIntensity: 0.65
+      });
+      omMatCache.set(leafKey, leafCardMat);
+    }
+
+    // Flared gnarly root stump + 3 sprawling roots batched into 1 static base mesh
+    var baseBarkEntries = [];
     var stumpGeo = buildOrganicLathe(
       [[0.74, 0], [0.56, 0.14], [0.46, 0.38], [0.4, 0.65], [0.01, 0.66]],
-      10, 0.06, seed
+      8, 0.06, seed
     );
-    var stump = new THREE.Mesh(stumpGeo, barkMat);
-    stump.castShadow = true; stump.receiveShadow = true;
-    tg.add(stump);
+    baseBarkEntries.push({ geo: stumpGeo });
 
-    // Three sprawling organic roots into the earth
     for (var r = 0; r < 3; r++) {
       var ra = (r / 3) * Math.PI * 2 + seed;
       var rootPts = [
@@ -402,10 +490,11 @@
         new THREE.Vector3(Math.cos(ra) * 0.72, 0.14, Math.sin(ra) * 0.72),
         new THREE.Vector3(Math.cos(ra) * 1.05, -0.05, Math.sin(ra) * 1.05)
       ];
-      var rootMesh = new THREE.Mesh(buildVariableTube(rootPts, function (u) { return 0.18 * (1 - u * 0.65); }, 8, 6), barkMat);
-      rootMesh.castShadow = true; rootMesh.receiveShadow = true;
-      tg.add(rootMesh);
+      baseBarkEntries.push({ geo: buildVariableTube(rootPts, function (u) { return 0.18 * (1 - u * 0.65); }, 6, 5) });
     }
+    var baseMesh = new THREE.Mesh(mergeMeshEntries(baseBarkEntries, false), barkMat);
+    baseMesh.castShadow = true; baseMesh.receiveShadow = true;
+    tg.add(baseMesh);
 
     // Upper tree pivot (shakes & falls when chopped)
     var pivot = new THREE.Group();
@@ -421,43 +510,39 @@
       new THREE.Vector3(-leanX * 0.15, h * 0.75, leanZ * 0.6),
       new THREE.Vector3(leanX * 0.35, h, -leanZ * 0.2)
     ];
-    var trunkGeo = buildVariableTube(trunkPts, function (u) { return (0.4 - u * 0.24); }, 12, 8);
-    var trunk = new THREE.Mesh(trunkGeo, barkMat);
-    trunk.castShadow = true; trunk.receiveShadow = true;
-    pivot.add(trunk);
+    var upperBarkEntries = [{ geo: buildVariableTube(trunkPts, function (u) { return (0.4 - u * 0.24); }, 10, 7) }];
+    var leafEntries = [];
+    var unitPlane = getUnitLeafPlane();
 
     function addFoliageBough(cx, cy, cz, rad, bSeed) {
       if (!leafAlphaTex) {
         var fb = new THREE.Mesh(sculptOrganicGeo(new THREE.IcosahedronGeometry(rad * 0.72, 2), 0.24, 2.0, bSeed, 'canopy'), makePainterlyMat({
-          color: 0xffffff, map: folTex.map || null, bumpMap: folTex.bumpMap || null, roughness: 0.88, vertexColors: true
+          color: 0xffffff, map: folTex ? folTex.map : null, bumpMap: folTex ? folTex.bumpMap : null, roughness: 0.88, vertexColors: true
         }));
         fb.position.set(cx, cy, cz);
-        fb.castShadow = true; fb.receiveShadow = true;
+        fb.castShadow = true;
         pivot.add(fb);
         return;
       }
-      var cardCount = 5;
-      var cardGeo = new THREE.PlaneGeometry(rad * 1.95, rad * 1.75);
+      var cardCount = 3;
       for (var c = 0; c < cardCount; c++) {
-        var card = new THREE.Mesh(cardGeo, leafCardMat);
-        var ox = (hash3(c, 1, 9, bSeed) - 0.5) * rad * 0.7;
-        var oy = (hash3(c, 2, 8, bSeed) - 0.4) * rad * 0.55;
-        var oz = (hash3(c, 3, 7, bSeed) - 0.5) * rad * 0.7;
-        card.position.set(cx + ox, cy + oy, cz + oz);
-        card.rotation.set(
-          (hash3(c, 4, 6, bSeed) - 0.5) * 1.35 + (c === 0 ? Math.PI * 0.38 : 0),
-          (c / cardCount) * Math.PI * 2 + bSeed,
-          (hash3(c, 5, 5, bSeed) - 0.5) * 0.9
-        );
-        card.castShadow = true;
-        card.receiveShadow = true;
-        pivot.add(card);
+        var ox = (hash3(c, 1, 9, bSeed) - 0.5) * rad * 0.68;
+        var oy = (hash3(c, 2, 8, bSeed) - 0.38) * rad * 0.52;
+        var oz = (hash3(c, 3, 7, bSeed) - 0.5) * rad * 0.68;
+        leafEntries.push({
+          geo: unitPlane,
+          x: cx + ox, y: cy + oy, z: cz + oz,
+          rx: (hash3(c, 4, 6, bSeed) - 0.5) * 1.25 + (c === 0 ? Math.PI * 0.36 : 0),
+          ry: (c / cardCount) * Math.PI * 2 + bSeed,
+          rz: (hash3(c, 5, 5, bSeed) - 0.5) * 0.85,
+          sx: rad * 2.25, sy: rad * 2.05, sz: 1
+        });
       }
     }
 
     var topPt = trunkPts[3];
     // Forked organic branches
-    var branchCount = realm.id === 2 ? 4 : 4;
+    var branchCount = 4;
     for (var b = 0; b < branchCount; b++) {
       var ba = (b / branchCount) * Math.PI * 2 + seed * 0.8;
       var bx = topPt.x + Math.cos(ba) * (1.28 + (b % 2) * 0.45);
@@ -468,18 +553,14 @@
         new THREE.Vector3((topPt.x + bx) * 0.52, by + 0.18, (topPt.z + bz) * 0.52),
         new THREE.Vector3(bx, by, bz)
       ];
-      var branchMesh = new THREE.Mesh(buildVariableTube(bPts, function (u) { return 0.15 * (1 - u * 0.62); }, 8, 6), barkMat);
-      branchMesh.castShadow = true;
-      pivot.add(branchMesh);
+      upperBarkEntries.push({ geo: buildVariableTube(bPts, function (u) { return 0.15 * (1 - u * 0.62); }, 6, 5) });
 
-      // Species-styled organic canopy cluster
       if (realm.id === 2) {
-        // Sunscorch Dunes: arched desert palm frond fans
         var frondGeo = buildExtrudedContour(
           [[0, 0], [0.25, 0.3], [0.95, 0.18], [1.6, -0.35], [0.9, -0.15], [0.3, -0.05]],
           0.04, 0.015, 8, false
         );
-        var frond = new THREE.Mesh(frondGeo, makePainterlyMat({ color: realm.tree, map: folTex.map || null, roughness: 0.85 }));
+        var frond = new THREE.Mesh(frondGeo, makePainterlyMat({ color: realm.tree, map: folTex ? folTex.map : null, roughness: 0.85 }));
         frond.position.set(topPt.x, h + 0.05, topPt.z);
         frond.rotation.y = ba;
         frond.rotation.z = -0.15;
@@ -490,12 +571,21 @@
       }
     }
 
-    // Crown top organic foliage layers + upper fine twigs
+    // Merge trunk + 4 branches into 1 mesh
+    var upperBarkMesh = new THREE.Mesh(mergeMeshEntries(upperBarkEntries, false), barkMat);
+    upperBarkMesh.castShadow = true;
+    pivot.add(upperBarkMesh);
+
     if (realm.id !== 2) {
       addFoliageBough(topPt.x, h + (realm.id === 1 || realm.id === 3 ? 1.05 : 0.78), topPt.z, realm.id === 1 || realm.id === 3 ? 1.25 : 1.48, seed + 9.4);
       addFoliageBough(topPt.x + 0.35, h + 1.15, topPt.z - 0.3, 1.05, seed + 14.2);
 
-      // Astral / Crystal / Void realms get glowing blossoms/spores nestled in canopy
+      if (leafEntries.length) {
+        var foliageMesh = new THREE.Mesh(mergeMeshEntries(leafEntries, false), leafCardMat);
+        foliageMesh.castShadow = true;
+        pivot.add(foliageMesh);
+      }
+
       if (realm.id >= 6 || realm.id === 4) {
         var glowMat = makePainterlyMat({
           color: realm.accent,
@@ -511,7 +601,6 @@
         }
       }
     } else {
-      // Palm crown heart + coconuts/dates
       var palmCore = new THREE.Mesh(sculptOrganicGeo(new THREE.IcosahedronGeometry(0.5, 1), 0.1, 3, seed), barkMat);
       palmCore.position.set(topPt.x, h, topPt.z);
       pivot.add(palmCore);
@@ -707,20 +796,20 @@
     var stoneMat = makePainterlyMat({
       color: 0xffffff,
       map: stoneTex.map || null,
-      bumpMap: stoneTex.bumpMap || null,
-      bumpScale: 0.08,
-      roughness: 0.92,
+      normalMap: stoneTex.normalMap || null,
+      roughnessMap: stoneTex.roughnessMap || null,
+      roughness: stoneTex.roughnessMap ? 1.0 : 0.92,
       vertexColors: true
     });
 
-    // Organic weathered horseshoe arch made of sculpted stone segments
+    // Organic weathered horseshoe arch anchored cleanly into plinths
     var archPts = [];
-    for (var i = 0; i <= 10; i++) {
-      var ang = -0.2 + (i / 10) * (Math.PI + 0.4);
+    for (var i = 0; i <= 12; i++) {
+      var ang = -0.62 + (i / 12) * (Math.PI + 1.24);
       archPts.push(new THREE.Vector3(Math.cos(ang) * 2.35, 2.25 + Math.sin(ang) * 2.35, (Math.sin(i * 1.7) * 0.12)));
     }
     var archGeo = buildVariableTube(archPts, function (u) {
-      return 0.36 + Math.sin(u * Math.PI * 5) * 0.05 + (1 - Math.abs(u - 0.5) * 2) * 0.12;
+      return 0.38 + Math.sin(u * Math.PI * 5) * 0.05 + (1 - Math.abs(u - 0.5) * 2) * 0.12;
     }, 24, 9);
     sculptOrganicGeo(archGeo, 0.09, 2.2, 11.3, 'stone');
     var arch = new THREE.Mesh(archGeo, stoneMat);
@@ -728,10 +817,11 @@
     portal.add(arch);
 
     // Mossy stone plinth bases
-    [-2.25, 2.25].forEach(function (px, idx) {
-      var plinth = new THREE.Mesh(sculptOrganicGeo(new THREE.DodecahedronGeometry(0.85, 1), 0.14, 2.4, 3.1 + idx, 'stone'), stoneMat);
-      plinth.scale.set(1.15, 0.65, 1.15);
-      plinth.position.set(px, 0.32, 0);
+    [-2.05, 2.05].forEach(function (px, idx) {
+      var plinth = new THREE.Mesh(sculptOrganicGeo(new THREE.DodecahedronGeometry(0.92, 1), 0.14, 2.4, 3.1 + idx, 'stone'), stoneMat);
+      plinth.scale.set(1.18, 0.85, 1.18);
+      plinth.position.set(px, 0.44, 0);
+      addSoftContour(plinth, 1.03);
       portal.add(plinth);
     });
 
@@ -1132,28 +1222,32 @@
   function buildWoodenFence(pts, getHeightFn) {
     var PA = global.PainterlyArt;
     var bTex = PA ? PA.makeBarkTexture('#4d3521') : {};
-    var woodMat = makePainterlyMat({
-      color: 0xffffff,
-      map: bTex.map || null,
-      normalMap: bTex.normalMap || null,
-      roughnessMap: bTex.roughnessMap || null,
-      roughness: bTex.roughnessMap ? 1.0 : 0.94
-    });
+    var woodMat = omMatCache.get('fence_wood');
+    if (!woodMat) {
+      woodMat = makePainterlyMat({
+        color: 0xffffff,
+        map: bTex.map || null,
+        normalMap: bTex.normalMap || null,
+        roughnessMap: bTex.roughnessMap || null,
+        roughness: bTex.roughnessMap ? 1.0 : 0.94
+      });
+      omMatCache.set('fence_wood', woodMat);
+    }
 
     var g = new THREE.Group();
     if (!pts || pts.length < 2) return g;
 
+    var entries = [];
     var postGeo = new THREE.CylinderGeometry(0.085, 0.105, 1.05, 6);
     for (var i = 0; i < pts.length; i++) {
       var x1 = pts[i][0];
       var z1 = pts[i][1];
       var y1 = getHeightFn(x1, z1);
-      var post = new THREE.Mesh(postGeo, woodMat);
-      post.position.set(x1, y1 + 0.46, z1);
-      post.rotation.z = ((i % 3) - 1) * 0.04;
-      post.castShadow = true;
-      post.receiveShadow = true;
-      g.add(post);
+      entries.push({
+        geo: postGeo,
+        x: x1, y: y1 + 0.46, z: z1,
+        rz: ((i % 3) - 1) * 0.04
+      });
 
       if (i < pts.length - 1) {
         var x2 = pts[i + 1][0];
@@ -1164,18 +1258,21 @@
         var dist = pA.distanceTo(pB);
         var mid = pA.clone().lerp(pB, 0.5);
         var yaw = Math.atan2(x2 - x1, z2 - z1);
+        var railGeo = new THREE.CylinderGeometry(0.045, 0.052, dist + 0.12, 5);
+        railGeo.rotateX(Math.PI / 2);
         [0.42, 0.78].forEach(function (rh) {
-          var rail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, dist + 0.12, 5), woodMat);
-          rail.rotation.x = Math.PI / 2;
-          var wrap = new THREE.Group();
-          wrap.position.set(mid.x, mid.y + rh, mid.z);
-          wrap.rotation.y = yaw;
-          rail.castShadow = true;
-          wrap.add(rail);
-          g.add(wrap);
+          entries.push({
+            geo: railGeo,
+            x: mid.x, y: mid.y + rh, z: mid.z,
+            ry: yaw
+          });
         });
       }
     }
+    var merged = new THREE.Mesh(mergeMeshEntries(entries, false), woodMat);
+    merged.castShadow = true;
+    merged.receiveShadow = true;
+    g.add(merged);
     return g;
   }
 
@@ -1614,20 +1711,22 @@
       g.add(aura);
     }
 
-    // Soft feathered ground contact shadow
-    var shadowC = document.createElement('canvas');
-    shadowC.width = 64; shadowC.height = 64;
-    var sctx = shadowC.getContext('2d');
-    var sg = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-    sg.addColorStop(0, 'rgba(12,10,18,0.48)');
-    sg.addColorStop(0.7, 'rgba(12,10,18,0.18)');
-    sg.addColorStop(1, 'rgba(12,10,18,0)');
-    sctx.fillStyle = sg;
-    sctx.fillRect(0, 0, 64, 64);
-    var sTex = new THREE.CanvasTexture(shadowC);
+    // Soft feathered ground contact shadow (shared across all monsters)
+    if (!omSharedContactShadowTex) {
+      var shadowC = document.createElement('canvas');
+      shadowC.width = 64; shadowC.height = 64;
+      var sctx = shadowC.getContext('2d');
+      var sg = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+      sg.addColorStop(0, 'rgba(12,10,18,0.48)');
+      sg.addColorStop(0.7, 'rgba(12,10,18,0.18)');
+      sg.addColorStop(1, 'rgba(12,10,18,0)');
+      sctx.fillStyle = sg;
+      sctx.fillRect(0, 0, 64, 64);
+      omSharedContactShadowTex = new THREE.CanvasTexture(shadowC);
+    }
     var sh = new THREE.Mesh(
       new THREE.PlaneGeometry(1.9, 1.9),
-      new THREE.MeshBasicMaterial({ map: sTex, transparent: true, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: omSharedContactShadowTex, transparent: true, depthWrite: false })
     );
     sh.rotation.x = -Math.PI / 2;
     sh.position.y = 0.03;
