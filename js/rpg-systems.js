@@ -1,5 +1,6 @@
 /* ==========================================================================
-   CHIMERA'S BANE - RPG PROGRESSION, SKILLING, PRAYERS, SKILL TREE & WIKI DATA
+   CHIMERA'S BANE - RPG PROGRESSION, SKILLING, PRAYERS, 1,201-NODE SKILL WEB,
+   DRAGONS, SOUL BURIAL & SEARCHABLE WIKI DATA
    Pure domain tables and helpers with zero third-party copyright references.
    ========================================================================== */
 (function (global) {
@@ -15,13 +16,22 @@
     { id: 'M', title: 'Shadow Architect', color: '#c084fc', dmgMult: 2.40, maxShadows: 6 }
   ];
 
+  /* Buryable Soul Remains & Dragon Bones that train Prayer from Lv 0 upward */
+  var SOUL_REMAINS = [
+    { id: 'soul_wisp',   name: 'Restless Beast Soul',  icon: '👻', tier: 1, prayerXp: 32,  spiritRestore: 14, gold: 10, color: '#cbd5e1', desc: 'A lingering spirit left by fallen woodland beasts. Bury it to honor the fallen and earn +32 Prayer XP (+14 Prayer Spirit).' },
+    { id: 'soul_feral',  name: 'Feral Spirit Essence', icon: '🦴', tier: 2, prayerXp: 64,  spiritRestore: 22, gold: 22, color: '#7dd3fc', desc: 'Condensed spirit essence from formidable raiders, golems, and monsters. Bury for +64 Prayer XP (+22 Prayer Spirit).' },
+    { id: 'soul_abyss',  name: 'Abyssal Soul Core',    icon: '💜', tier: 3, prayerXp: 118, spiritRestore: 34, gold: 44, color: '#c084fc', desc: 'Potent soul-matter harvested from abyssal knights, minotaurs, and raid guardians. Bury for +118 Prayer XP (+34 Spirit).' },
+    { id: 'soul_dragon', name: 'Draconic Soul & Bones',icon: '🐉', tier: 4, prayerXp: 210, spiritRestore: 52, gold: 88, color: '#fb923c', desc: 'Ancient bone-ash and blazing soul-spark of a slain Dragon. Burying grants +210 Prayer XP and restores +52 Prayer Spirit.' },
+    { id: 'soul_elder',  name: 'Elder Dragon Relic',   icon: '👑', tier: 5, prayerXp: 420, spiritRestore: 85, gold: 185, color: '#f472b6', desc: 'Radiant mythic remains of an Elder Dragon or Apex Boss. Burying grants a massive +420 Prayer XP and +85 Prayer Spirit.' }
+  ];
+
   var QUEST_CHAPTERS = [
     {
       id: 'q1',
       title: '1. Oakheart Provenance',
-      story: 'Eastwatch Castle requires timber, copper ore, and fewer roaming goblins near the south walls.',
+      story: 'Eastwatch Castle requires timber, copper ore, and fewer roaming goblins near the south walls. Bury fallen souls to awaken your Prayer devotion.',
       goals: { chop: 4, mine: 3, kill: 4 },
-      rewards: { xp: 140, gold: 80, tp: 2, potions: 2, seeds: { seed_meadowleaf: 3, seed_bloodroot: 2 } },
+      rewards: { xp: 140, prayerXp: 45, gold: 80, tp: 3, potions: 2, seeds: { seed_meadowleaf: 3, seed_bloodroot: 2 } },
       rankReward: 'D'
     },
     {
@@ -29,47 +39,47 @@
       title: '2. Angler & Hearth',
       story: 'Stock the castle larder: catch fresh fish from shoreline spots, cook rations over a fire, and harvest a herb plot.',
       goals: { fish: 4, cook: 3, farm: 1 },
-      rewards: { xp: 240, gold: 130, tp: 2, seeds: { seed_sunsage: 3, seed_ironweed: 2 }, gear: { name: 'Steel Hatchet', slot: 'weapon', rarity: 'uncommon', level: 4, toolKind: 'axe', toolTier: 1, stats: { atk: 12, woodYield: 18 } } },
+      rewards: { xp: 240, prayerXp: 65, gold: 130, tp: 3, seeds: { seed_sunsage: 3, seed_ironweed: 2 }, gear: { name: 'Steel Hatchet', slot: 'weapon', rarity: 'uncommon', level: 4, toolKind: 'axe', toolTier: 1, stats: { atk: 12, woodYield: 18 } } },
       rankReward: 'D'
     },
     {
       id: 'q3',
-      title: '3. Forge & Tempering',
-      story: 'Use the Blacksmith anvil to craft equipment and temper any piece with monster-dropped materials.',
+      title: '3. Town Forge & Tempering',
+      story: 'Visit a Town Blacksmith or Castle Citadel forge to craft equipment and temper any piece with monster-dropped materials.',
       goals: { forge: 1, upgrade: 1, kill: 6 },
-      rewards: { xp: 360, gold: 210, tp: 3, seeds: { seed_frostbloom: 3 }, gear: { name: 'Steel Pickaxe', slot: 'weapon', rarity: 'uncommon', level: 5, toolKind: 'pickaxe', toolTier: 1, stats: { atk: 13, oreYield: 18 } } },
+      rewards: { xp: 360, prayerXp: 90, gold: 210, tp: 4, seeds: { seed_frostbloom: 3 }, gear: { name: 'Steel Pickaxe', slot: 'weapon', rarity: 'uncommon', level: 5, toolKind: 'pickaxe', toolTier: 1, stats: { atk: 13, oreYield: 18 } } },
       rankReward: 'C'
     },
     {
       id: 'q4',
-      title: '4. Whispering Woods Cleansing',
-      story: 'Patrol Whispering Pines, gather Ironwood logs, and drive back Barkheart Treants.',
+      title: '4. Whispering Woods & Emerald Drakes',
+      story: 'Patrol Whispering Pines, gather Ironwood logs, and drive back Barkheart Treants and Emerald Meadow Drakes.',
       goals: { realm: 1, realmKill: 8, mine: 5 },
-      rewards: { xp: 620, gold: 340, tp: 3, potions: 3, seeds: { seed_ashmoss: 3, seed_moonpetal: 2 } },
+      rewards: { xp: 620, prayerXp: 140, gold: 340, tp: 5, potions: 3, seeds: { seed_ashmoss: 3, seed_moonpetal: 2 } },
       rankReward: 'B'
     },
     {
       id: 'q5',
       title: '5. Sunstone Dune Armada',
-      story: 'Cross Sandstone Citadel gates, raise Protection Prayers at the shrine, and slay 10 desert prowlers.',
+      story: 'Cross Sandstone Citadel gates, raise Protection Prayers in combat, and slay 10 desert prowlers and Solar Drakes.',
       goals: { realm: 2, realmKill: 10, fish: 5 },
-      rewards: { xp: 980, gold: 520, tp: 4, seeds: { seed_moonpetal: 3 }, gear: { name: 'Mithril Broadaxe', slot: 'weapon', rarity: 'rare', level: 12, toolKind: 'axe', toolTier: 2, stats: { atk: 24, woodYield: 28, critChance: 6 } } },
+      rewards: { xp: 980, prayerXp: 220, gold: 520, tp: 6, seeds: { seed_moonpetal: 3 }, gear: { name: 'Mithril Broadaxe', slot: 'weapon', rarity: 'rare', level: 12, toolKind: 'axe', toolTier: 2, stats: { atk: 24, woodYield: 28, critChance: 6 } } },
       rankReward: 'A'
     },
     {
       id: 'q6',
-      title: '6. Emberhold Siege',
-      story: 'Descend into the volcanic wastes near Emberhold Fortress, mine Mithril, and break the Abyssal Vanguard.',
+      title: '6. Emberhold Dragon Siege',
+      story: 'Descend into the volcanic wastes near Emberhold Fortress, mine Mithril, and break the Crimson Dragon brood.',
       goals: { realm: 3, realmKill: 12, mine: 6, bossKill: 1 },
-      rewards: { xp: 1650, gold: 900, tp: 5, seeds: { seed_starspire: 3 }, gear: { name: 'Mithril War-Pick', slot: 'weapon', rarity: 'epic', level: 18, toolKind: 'pickaxe', toolTier: 2, stats: { atk: 32, oreYield: 35, armor: 8 } } },
+      rewards: { xp: 1650, prayerXp: 360, gold: 900, tp: 8, seeds: { seed_starspire: 3 }, gear: { name: 'Mithril War-Pick', slot: 'weapon', rarity: 'epic', level: 18, toolKind: 'pickaxe', toolTier: 2, stats: { atk: 32, oreYield: 35, armor: 8 } } },
       rankReward: 'S'
     },
     {
       id: 'q7',
       title: '7. Sovereign of the Astral Spire',
-      story: 'Enter Astral Citadel, temper mythic gear, and topple the Void-forged Chimera Apex.',
+      story: 'Enter Astral Citadel, temper mythic gear in town, and topple the Elder Dragons and Void-forged Chimera Apex.',
       goals: { realm: 4, realmKill: 15, bossKill: 2, upgrade: 2 },
-      rewards: { xp: 3200, gold: 2200, tp: 8, potions: 5, seeds: { seed_starspire: 5 }, gear: { name: 'Astral Crownblade', slot: 'weapon', rarity: 'cosmic', level: 28, toolKind: 'axe', toolTier: 3, stats: { atk: 68, critChance: 15, lifesteal: 6, woodYield: 45 } } },
+      rewards: { xp: 3200, prayerXp: 650, gold: 2200, tp: 12, potions: 5, seeds: { seed_starspire: 5 }, gear: { name: 'Astral Crownblade', slot: 'weapon', rarity: 'cosmic', level: 28, toolKind: 'axe', toolTier: 3, stats: { atk: 68, critChance: 15, lifesteal: 6, woodYield: 45 } } },
       rankReward: 'M'
     }
   ];
@@ -83,6 +93,7 @@
     { id: 'f_iron_hauberk', name: 'Vanguard Scale Mail', slot: 'armor', rarity: 'rare', wood: 5, ore: 9, gold: 160, smithReq: 3, stats: { armor: 22, maxHp: 75 } },
     { id: 'f_mithril_axe', name: 'Mithril Cleaver Axe', slot: 'weapon', toolKind: 'axe', toolTier: 2, rarity: 'rare', wood: 8, ore: 12, gold: 240, smithReq: 4, stats: { atk: 29, woodYield: 36, critChance: 7, lifesteal: 2 } },
     { id: 'f_mithril_pick', name: 'Mithril Deep-Delver Pick', slot: 'weapon', toolKind: 'pickaxe', toolTier: 2, rarity: 'rare', wood: 6, ore: 14, gold: 260, smithReq: 4, stats: { atk: 30, oreYield: 40, armor: 7 } },
+    { id: 'f_dragon_ward', name: 'Dragonscale Ward Shield', slot: 'shield', rarity: 'epic', wood: 8, ore: 14, gold: 380, smithReq: 5, stats: { armor: 30, maxHp: 95, blockGuard: 16, bossDmg: 10 } },
     { id: 'f_runic_blade', name: 'Runic Bastion Longsword', slot: 'weapon', rarity: 'epic', wood: 9, ore: 16, gold: 420, smithReq: 5, stats: { atk: 44, critChance: 10, lifesteal: 3 } },
     { id: 'f_astral_axe', name: 'Astralwood Greataxe', slot: 'weapon', toolKind: 'axe', toolTier: 3, rarity: 'legendary', wood: 14, ore: 20, gold: 780, smithReq: 7, stats: { atk: 60, woodYield: 55, critDmg: 28, lifesteal: 4 } },
     { id: 'f_astral_pick', name: 'Astral Riftbreaker Pick', slot: 'weapon', toolKind: 'pickaxe', toolTier: 3, rarity: 'legendary', wood: 12, ore: 24, gold: 820, smithReq: 7, stats: { atk: 62, oreYield: 60, armor: 16, critChance: 10 } },
@@ -183,7 +194,7 @@
     { id: 'use_campfire', name: 'Kindle Wild Campfire', desc: 'Spend 1 log anywhere in the wild to light a cooking fire hearth and gain Firemaking XP.' },
     { id: 'use_haft', name: 'Carve Tool & Weapon Haft', desc: 'Shape 3 logs + 40g into a Reinforced Haft (+1 Tempered Shard for upgrading).' },
     { id: 'use_bundle', name: 'Pack Construction Timber', desc: 'Sell logs cleanly at any Timber Buyer or Stall for instant Gold & Merchant rep.' },
-    { id: 'use_forge', name: 'Forge Weapons, Axes & Shields', desc: 'Combine logs with mined ore at any Blacksmith Anvil to craft higher-tier tools and armor.' }
+    { id: 'use_forge', name: 'Forge Weapons, Axes & Shields', desc: 'Combine logs with mined ore at any Town Blacksmith Anvil to craft higher-tier tools and armor.' }
   ];
 
   var SEEDS = [
@@ -192,11 +203,10 @@
     { id: 'seed_sunsage', name: 'Sunsage Kernel', herbId: 'herb_sunsage', reqLv: 15, growSec: 22, xpPlant: 24, xpHarvest: 48, minYield: 2, maxYield: 5, tint: '#facc15', gold: 22 },
     { id: 'seed_frostbloom', name: 'Frostbloom Seed', herbId: 'herb_frostbloom', reqLv: 24, growSec: 26, xpPlant: 32, xpHarvest: 62, minYield: 2, maxYield: 4, tint: '#38bdf8', gold: 30 },
     { id: 'seed_ironweed', name: 'Ironweed Bulb', herbId: 'herb_ironweed', reqLv: 34, growSec: 28, xpPlant: 42, xpHarvest: 80, minYield: 2, maxYield: 5, tint: '#a8a29e', gold: 42 },
-    { id: 'seed_ashmoss', name: 'Ashmoss Cutting', herbId: 6, herbKey: 'herb_ashmoss', reqLv: 44, growSec: 32, xpPlant: 56, xpHarvest: 104, minYield: 3, maxYield: 5, tint: '#fb923c', gold: 56 },
+    { id: 'seed_ashmoss', name: 'Ashmoss Cutting', herbId: 'herb_ashmoss', reqLv: 44, growSec: 32, xpPlant: 56, xpHarvest: 104, minYield: 3, maxYield: 5, tint: '#fb923c', gold: 56 },
     { id: 'seed_moonpetal', name: 'Moonpetal Bulb', herbId: 'herb_moonpetal', reqLv: 58, growSec: 34, xpPlant: 72, xpHarvest: 135, minYield: 2, maxYield: 4, tint: '#c084fc', gold: 78 },
     { id: 'seed_starspire', name: 'Starspire Acorn', herbId: 'herb_starspire', reqLv: 74, growSec: 38, xpPlant: 98, xpHarvest: 185, minYield: 2, maxYield: 4, tint: '#f472b6', gold: 115 }
   ];
-  SEEDS.forEach(function (s) { if (typeof s.herbId === 'number') s.herbId = s.herbKey; });
 
   var HERBS = [
     { id: 'herb_meadowleaf', name: 'Meadowleaf Herb', color: '#4ade80' },
@@ -221,11 +231,11 @@
   ];
 
   var UPGRADE_MATS = [
-    { id: 'mat_fang', name: 'Monster Fang', icon: '🦴', tier: 1, color: '#e2e8f0', desc: 'Dropped by common beasts (Wolves, Boars, Spiders, Goblins). Upgrades gear +1 to +3.' },
-    { id: 'mat_shard', name: 'Tempered Shard', icon: '🔷', tier: 2, color: '#38bdf8', desc: 'Dropped by Skeletons, Orcs, Golems & carved from logs. Upgrades gear +3 to +6.' },
-    { id: 'mat_core', name: 'Runic Core', icon: '💠', tier: 3, color: '#a78bfa', desc: 'Dropped by Wraiths, Trolls, Treants & Gate Guardians. Upgrades gear +5 to +8.' },
-    { id: 'mat_bone', name: 'Wyrmbone Plate', icon: '🐉', tier: 4, color: '#fb923c', desc: 'Dropped by Demons, Wyrms & Realm Mini-Bosses. Upgrades gear +7 to +9.' },
-    { id: 'mat_essence', name: 'Astral Essence', icon: '✨', tier: 5, color: '#f472b6', desc: 'Dropped by Realm Bosses & Chimera Hydras. Required for final +9 to +10 Mythic Tempering.' }
+    { id: 'mat_fang', name: 'Monster Fang', icon: '🦴', tier: 1, color: '#e2e8f0', desc: 'Dropped by common beasts (Wolves, Boars, Spiders, Goblins). Upgrades gear +1 to +3 at Town Forges.' },
+    { id: 'mat_shard', name: 'Tempered Shard', icon: '🔷', tier: 2, color: '#38bdf8', desc: 'Dropped by Skeletons, Orcs, Golems & carved from logs. Upgrades gear +3 to +6 at Town Forges.' },
+    { id: 'mat_core', name: 'Runic Core', icon: '💠', tier: 3, color: '#a78bfa', desc: 'Dropped by Wraiths, Treants, Drakes & Gate Guardians. Upgrades gear +5 to +8 at Town Forges.' },
+    { id: 'mat_bone', name: 'Wyrmbone Plate', icon: '🐉', tier: 4, color: '#fb923c', desc: 'Dropped by Dragons, Wyverns, Abyssal Knights & Mini-Bosses. Upgrades gear +7 to +9 at Town Forges.' },
+    { id: 'mat_essence', name: 'Astral Essence', icon: '✨', tier: 5, color: '#f472b6', desc: 'Dropped by Elder Dragons, Realm Bosses & Chimera Hydras. Required for final +9 to +10 Mythic Tempering.' }
   ];
 
   function getUpgradeCost(curUpLv) {
@@ -241,126 +251,398 @@
     return { gold: gold, mats: mats, nextLv: lv + 1, gainPct: 12 };
   }
 
+  /* Protection Prayers gated by Prayer Skill Level (starts at Lv 0; bury Souls & finish Quests to level!) */
   var PRAYERS = [
-    { id: 'p_steel', name: 'Aegis of Steel', icon: '🛡️', reqLv: 1, drain: 1.4, tag: 'Protects Melee', desc: 'Reduces incoming close-range claw, blade, and slam strikes by 45%.' },
-    { id: 'p_valor', name: 'Vow of Valor', icon: '⚔️', reqLv: 3, drain: 1.5, tag: '+22% Damage', desc: 'Increases physical Sword, Axe, and Arcane Spell damage by 22%.' },
-    { id: 'p_wards', name: 'Veil of Wards', icon: '🔮', reqLv: 5, drain: 1.6, tag: 'Protects Ranged', desc: 'Wards off Venom Bolts, Ember Orbs, and Arcane projectiles (-50% dmg).' },
-    { id: 'p_harvest', name: 'Soul Harvest', icon: '🩸', reqLv: 7, drain: 1.4, tag: '+4% Lifesteal & Luck', desc: 'Converts 4% of hit damage to HP and grants +3% Loot Luck.' },
-    { id: 'p_bulwark', name: "Titan's Bulwark", icon: '👑', reqLv: 10, drain: 2.1, tag: 'Protects Bosses', desc: 'Braces against Boss Charges and AoE telegraphed slams (-55% dmg).' }
+    { id: 'p_steel',   short: 'Melee',   name: 'Aegis of Steel',  icon: '🛡️', reqLv: 1,  drain: 1.3, tag: '-45% Melee',     desc: 'Reduces incoming close-range claw, bite, and blade strikes by 45%.' },
+    { id: 'p_valor',   short: 'Valor',   name: 'Vow of Valor',    icon: '⚔️', reqLv: 3,  drain: 1.4, tag: '+22% Damage',    desc: 'Increases physical Sword, Axe, and Arcane Spell damage by 22%.' },
+    { id: 'p_wards',   short: 'Breath',  name: 'Veil of Wards',   icon: '🔮', reqLv: 5,  drain: 1.5, tag: '-50% Breath/Rng',desc: 'Wards off Dragon Breath, Venom Bolts, and Arcane projectiles (-50% dmg).' },
+    { id: 'p_harvest', short: 'Leech',   name: 'Soul Harvest',    icon: '🩸', reqLv: 8,  drain: 1.4, tag: '+4% LS & Luck',  desc: 'Converts 4% of hit damage to HP and grants +3% Loot Luck.' },
+    { id: 'p_bulwark', short: 'Boss',    name: "Titan's Bulwark", icon: '👑', reqLv: 12, drain: 2.0, tag: '-55% Boss/AoE',  desc: 'Braces against Elder Dragon slams and Boss telegraphed attacks (-55% dmg).' }
   ];
 
-  /* Connected Skill Tree: 28 zero-duplicate nodes across 5 radiating branches (Canvas 740x440) */
-  var SKILL_TREE = [
-    { id: 'st_awakened', name: "Adventurer's Heart", branch: 'Core', icon: '🌟', x: 370, y: 38, req: [], cost: 1, summary: '+20 Max HP · +10 Max Mana · +10 Prayer Spirit', effects: { maxHp: 20, maxMp: 10, prayerMax: 10 } },
-
-    // Branch 1: Bloodreaver (Offense & Lifesteal)
-    { id: 'st_blood_1', name: 'Crimson Edge', branch: 'Bloodreaver', icon: '⚔️', x: 76, y: 118, req: ['st_awakened'], cost: 1, summary: '+8 Attack Power · +2% Crit Chance', effects: { atk: 8, critChance: 2 } },
-    { id: 'st_blood_ls1', name: 'Sanguine Fang', branch: 'Bloodreaver', icon: '🩸', x: 40, y: 205, req: ['st_blood_1'], cost: 1, summary: '+3% Lifesteal per Hit', effects: { lifesteal: 3 } },
-    { id: 'st_blood_2', name: 'Rending Momentum', branch: 'Bloodreaver', icon: '💥', x: 112, y: 205, req: ['st_blood_1'], cost: 1, summary: '+6% Crit Chance · +18% Crit Damage', effects: { critChance: 6, critDmg: 18 } },
-    { id: 'st_blood_ls2', name: 'Soul Leech', branch: 'Bloodreaver', icon: '🦇', x: 40, y: 300, req: ['st_blood_ls1'], cost: 2, summary: '+4% Lifesteal · +12 Attack Power', effects: { lifesteal: 4, atk: 12 } },
-    { id: 'st_blood_3', name: 'Spinning Tempest', branch: 'Bloodreaver', icon: '🌀', x: 112, y: 300, req: ['st_blood_2'], cost: 1, summary: '+12% Attack Speed · +20% Boss Damage', effects: { atkSpeed: 12, bossDmg: 20 } },
-    { id: 'st_blood_cap', name: 'Blood Sovereign', branch: 'Bloodreaver', icon: '👑', x: 76, y: 392, req: ['st_blood_ls2', 'st_blood_3'], cost: 2, summary: '+5% Lifesteal · +18 Attack · +8% Crit', effects: { lifesteal: 5, atk: 18, critChance: 8 } },
-
-    // Branch 2: Pathfinder (Loot Luck in small steps & Gathering/Skilling)
-    { id: 'st_luck_1', name: "Scavenger's Eye", branch: 'Pathfinder', icon: '🍀', x: 222, y: 118, req: ['st_awakened'], cost: 1, summary: '+2% Loot Luck · +12% Gold Find', effects: { lootLuck: 2, goldFind: 12 } },
-    { id: 'st_gather_1', name: 'Hearty Swings', branch: 'Pathfinder', icon: '⛏️', x: 186, y: 205, req: ['st_luck_1'], cost: 1, summary: '+22% Woodcutting & Mining Yield', effects: { woodYield: 22, oreYield: 22 } },
-    { id: 'st_luck_2', name: 'Silver Sense', branch: 'Pathfinder', icon: '🪙', x: 258, y: 205, req: ['st_luck_1'], cost: 1, summary: '+2% Loot Luck · +18% Gold Find', effects: { lootLuck: 2, goldFind: 18 } },
-    { id: 'st_gather_2', name: "Angler's Touch", branch: 'Pathfinder', icon: '🎣', x: 186, y: 300, req: ['st_gather_1'], cost: 1, summary: '+15% Fishing & Cooking XP · +15% Seed Drops', effects: { fishBonus: 15, seedDrop: 15 } },
-    { id: 'st_luck_3', name: 'Clover Signet', branch: 'Pathfinder', icon: '✨', x: 258, y: 300, req: ['st_luck_2'], cost: 2, summary: '+2% Loot Luck · +10% XP Gain', effects: { lootLuck: 2, xpGain: 10 } },
-    { id: 'st_luck_cap', name: 'Mythic Pathfinder', branch: 'Pathfinder', icon: '💎', x: 222, y: 392, req: ['st_gather_2', 'st_luck_3'], cost: 2, summary: '+3% Loot Luck · +25% Gold · +20% Yield', effects: { lootLuck: 3, goldFind: 25, woodYield: 20, oreYield: 20 } },
-
-    // Branch 3 (Center): Arise / Soulbinder (Manage Summons, 1->3 Slots, Beast Soul Capture %)
-    { id: 'st_arise_1', name: 'Soul Binder', branch: 'Arise', icon: '💀', x: 370, y: 120, req: ['st_awakened'], cost: 1, summary: 'Unlock Arise Roster Management · Max 1 Summon · +12% Beast Soul Capture', effects: { maxShadows: 1, soulCapture: 12 } },
-    { id: 'st_arise_2', name: 'Twin Vessel', branch: 'Arise', icon: '👥', x: 370, y: 205, req: ['st_arise_1'], cost: 1, summary: 'Max 2 Simultaneous Summons · +14% Soul Capture · +15% Summon Power', effects: { maxShadows: 1, soulCapture: 14, summonDmg: 15 } },
-    { id: 'st_arise_3', name: 'Soul Resonance', branch: 'Arise', icon: '🔗', x: 370, y: 298, req: ['st_arise_2'], cost: 2, summary: '+16% Beast Soul Capture · +15% Summon Power · +2% Lifesteal', effects: { soulCapture: 16, summonDmg: 15, lifesteal: 2 } },
-    { id: 'st_arise_cap', name: 'Sovereign Pact', branch: 'Arise', icon: '👾', x: 370, y: 392, req: ['st_arise_3'], cost: 2, summary: 'Fully Unlocked: 3 Simultaneous Summons · +20% Capture · +25% Summon ATK', effects: { maxShadows: 1, soulCapture: 20, summonDmg: 25 } },
-
-    // Branch 4: Astral (Magic & Prayers)
-    { id: 'st_arc_1', name: 'Starlight Conduit', branch: 'Astral', icon: '🔮', x: 518, y: 118, req: ['st_awakened'], cost: 1, summary: '+16 Max Mana · +15% Spell Power', effects: { maxMp: 16, spellPower: 15 } },
-    { id: 'st_pray_1', name: 'Devout Spirit', branch: 'Astral', icon: '🕯️', x: 482, y: 205, req: ['st_arc_1'], cost: 1, summary: '+25 Max Prayer Spirit · +0.6 Mana Regen', effects: { prayerMax: 25, mpRegen: 0.6 } },
-    { id: 'st_arc_2', name: 'Chrono Glyph', branch: 'Astral', icon: '⏱️', x: 554, y: 205, req: ['st_arc_1'], cost: 1, summary: '-15% Spell Cooldowns · +12% Mana Savings', effects: { cdr: 15, manaSave: 12 } },
-    { id: 'st_pray_2', name: 'Blessed Vow', branch: 'Astral', icon: '🙏', x: 482, y: 300, req: ['st_pray_1'], cost: 1, summary: '-28% Prayer Spirit Drain · +10% Heal Power', effects: { prayerSave: 28, potPower: 10 } },
-    { id: 'st_arc_3', name: 'Astral Surge', branch: 'Astral', icon: '⚡', x: 554, y: 300, req: ['st_arc_2'], cost: 2, summary: '+25% Spell Power · +22 Max Mana', effects: { spellPower: 25, maxMp: 22 } },
-    { id: 'st_arc_cap', name: 'Astral Archmage', branch: 'Astral', icon: '🌌', x: 518, y: 392, req: ['st_pray_2', 'st_arc_3'], cost: 2, summary: '+30% Spell Power · +35 Max Mana · +1.2 MP/s', effects: { spellPower: 30, maxMp: 35, mpRegen: 1.2 } },
-
-    // Branch 5: Vanguard (Armor, Mobility & Vitality)
-    { id: 'st_van_1', name: 'Ironclad Stance', branch: 'Vanguard', icon: '🛡️', x: 664, y: 118, req: ['st_awakened'], cost: 1, summary: '+8 Armor · +30 Max HP', effects: { armor: 8, maxHp: 30 } },
-    { id: 'st_van_2', name: 'Fleet Stride', branch: 'Vanguard', icon: '👟', x: 628, y: 205, req: ['st_van_1'], cost: 1, summary: '+14% Move Speed · +12% Jump', effects: { moveSpeed: 14, jumpBoost: 12 } },
-    { id: 'st_van_3', name: 'Shield Bastion', branch: 'Vanguard', icon: '🧱', x: 700, y: 205, req: ['st_van_1'], cost: 1, summary: '+18% Block Guard · +12% Thorns', effects: { blockGuard: 18, thorns: 12 } },
-    { id: 'st_van_4', name: "Herbalist's Vigour", branch: 'Vanguard', icon: '🌿', x: 628, y: 300, req: ['st_van_2'], cost: 1, summary: '+22% Food & Potion Heal · +2 HP/s Regen', effects: { potPower: 22, hpRegen: 2.0 } },
-    { id: 'st_van_5', name: 'Unbroken Resolve', branch: 'Vanguard', icon: '❤️', x: 700, y: 300, req: ['st_van_3'], cost: 2, summary: '+60 Max HP · +14 Armor · +4% Dodge', effects: { maxHp: 60, armor: 14, dodge: 4 } },
-    { id: 'st_van_cap', name: 'Immortal Bulwark', branch: 'Vanguard', icon: '🏰', x: 664, y: 392, req: ['st_van_4', 'st_van_5'], cost: 2, summary: '+20 Armor · +85 Max HP · +3% Lifesteal', effects: { armor: 20, maxHp: 85, lifesteal: 3 } }
+  /* ==========================================================================
+     MASSIVE 1,201-NODE CONNECTED CONSTELLATION SKILL TREE
+     1 Central Root + 8 Radiating Domains x 150 Unique Connected Nodes = 1,201!
+     Zero duplicate IDs, zero overlapping coordinates, deterministic layout.
+     ========================================================================== */
+  var SKILL_DOMAINS = [
+    { id: 'Vanguard',   label: 'Blade & Vanguard',   icon: '⚔️', color: '#f97316', angleDeg: -90 },
+    { id: 'Blood',      label: 'Blood & Vitality',   icon: '🩸', color: '#ef4444', angleDeg: -45 },
+    { id: 'Arcane',     label: 'Arcane & Elements',  icon: '🔮', color: '#38bdf8', angleDeg: 0 },
+    { id: 'Arise',      label: 'Arise & Soulcraft',  icon: '💀', color: '#a855f7', angleDeg: 45 },
+    { id: 'Devotion',   label: 'Devotion & Prayers', icon: '🙏', color: '#67e8f9', angleDeg: 90 },
+    { id: 'Fortune',    label: 'Fortune & Mobility', icon: '🍀', color: '#facc15', angleDeg: 135 },
+    { id: 'Harvest',    label: 'Wilds & Harvest',    icon: '🎣', color: '#4ade80', angleDeg: 180 },
+    { id: 'Dragonbane', label: 'Artisan & Dragonbane',icon: '🐉', color: '#fb7185', angleDeg: 225 }
   ];
 
+  var SKILL_TREE = (function buildMassiveSkillWeb() {
+    var nodes = [];
+    // Central Origin (0, 0 in constellation space)
+    nodes.push({
+      id: 'st_awakened',
+      name: "Adventurer's Heart",
+      branch: 'Core',
+      tier: 'root',
+      icon: '🌟',
+      x: 0,
+      y: 0,
+      req: [],
+      cost: 1,
+      summary: '+20 Max HP · +10 Max Mana · +10 Prayer Spirit',
+      effects: { maxHp: 20, maxMp: 10, prayerMax: 10 }
+    });
+
+    var domainSpecs = {
+      Vanguard: {
+        icons: ['⚔️', '🗡️', '🪓', '💥', '🎯', '🛡️'],
+        subNames: ['Edge', 'Cleave', 'Duelist', 'Execution', 'Bastion', 'Warlord'],
+        prefixes: ['Honed', 'Keen', 'Shatter', 'Relentless', 'Ironclad', 'Tempered', 'Fierce', 'Savage', 'Valiant', 'Titan', 'Vanguard', 'Ravager', 'Imperial', 'Runed', 'Sovereign'],
+        nouns: ['Strike', 'Form', 'Stance', 'Edge', 'Thrust', 'Guard', 'Valor', 'Impact', 'Focus', 'Sweep'],
+        stats: [
+          { k: 'atk', v: 3, u: '', l: 'Attack Power' },
+          { k: 'critChance', v: 0.6, u: '%', l: 'Crit Chance' },
+          { k: 'critDmg', v: 2.5, u: '%', l: 'Crit Damage' },
+          { k: 'atkSpeed', v: 1.2, u: '%', l: 'Attack Speed' },
+          { k: 'reach', v: 0.04, u: 'm', l: 'Strike Reach' },
+          { k: 'blockGuard', v: 1.2, u: '%', l: 'Block Guard' }
+        ],
+        notables: [
+          { name: 'Crimson Edge', icon: '⚔️', cost: 1, effects: { atk: 10, critChance: 3 }, summary: '+10 Attack Power · +3% Crit Chance' },
+          { name: 'Rending Momentum', icon: '💥', cost: 2, effects: { critChance: 6, critDmg: 18 }, summary: '+6% Crit Chance · +18% Crit Damage' },
+          { name: 'Spinning Tempest', icon: '🌀', cost: 2, effects: { atkSpeed: 12, bossDmg: 18 }, summary: '+12% Attack Speed · +18% Boss Damage' },
+          { name: 'Executioner Crest', icon: '🗡️', cost: 2, effects: { atk: 18, critDmg: 24 }, summary: '+18 Attack Power · +24% Crit Damage' },
+          { name: 'Blade Sovereign', icon: '👑', cost: 3, effects: { atk: 28, critChance: 8, atkSpeed: 12 }, summary: '+28 Attack Power · +8% Crit · +12% Atk Speed' }
+        ]
+      },
+      Blood: {
+        icons: ['🩸', '❤️', '🦇', '💖', '🧱', '🏰'],
+        subNames: ['Leech', 'Sanguine', 'Fortitude', 'Regrowth', 'Thorns', 'Immortal'],
+        prefixes: ['Crimson', 'Vital', 'Sanguine', 'Unbroken', 'Enduring', 'Robust', 'Draining', 'Feral', 'Hearty', 'Stalwart', 'Scarlet', 'Resolute', 'Iron', 'Undying', 'Bloodbound'],
+        nouns: ['Pulse', 'Vein', 'Fang', 'Shell', 'Resolve', 'Vigour', 'Siphon', 'Aegis', 'Marrow', 'Pact'],
+        stats: [
+          { k: 'lifesteal', v: 0.4, u: '%', l: 'Lifesteal' },
+          { k: 'maxHp', v: 14, u: '', l: 'Max HP' },
+          { k: 'armor', v: 2, u: '', l: 'Armor' },
+          { k: 'hpRegen', v: 0.35, u: '/s', l: 'HP Regen' },
+          { k: 'thorns', v: 1.5, u: '%', l: 'Thorns Reflect' },
+          { k: 'potPower', v: 2.0, u: '%', l: 'Heal Power' }
+        ],
+        notables: [
+          { name: 'Sanguine Fang', icon: '🩸', cost: 1, effects: { lifesteal: 3, maxHp: 20 }, summary: '+3% Lifesteal · +20 Max HP' },
+          { name: 'Soul Leech', icon: '🦇', cost: 2, effects: { lifesteal: 4, atk: 12 }, summary: '+4% Lifesteal · +12 Attack Power' },
+          { name: 'Ironclad Stance', icon: '🛡️', cost: 2, effects: { armor: 14, maxHp: 50 }, summary: '+14 Armor · +50 Max HP' },
+          { name: 'Unbroken Resolve', icon: '❤️', cost: 2, effects: { maxHp: 85, hpRegen: 2.2, dodge: 4 }, summary: '+85 Max HP · +2.2 HP/s · +4% Dodge' },
+          { name: 'Blood Sovereign', icon: '👑', cost: 3, effects: { lifesteal: 5, maxHp: 110, armor: 20 }, summary: '+5% Lifesteal · +110 Max HP · +20 Armor' }
+        ]
+      },
+      Arcane: {
+        icons: ['🔮', '🔥', '❄️', '⚡', '⏱️', '🌌'],
+        subNames: ['Pyromancy', 'Cryomancy', 'Tempest', 'Chrono', 'Aether', 'Archmage'],
+        prefixes: ['Starlight', 'Ember', 'Glacial', 'Voltaic', 'Chrono', 'Astral', 'Luminous', 'Runic', 'Mystic', 'Prism', 'Celestial', 'Radiant', 'Nova', 'Ether', 'Void'],
+        nouns: ['Conduit', 'Spark', 'Glyph', 'Flow', 'Surge', 'Weave', 'Channel', 'Prism', 'Focus', 'Halo'],
+        stats: [
+          { k: 'spellPower', v: 2.5, u: '%', l: 'Spell Power' },
+          { k: 'maxMp', v: 8, u: '', l: 'Max Mana' },
+          { k: 'mpRegen', v: 0.25, u: '/s', l: 'Mana Regen' },
+          { k: 'cdr', v: 0.8, u: '%', l: 'Cooldown Cut' },
+          { k: 'manaSave', v: 0.8, u: '%', l: 'Mana Savings' },
+          { k: 'critChance', v: 0.5, u: '%', l: 'Spell Crit' }
+        ],
+        notables: [
+          { name: 'Starlight Conduit', icon: '🔮', cost: 1, effects: { maxMp: 18, spellPower: 15 }, summary: '+18 Max Mana · +15% Spell Power' },
+          { name: 'Chrono Glyph', icon: '⏱️', cost: 2, effects: { cdr: 14, manaSave: 12 }, summary: '-14% Spell Cooldowns · +12% Mana Savings' },
+          { name: 'Astral Surge', icon: '⚡', cost: 2, effects: { spellPower: 26, maxMp: 24 }, summary: '+26% Spell Power · +24 Max Mana' },
+          { name: 'Prismatic Torrent', icon: '🔥', cost: 2, effects: { spellPower: 22, mpRegen: 1.1, cdr: 8 }, summary: '+22% Spell Power · +1.1 MP/s · -8% CD' },
+          { name: 'Astral Archmage', icon: '🌌', cost: 3, effects: { spellPower: 34, maxMp: 45, mpRegen: 1.4 }, summary: '+34% Spell Power · +45 Max Mana · +1.4 MP/s' }
+        ]
+      },
+      Arise: {
+        icons: ['💀', '👥', '🔗', '👾', '🕯️', '🦇'],
+        subNames: ['Binding', 'Tether', 'Legion', 'Phantasm', 'Dominion', 'Monarch'],
+        prefixes: ['Shadow', 'Spectral', 'Phantom', 'Umbral', 'Ethereal', 'Wraith', 'Bound', 'Dusk', 'Sovereign', 'Nether', 'Hollow', 'Grave', 'Eclipse', 'Echo', 'Abyssal'],
+        nouns: ['Tether', 'Seal', 'Bond', 'Vessel', 'Call', 'Pact', 'Legion', 'Aura', 'Grasp', 'Crown'],
+        stats: [
+          { k: 'soulCapture', v: 0.6, u: '%', l: 'Soul Capture %' },
+          { k: 'summonDmg', v: 2.0, u: '%', l: 'Summon ATK' },
+          { k: 'maxMp', v: 5, u: '', l: 'Max Mana' },
+          { k: 'lifesteal', v: 0.25, u: '%', l: 'Soul Leech' },
+          { k: 'atk', v: 2, u: '', l: 'Shadow Might' },
+          { k: 'prayerXpBonus', v: 2.0, u: '%', l: 'Soul Burial XP' }
+        ],
+        notables: [
+          { id: 'st_arise_1', name: 'Soul Binder', icon: '💀', cost: 1, effects: { maxShadows: 1, soulCapture: 12 }, summary: 'Unlock Arise Roster · Max 1 Summon · +12% Beast Soul Capture' },
+          { id: 'st_arise_2', name: 'Twin Vessel', icon: '👥', cost: 1, effects: { maxShadows: 1, soulCapture: 14, summonDmg: 16 }, summary: 'Max 2 Simultaneous Summons · +14% Soul Capture · +16% Summon ATK' },
+          { id: 'st_arise_3', name: 'Soul Resonance', icon: '🔗', cost: 2, effects: { soulCapture: 16, summonDmg: 18, lifesteal: 2 }, summary: '+16% Beast Soul Capture · +18% Summon ATK · +2% Lifesteal' },
+          { name: 'Dragon Soul Tether', icon: '🐉', cost: 2, effects: { soulCapture: 14, summonDmg: 22, bossDmg: 10 }, summary: '+14% Soul Capture · +22% Summon ATK · +10% Boss Dmg' },
+          { id: 'st_arise_cap', name: 'Sovereign Pact', icon: '👾', cost: 2, effects: { maxShadows: 1, soulCapture: 20, summonDmg: 28 }, summary: 'Fully Unlocked: 3 Simultaneous Summons · +20% Capture · +28% Summon ATK' }
+        ]
+      },
+      Devotion: {
+        icons: ['🙏', '🕯️', '✨', '🛡️', '☀️', '👑'],
+        subNames: ['Burial', 'Vow', 'Sanctuary', 'Radiance', 'Zeal', 'Seraph'],
+        prefixes: ['Sacred', 'Hallowed', 'Devout', 'Blessed', 'Solemn', 'Radiant', 'Sanctified', 'Pious', 'Reverent', 'Holy', 'Chanted', 'Shrine', 'Venerable', 'Pure', 'Exalted'],
+        nouns: ['Rite', 'Hymn', 'Vow', 'Flame', 'Grace', 'Ward', 'Censer', 'Chant', 'Oath', 'Blessing'],
+        stats: [
+          { k: 'prayerMax', v: 4, u: '', l: 'Max Prayer Spirit' },
+          { k: 'prayerSave', v: 1.0, u: '%', l: 'Prayer Drain Save' },
+          { k: 'prayerXpBonus', v: 2.5, u: '%', l: 'Soul Burial XP' },
+          { k: 'armor', v: 1.5, u: '', l: 'Holy Armor' },
+          { k: 'potPower', v: 2.0, u: '%', l: 'Healing Grace' },
+          { k: 'maxHp', v: 9, u: '', l: 'Sanctified HP' }
+        ],
+        notables: [
+          { name: 'Rite of Burial', icon: '🕯️', cost: 1, effects: { prayerXpBonus: 25, prayerMax: 18 }, summary: '+25% Prayer XP from Burying Souls · +18 Max Spirit' },
+          { name: 'Devout Spirit', icon: '🙏', cost: 1, effects: { prayerMax: 30, mpRegen: 0.7 }, summary: '+30 Max Prayer Spirit · +0.7 MP/s' },
+          { name: 'Blessed Vow', icon: '✨', cost: 2, effects: { prayerSave: 24, potPower: 14 }, summary: '-24% Prayer Spirit Drain · +14% Heal Power' },
+          { name: 'Sanctuary Ward', icon: '🛡️', cost: 2, effects: { armor: 16, prayerMax: 35, prayerSave: 12 }, summary: '+16 Armor · +35 Prayer Spirit · -12% Drain' },
+          { name: 'Radiant Zealot', icon: '👑', cost: 3, effects: { prayerMax: 55, prayerSave: 20, prayerXpBonus: 40, atk: 14 }, summary: '+55 Spirit · -20% Drain · +40% Burial XP · +14 ATK' }
+        ]
+      },
+      Fortune: {
+        icons: ['🍀', '🪙', '👟', '💨', '💎', '✨'],
+        subNames: ['Luck', 'Greed', 'Stride', 'Evasion', 'Pathfinder', 'Treasure'],
+        prefixes: ['Lucky', 'Gilded', 'Fleet', 'Nimble', 'Silver', 'Golden', 'Swift', 'Keen', 'Cunning', 'Prosperous', 'Wanderer', 'Treasure', 'Clover', 'Agile', 'Aurelian'],
+        nouns: ['Charm', 'Stride', 'Step', 'Coin', 'Eye', 'Sense', 'Dash', 'Signet', 'Wind', 'Boon'],
+        stats: [
+          { k: 'lootLuck', v: 0.35, u: '%', l: 'Loot Luck' },
+          { k: 'goldFind', v: 2.5, u: '%', l: 'Gold Find' },
+          { k: 'moveSpeed', v: 1.0, u: '%', l: 'Move Speed' },
+          { k: 'dodge', v: 0.5, u: '%', l: 'Dodge Chance' },
+          { k: 'xpGain', v: 1.5, u: '%', l: 'XP Gain' },
+          { k: 'jumpBoost', v: 1.5, u: '%', l: 'Jump Boost' }
+        ],
+        notables: [
+          { name: "Scavenger's Eye", icon: '🍀', cost: 1, effects: { lootLuck: 2, goldFind: 14 }, summary: '+2% Loot Luck · +14% Gold Find' },
+          { name: 'Fleet Stride', icon: '👟', cost: 1, effects: { moveSpeed: 12, jumpBoost: 12 }, summary: '+12% Move Speed · +12% Jump Boost' },
+          { name: 'Clover Signet', icon: '🪙', cost: 2, effects: { lootLuck: 2.5, xpGain: 12 }, summary: '+2.5% Loot Luck · +12% XP Gain' },
+          { name: 'Phantom Evasion', icon: '💨', cost: 2, effects: { dodge: 8, moveSpeed: 10 }, summary: '+8% Dodge Chance · +10% Move Speed' },
+          { name: 'Mythic Pathfinder', icon: '💎', cost: 3, effects: { lootLuck: 3.5, goldFind: 30, xpGain: 15 }, summary: '+3.5% Loot Luck · +30% Gold · +15% XP' }
+        ]
+      },
+      Harvest: {
+        icons: ['🎣', '🪓', '⛏️', '🌿', '🔥', '🌾'],
+        subNames: ['Angler', 'Lumberjack', 'Prospector', 'Botanist', 'Alchemist', 'Mastery'],
+        prefixes: ['Bountiful', 'Verdant', 'Deep', 'Seasoned', 'Rich', 'Hearty', 'Wild', 'Forest', 'River', 'Hearth', 'Lush', 'Golden', 'Prime', 'Sylvan', 'Abundant'],
+        nouns: ['Cast', 'Swing', 'Strike', 'Sprout', 'Brew', 'Yield', 'Tide', 'Timber', 'Vein', 'Harvest'],
+        stats: [
+          { k: 'fishBonus', v: 2.5, u: '%', l: 'Fishing & Cook XP' },
+          { k: 'woodYield', v: 3.0, u: '%', l: 'Woodcutting Yield' },
+          { k: 'oreYield', v: 3.0, u: '%', l: 'Mining Yield' },
+          { k: 'seedDrop', v: 2.0, u: '%', l: 'Seed Drop Rate' },
+          { k: 'potPower', v: 2.2, u: '%', l: 'Food & Potion Heal' },
+          { k: 'xpGain', v: 1.2, u: '%', l: 'All XP Gain' }
+        ],
+        notables: [
+          { name: 'Hearty Swings', icon: '⛏️', cost: 1, effects: { woodYield: 22, oreYield: 22 }, summary: '+22% Woodcutting & Mining Yield' },
+          { name: "Angler's Touch", icon: '🎣', cost: 1, effects: { fishBonus: 20, seedDrop: 16 }, summary: '+20% Fishing & Cooking XP · +16% Seed Drops' },
+          { name: "Herbalist's Vigour", icon: '🌿', cost: 2, effects: { potPower: 22, hpRegen: 2.0 }, summary: '+22% Food & Potion Heal · +2.0 HP/s' },
+          { name: 'Deep Vein Mastery', icon: '🪓', cost: 2, effects: { oreYield: 28, woodYield: 28, goldFind: 12 }, summary: '+28% Ore & Wood Yield · +12% Gold' },
+          { name: 'Grand Artisan Steward', icon: '🌾', cost: 3, effects: { fishBonus: 30, woodYield: 30, oreYield: 30, seedDrop: 25 }, summary: '+30% Fishing/Wood/Ore · +25% Seed Drops' }
+        ]
+      },
+      Dragonbane: {
+        icons: ['🐉', '🔥', '🔨', '🛡️', '👑', '⚡'],
+        subNames: ['Wyrmslayer', 'Scaleward', 'Tempering', 'Breathguard', 'Apex', 'Legends'],
+        prefixes: ['Dragonbane', 'Wyrmfire', 'Scalebreaker', 'Drake', 'Tempered', 'Anvil', 'Molten', 'Rift', 'Titan', 'Apex', 'Obsidian', 'Draconic', 'Elder', 'Flameforged', 'Mythic'],
+        nouns: ['Bane', 'Ward', 'Temper', 'Edge', 'Fang', 'Shield', 'Oath', 'Might', 'Scale', 'Crest'],
+        stats: [
+          { k: 'bossDmg', v: 2.4, u: '%', l: 'Boss & Dragon Dmg' },
+          { k: 'atk', v: 2.8, u: '', l: 'Slayer Attack' },
+          { k: 'armor', v: 2.2, u: '', l: 'Dragonscale Armor' },
+          { k: 'critDmg', v: 3.0, u: '%', l: 'Crit Damage' },
+          { k: 'maxHp', v: 12, u: '', l: 'Wyrmheart HP' },
+          { k: 'lootLuck', v: 0.3, u: '%', l: 'Relic Luck' }
+        ],
+        notables: [
+          { name: 'Wyrmslayer Oath', icon: '🐉', cost: 1, effects: { bossDmg: 16, atk: 10 }, summary: '+16% Boss & Dragon Damage · +10 Attack' },
+          { name: 'Dragonfire Ward', icon: '🛡️', cost: 2, effects: { armor: 18, maxHp: 60 }, summary: '+18 Armor · +60 Max HP against Dragon Breath' },
+          { name: 'Master Tempering', icon: '🔨', cost: 2, effects: { atk: 16, armor: 12, critChance: 5 }, summary: '+16 Attack · +12 Armor · +5% Crit Chance' },
+          { name: 'Scalebreaker Surge', icon: '🔥', cost: 2, effects: { bossDmg: 24, critDmg: 26 }, summary: '+24% Boss & Dragon Dmg · +26% Crit Damage' },
+          { name: 'Bane of the Elder Wyrm', icon: '👑', cost: 3, effects: { bossDmg: 38, atk: 24, armor: 22, lifesteal: 3 }, summary: '+38% Boss & Dragon Dmg · +24 ATK · +22 ARM · +3% LS' }
+        ]
+      }
+    };
+
+    // Each of the 8 domains spans a 45-degree wedge of 150 uniquely placed connected nodes
+    // Layout per domain: 10 concentric rings (r = 120 .. 1110), 15 nodes per ring across 3 sub-lanes x 5 cluster spokes,
+    // cleanly linked inward to parents & neighboring spokes! 8 * 150 + 1 = 1,201 nodes exact.
+    for (var di = 0; di < SKILL_DOMAINS.length; di++) {
+      var dom = SKILL_DOMAINS[di];
+      var spec = domainSpecs[dom.id];
+      var baseRad = (dom.angleDeg * Math.PI) / 180;
+      var wedgeSpan = (40 * Math.PI) / 180; // keeps clear 5-degree gap between domains
+      var ringIds = [];
+
+      for (var ring = 0; ring < 10; ring++) {
+        ringIds[ring] = [];
+        var radius = 125 + ring * 105;
+        // 15 nodes per ring: arranged cleanly in 3 mini-tiers (offset radius slightly so labels never crowd)
+        for (var col = 0; col < 15; col++) {
+          var subLane = Math.floor(col / 5); // 0, 1, 2
+          var localIdx = col % 5;            // 0..4
+          var tFrac = (col + 0.5) / 15 - 0.5; // -0.467 .. +0.467
+          var ang = baseRad + tFrac * wedgeSpan;
+          var rJitter = ((col % 3) - 1) * 26;
+          var rx = Math.round(Math.cos(ang) * (radius + rJitter));
+          var ry = Math.round(Math.sin(ang) * (radius + rJitter));
+
+          var seq = ring * 15 + col;
+          var isNotable = (col === 7 && (ring === 0 || ring === 2 || ring === 4 || ring === 7 || ring === 9));
+          var notableIdx = ring === 0 ? 0 : ring === 2 ? 1 : ring === 4 ? 2 : ring === 7 ? 3 : 4;
+          var isMiniNotable = !isNotable && (col === 2 || col === 12) && (ring === 3 || ring === 6 || ring === 9);
+
+          var nodeId, nodeName, nodeIcon, nodeCost, nodeEff, nodeSum, nodeTier;
+          if (isNotable && spec.notables[notableIdx]) {
+            var nt = spec.notables[notableIdx];
+            nodeId = nt.id || ('st_' + dom.id.toLowerCase() + '_not_' + notableIdx);
+            nodeName = nt.name;
+            nodeIcon = nt.icon;
+            nodeCost = nt.cost;
+            nodeEff = Object.assign({}, nt.effects);
+            nodeSum = nt.summary;
+            nodeTier = notableIdx === 4 ? 'keystone' : 'notable';
+          } else {
+            nodeId = 'st_' + dom.id.toLowerCase() + '_n' + seq;
+            var pref = spec.prefixes[(ring * 5 + col) % spec.prefixes.length];
+            var subN = spec.subNames[(subLane * 2 + (ring % 2)) % spec.subNames.length];
+            var noun = spec.nouns[(col * 3 + ring) % spec.nouns.length];
+            var tierNum = Math.floor(ring / 2) + 1;
+            var rom = ['I', 'II', 'III', 'IV', 'V'][Math.min(4, tierNum - 1)];
+            nodeName = isMiniNotable
+              ? (pref + ' ' + subN + ' ' + noun)
+              : (pref + ' ' + noun + ' ' + rom + '-' + (col + 1));
+            nodeIcon = spec.icons[(col + ring) % spec.icons.length];
+            nodeCost = isMiniNotable ? 2 : 1;
+            nodeTier = isMiniNotable ? 'notable' : 'minor';
+            var stA = spec.stats[(col + ring) % spec.stats.length];
+            var stB = spec.stats[(col + ring + 2) % spec.stats.length];
+            var scale = (1 + ring * 0.14) * (isMiniNotable ? 1.8 : 1.0);
+            var valA = stA.v < 1 ? +(stA.v * scale).toFixed(2) : Math.max(1, Math.round(stA.v * scale));
+            nodeEff = {};
+            nodeEff[stA.k] = valA;
+            nodeSum = '+' + valA + stA.u + ' ' + stA.l;
+            if (isMiniNotable || ring >= 4) {
+              var valB = stB.v < 1 ? +(stB.v * scale * 0.75).toFixed(2) : Math.max(1, Math.round(stB.v * scale * 0.75));
+              nodeEff[stB.k] = (nodeEff[stB.k] || 0) + valB;
+              nodeSum += ' · +' + valB + stB.u + ' ' + stB.l;
+            }
+          }
+
+          // Parent connections: ring 0 connects to root or ring 0 center hub; outer rings connect to same col + occasional bridge
+          var reqs = [];
+          if (ring === 0) {
+            if (col === 7) reqs.push('st_awakened');
+            else if (col === 2 || col === 12) reqs.push('st_awakened');
+            else if (col < 7) reqs.push('__PENDING_R0_' + (col + 1));
+            else reqs.push('__PENDING_R0_' + (col - 1));
+          } else {
+            reqs.push(ringIds[ring - 1][col]);
+            if (isNotable && col === 7) {
+              reqs.push(ringIds[ring - 1][5]);
+              reqs.push(ringIds[ring - 1][9]);
+            } else if (col > 0 && (ring + col) % 4 === 0) {
+              reqs.push(ringIds[ring - 1][col - 1]);
+            }
+          }
+
+          ringIds[ring][col] = nodeId;
+          nodes.push({
+            id: nodeId,
+            name: nodeName,
+            branch: dom.id,
+            tier: nodeTier,
+            icon: nodeIcon,
+            x: rx,
+            y: ry,
+            req: reqs,
+            cost: nodeCost,
+            summary: nodeSum,
+            effects: nodeEff
+          });
+        }
+      }
+
+      // Resolve ring 0 horizontal links cleanly
+      var startIdx = nodes.length - 150;
+      for (var c0 = 0; c0 < 15; c0++) {
+        var n0 = nodes[startIdx + c0];
+        n0.req = n0.req.map(function (r) {
+          if (r.indexOf('__PENDING_R0_') === 0) {
+            var targetCol = parseInt(r.replace('__PENDING_R0_', ''), 10);
+            return ringIds[0][targetCol];
+          }
+          return r;
+        });
+      }
+    }
+
+    return nodes;
+  })();
+
+  /* Complete Bestiary Metadata (14 Classic Legged Archetypes + 9 True Dragon Variants = 23!) */
   var MONSTER_CATALOG_META = {
-    treant:   { biome: 'Meadows, Pines & Sunken Marsh', weaknesses: ['Fireball', 'Axe/Slash'], resists: ['Water'], mechanics: 'Root-quaking AoE slams; vulnerable to Fireball & Felling Axes.', drops: ['Runic Core (58%)', 'Ironwood & Starspire Seeds (40%)', 'Nature Greaves & Timber Axes'] },
-    wolf:     { biome: 'Meadows, Pines & Frostfang Peaks', weaknesses: ['Fireball', 'Pierce'], resists: ['Frost'], mechanics: 'High-speed pounce telegraph lane; leaps across open turf.', drops: ['Monster Fang (68%)', 'Meadowleaf & Bloodroot Seeds (34%)', 'Hunter Boots & Capes'] },
-    goblin:   { biome: 'Meadows & Whispering Pines Outskirts', weaknesses: ['Slash', 'Valor'], resists: [], mechanics: 'Agile duelist flurries and flanking steps.', drops: ['Monster Fang (62%)', 'Iron/Steel Weapons & Tools (24%)', 'Meadowleaf & Bloodroot Seeds (36%)'] },
-    orc:      { biome: 'Sunscorch Dunes, Caldera & Void Wastes', weaknesses: ['Arcane Bolt', 'Slash'], resists: ['Physical'], mechanics: 'Heavy cleave swings; shield-parry leaves them wide open.', drops: ['Tempered Shard (64%)', 'Steel & Mithril Axes/Picks (22%)', 'Ironweed Seeds (32%)'] },
-    spider:   { biome: 'Meadows, Dunes, Marsh & Caverns', weaknesses: ['Fireball', 'Slash'], resists: ['Venom'], mechanics: 'Fires venomous web bolts from range; Veil of Wards halves hit dmg.', drops: ['Tempered Shard (50%)', 'Frostbloom Seeds (38%)', 'Rare Rings & Wands (25%)'] },
-    skeleton: { biome: 'Dunes, Sunken Marsh & Ancient Ruins', weaknesses: ['Crush', 'Vow of Valor'], resists: ['Cold', 'Arrow'], mechanics: 'Sword-and-shield duelist strikes; guard-break counterable.', drops: ['Tempered Shard (56%)', 'Steel Tools & Kite Shields (24%)', 'Sunsage Seeds (30%)'] },
-    gargoyle: { biome: 'Dunes, Peaks, Caverns, Stormspire & Sanctum', weaknesses: ['Pickaxe/Crush', 'Arcane'], resists: ['Physical'], mechanics: 'Winged swoops & stone bolts; Veil of Wards mitigates ranged volleys.', drops: ['Tempered Shard (62%)', 'Runic Core (35%)', 'Mithril Pickaxes & Helms'] },
-    boar:     { biome: 'Meadows, Pines, Dunes & Marsh', weaknesses: ['Pierce', 'Frost Nova'], resists: [], mechanics: 'Straight-line tusk charge with red telegraph lane.', drops: ['Monster Fang (72%)', 'Herbs & Meadowleaf Seeds (35%)', 'Reinforced Armor'] },
-    golem:    { biome: 'Peaks, Caldera, Caverns & Citadel Ridges', weaknesses: ['Pickaxe/Crush', 'Arcane Bolt'], resists: ['Fire', 'Slash'], mechanics: 'Slow hulking seismic stomps; very high armor rating.', drops: ['Tempered Shard (74%)', 'Runic Core (45%)', 'Heavy Pickaxes & Cuirasses'] },
-    abyssal:  { biome: 'Caldera, Stormspire, Voidrift & Sanctum', weaknesses: ['Frost Nova', 'Vow of Valor'], resists: ['Dark'], mechanics: 'Blazing blade combos & arcane surges; parry or use Aegis of Steel.', drops: ['Wyrmbone Plate (60%)', 'Ashmoss & Moonpetal Seeds (40%)', 'Epic Blades & Armor'] },
-    wyvern:   { biome: 'Dunes, Peaks, Caldera & Caverns', weaknesses: ['Frost Nova', 'Pierce'], resists: ['Fire'], mechanics: 'Winged fire-bolt barrages + aerial charge lanes.', drops: ['Wyrmbone Plate (72%)', 'Astral Essence (26%)', 'Legendary Helmets & Sabers'] },
-    minotaur: { biome: 'Frostfang Peaks, Caldera, Voidrift & Sanctum', weaknesses: ['Arcane', 'Heavy Cleave'], resists: ['Knockback'], mechanics: 'Horned bull rush charge across 9m telegraph lane; parry or dodge sideways.', drops: ['Runic Core (65%)', 'Wyrmbone Plate (42%)', 'Great-Axes & Heavy Mail'] },
-    werewolf: { biome: 'Whispering Pines, Frostfang Peaks, Marsh & Ridge', weaknesses: ['Silver/Vow of Valor', 'Fireball'], resists: ['Cold'], mechanics: 'Frenzied claw combos & leap pounces at dusk.', drops: ['Monster Fang (75%)', 'Runic Core (38%)', 'Frostbloom & Bloodroot Seeds'] },
-    chimera:  { biome: 'Deep Realm Wilds & Raid Gates (Apex Boss)', weaknesses: ['Titan Bulwark', 'All Magic'], resists: ['Stuns'], mechanics: 'Multi-phase boss slams + ranged bolts; raises with ARISE after defeat!', drops: ['Astral Essence (95%)', 'Wyrmbone Plate (100%)', 'Starspire Seeds & Cosmic Gear'] }
+    treant:   { family: 'Elemental', biome: 'Meadows, Pines & Sunken Marsh', lore: 'Ancient heartwood sentinels awakened by leyline surges.', weaknesses: ['Fireball', 'Axe/Slash'], resists: ['Water'], counterPrayer: 'Aegis of Steel', mechanics: 'Root-quaking AoE slams; vulnerable to Fireball & Felling Axes.', drops: ['Runic Core (58%)', 'Ironwood & Starspire Seeds (40%)', 'Feral Spirit Essence', 'Timber Axes'] },
+    wolf:     { family: 'Beast', biome: 'Meadows, Pines & Frostfang Peaks', lore: 'Swift pack hunters stalking border roads and pine hollows.', weaknesses: ['Fireball', 'Pierce'], resists: ['Frost'], counterPrayer: 'Aegis of Steel', mechanics: 'High-speed pounce telegraph lane; leaps across open turf.', drops: ['Monster Fang (68%)', 'Meadowleaf & Bloodroot Seeds (34%)', 'Restless Beast Soul', 'Hunter Boots'] },
+    goblin:   { family: 'Humanoid', biome: 'Meadows & Whispering Pines Outskirts', lore: 'Opportunistic scavengers armed with notched blades near frontier walls.', weaknesses: ['Slash', 'Valor'], resists: [], counterPrayer: 'Aegis of Steel', mechanics: 'Agile duelist flurries and flanking steps.', drops: ['Monster Fang (62%)', 'Iron/Steel Weapons & Tools (24%)', 'Restless Beast Soul', 'Starter Seeds'] },
+    orc:      { family: 'Humanoid', biome: 'Sunscorch Dunes, Caldera & Void Wastes', lore: 'Heavy-shouldered raiders forged in brutal desert skirmishes.', weaknesses: ['Arcane Bolt', 'Slash'], resists: ['Physical'], counterPrayer: 'Aegis of Steel', mechanics: 'Heavy cleave swings; shield-parry leaves them wide open.', drops: ['Tempered Shard (64%)', 'Steel & Mithril Axes/Picks (22%)', 'Feral Spirit Essence', 'Ironweed Seeds'] },
+    spider:   { family: 'Beast', biome: 'Meadows, Dunes, Marsh & Caverns', lore: 'Venom-fanged arachnids spinning crystalline snares in shadowed groves.', weaknesses: ['Fireball', 'Slash'], resists: ['Venom'], counterPrayer: 'Veil of Wards', mechanics: 'Fires venomous web bolts from range; Veil of Wards halves hit dmg.', drops: ['Tempered Shard (50%)', 'Frostbloom Seeds (38%)', 'Restless Beast Soul', 'Rare Rings & Wands'] },
+    skeleton: { family: 'Undead', biome: 'Dunes, Sunken Marsh & Ancient Ruins', lore: 'Restless legionnaires animated by forgotten battlefield oaths.', weaknesses: ['Crush', 'Vow of Valor'], resists: ['Cold', 'Arrow'], counterPrayer: 'Aegis of Steel', mechanics: 'Sword-and-shield duelist strikes; guard-break counterable.', drops: ['Tempered Shard (56%)', 'Steel Tools & Kite Shields (24%)', 'Feral Spirit Essence', 'Sunsage Seeds'] },
+    gargoyle: { family: 'Elemental', biome: 'Dunes, Peaks, Caverns, Stormspire & Sanctum', lore: 'Carved fortress watchers imbued with storm-runes.', weaknesses: ['Pickaxe/Crush', 'Arcane'], resists: ['Physical'], counterPrayer: 'Veil of Wards', mechanics: 'Winged swoops & stone bolts; Veil of Wards mitigates ranged volleys.', drops: ['Tempered Shard (62%)', 'Runic Core (35%)', 'Feral Spirit Essence', 'Mithril Pickaxes'] },
+    boar:     { family: 'Beast', biome: 'Meadows, Pines, Dunes & Marsh', lore: 'Thick-hided tusked chargers fiercely territorial of clearings.', weaknesses: ['Pierce', 'Frost Nova'], resists: [], counterPrayer: 'Aegis of Steel', mechanics: 'Straight-line tusk charge with red telegraph lane.', drops: ['Monster Fang (72%)', 'Herbs & Meadowleaf Seeds (35%)', 'Restless Beast Soul', 'Reinforced Armor'] },
+    golem:    { family: 'Elemental', biome: 'Peaks, Caldera, Caverns & Citadel Ridges', lore: 'Colossal animated monoliths bound by glowing mineral cores.', weaknesses: ['Pickaxe/Crush', 'Arcane Bolt'], resists: ['Fire', 'Slash'], counterPrayer: "Titan's Bulwark", mechanics: 'Slow hulking seismic stomps; very high armor rating.', drops: ['Tempered Shard (74%)', 'Runic Core (45%)', 'Feral Spirit Essence', 'Heavy Pickaxes'] },
+    abyssal:  { family: 'Undead', biome: 'Caldera, Stormspire, Voidrift & Sanctum', lore: 'Armored rift-champions sworn to darken the outer realms.', weaknesses: ['Frost Nova', 'Vow of Valor'], resists: ['Dark'], counterPrayer: 'Aegis of Steel', mechanics: 'Blazing blade combos & arcane surges; parry or use Aegis of Steel.', drops: ['Wyrmbone Plate (60%)', 'Ashmoss & Moonpetal Seeds (40%)', 'Abyssal Soul Core', 'Epic Blades'] },
+    wyvern:   { family: 'Dragon', biome: 'Dunes, Peaks, Caldera & Caverns', lore: 'Lesser winged draconic predators patrolling rocky mesas.', weaknesses: ['Frost Nova', 'Pierce'], resists: ['Fire'], counterPrayer: 'Veil of Wards', mechanics: 'Winged fire-bolt barrages + aerial charge lanes.', drops: ['Wyrmbone Plate (72%)', 'Draconic Soul & Bones', 'Astral Essence (26%)', 'Legendary Sabers'] },
+    minotaur: { family: 'Beast', biome: 'Frostfang Peaks, Caldera, Voidrift & Sanctum', lore: 'Towering horned juggernauts guarding mountain passes and ruins.', weaknesses: ['Arcane', 'Heavy Cleave'], resists: ['Knockback'], counterPrayer: "Titan's Bulwark", mechanics: 'Horned bull rush charge across 9m telegraph lane; dodge sideways.', drops: ['Runic Core (65%)', 'Wyrmbone Plate (42%)', 'Abyssal Soul Core', 'Great-Axes'] },
+    werewolf: { family: 'Beast', biome: 'Whispering Pines, Frostfang Peaks, Marsh & Ridge', lore: 'Lunar-cursed stalkers that hunt at blinding sprint speeds.', weaknesses: ['Silver/Vow of Valor', 'Fireball'], resists: ['Cold'], counterPrayer: 'Aegis of Steel', mechanics: 'Frenzied claw combos & leap pounces.', drops: ['Monster Fang (75%)', 'Runic Core (38%)', 'Feral Spirit Essence', 'Bloodroot Seeds'] },
+    chimera:  { family: 'Boss', biome: 'Deep Realm Wilds & Raid Gates (Apex Boss)', lore: 'Tri-aspect apex abomination whose roar shatters castle masonry.', weaknesses: ["Titan's Bulwark", 'All Magic'], resists: ['Stuns'], counterPrayer: "Titan's Bulwark", mechanics: 'Multi-phase boss slams + ranged bolts; raises with ARISE after defeat!', drops: ['Astral Essence (95%)', 'Elder Dragon Relic', 'Wyrmbone Plate (100%)', 'Cosmic Gear'] },
+
+    /* 9 True Quadruped Winged Dragon Variants */
+    dragon_emerald: { family: 'Dragon', biome: 'Emerald Meadows & Whispering Pines', lore: 'Forest-scaled verdant dragons with sweeping antler horns and jade wings that guard ancient glades.', weaknesses: ['Fireball', 'Frost Nova'], resists: ['Poison', 'Nature'], counterPrayer: 'Veil of Wards', mechanics: 'Quadruped prowler firing emerald venom-flame breath & tail sweeps.', drops: ['Wyrmbone Plate (70%)', 'Draconic Soul & Bones (100%)', 'Meadowleaf & Sunsage Seeds', 'Rare Dragonbane Arms'] },
+    dragon_crimson: { family: 'Dragon', biome: 'Ashen Caldera & Sunscorch Dunes', lore: 'Classic ruby-plated fire dragons whose molten throats ignite the sky above volcanic peaks.', weaknesses: ['Frost Nova', 'Arcane Bolt'], resists: ['Fire'], counterPrayer: 'Veil of Wards', mechanics: 'Launches blazing magma breath orbs and volcanic wing-slam AoEs.', drops: ['Wyrmbone Plate (85%)', 'Draconic Soul & Bones (100%)', 'Ashmoss Seeds (55%)', 'Epic & Legendary Blades'] },
+    dragon_frost:   { family: 'Dragon', biome: 'Frostfang Peaks & Crystal Caverns', lore: 'Crystalline sapphire dragons crowned in glacial ice-spires that freeze intruders solid.', weaknesses: ['Fireball', 'Vow of Valor'], resists: ['Frost', 'Water'], counterPrayer: 'Veil of Wards', mechanics: 'Exhales piercing cryo-shards that slow targets + armored tail crush.', drops: ['Wyrmbone Plate (82%)', 'Draconic Soul & Bones (100%)', 'Frostbloom Seeds (60%)', 'Glacial Helms & Shields'] },
+    dragon_storm:   { family: 'Dragon', biome: 'Stormspire Ridge & Crystal Caverns', lore: 'Cobalt-and-gold sky dragons with crackling dorsal lightning-fins.', weaknesses: ['Frost Nova', 'Earth/Crush'], resists: ['Lightning', 'Wind'], counterPrayer: 'Veil of Wards', mechanics: 'High-velocity thunderbolt breath and swift swooping charge lanes.', drops: ['Wyrmbone Plate (84%)', 'Draconic Soul & Bones (100%)', 'Runic Core (70%)', 'Stormforged Weapons'] },
+    dragon_venom:   { family: 'Dragon', biome: 'Sunken Marsh & Whispering Pines', lore: 'Acid-spined swamp dragons with translucent mossy wings dripping corrosive bile.', weaknesses: ['Fireball', 'Arcane Bolt'], resists: ['Venom', 'Acid'], counterPrayer: 'Veil of Wards', mechanics: 'Spits lingering caustic acid globes and rushes through mire water.', drops: ['Wyrmbone Plate (78%)', 'Draconic Soul & Bones (100%)', 'Bloodroot & Ashmoss Seeds', 'Venomfang Gear'] },
+    dragon_solar:   { family: 'Dragon', biome: 'Sunscorch Dunes & Astral Sanctum', lore: 'Burnished gold radiant dragons crowned with sun-forged crests of blinding brilliance.', weaknesses: ['Shadow/Arise', 'Frost Nova'], resists: ['Fire', 'Light'], counterPrayer: 'Veil of Wards', mechanics: 'Fires scorching solar beams and golden shockwave slams.', drops: ['Wyrmbone Plate (88%)', 'Draconic Soul & Bones (100%)', 'Astral Essence (45%)', 'Sunfire Legendary Gear'] },
+    dragon_shadow:  { family: 'Dragon', biome: 'Voidrift Wastes & Astral Sanctum', lore: 'Obsidian-scaled void dragons with glowing violet wing membranes torn from eclipsed skies.', weaknesses: ['Vow of Valor', 'Fireball'], resists: ['Dark', 'Arcane'], counterPrayer: "Titan's Bulwark", mechanics: 'Unleashes void-pulse barrages and dark lunge combos.', drops: ['Wyrmbone Plate (90%)', 'Draconic Soul & Bones (100%)', 'Astral Essence (58%)', 'Moonpetal Seeds & Mythic Gear'] },
+    dragon_undead:  { family: 'Dragon', biome: 'Sunken Marsh, Voidrift Wastes & Ruins', lore: 'Colossal ivory-ribbed Bonecrest Wyrms bound together by spectral azure soul-flames.', weaknesses: ['Vow of Valor', 'Fireball'], resists: ['Cold', 'Venom'], counterPrayer: "Titan's Bulwark", mechanics: 'Breathes ghostly frost-necro flames and slams with bone-plated claws.', drops: ['Wyrmbone Plate (92%)', 'Elder Dragon Relic (65%)', 'Astral Essence (52%)', 'Sovereign Necro Gear'] },
+    dragon_elder:   { family: 'Dragon', biome: 'All High Realms & Raid Gates (Apex Dragon Boss)', lore: 'Four-horned primordial Elder Dragons towering over castles with cosmic-ember wings.', weaknesses: ["Titan's Bulwark", 'Frost Nova', 'Dragonbane Tree'], resists: ['Fire', 'Stuns'], counterPrayer: "Titan's Bulwark", mechanics: 'Multi-phase elemental dragon breath + seismic AoE slams + high Soul Capture prize!', drops: ['Elder Dragon Relic (100%)', 'Astral Essence (100%)', 'Wyrmbone Plate (100%)', 'Starspire Seeds & Cosmic Gear'] }
   };
 
-  var WIKI_SECTIONS = [
-    {
-      id: 'wiki_upgrade',
-      tab: 'Upgrading Gear',
-      title: 'Equipment Tempering Bench (+1 to +10)',
-      items: [
-        { h: 'How Tempering Works', b: 'Open Blacksmith Forge and switch to the "Upgrade Gear" tab. Any equipped or bagged Weapon, Shield, or Armor can be tempered from +0 up to +10. Every +1 boosts all stats on that piece by +12%!' },
-        { h: 'Material Tiers Required', b: '+1 to +3 require Monster Fangs & Gold; +4 to +6 require Tempered Shards; +7 to +8 use Runic Cores; +9 requires Wyrmbone Plates; and +10 Mythic Tempering needs Astral Essence from Raid Bosses.' },
-        { h: 'High-Level Tools (Axes & Pickaxes)', b: 'Cutting Ironwood/Ashen/Astral trees or mining Mithril/Astral veins requires matching Axe or Pickaxe Tool Tier in your Bag or Weapon slot. Craft them at the Forge or earn them from Quests, Bosses & Weapon Stalls!' }
-      ]
-    },
-    {
-      id: 'wiki_drops',
-      tab: 'Materials & Drops',
-      title: 'Where to Obtain Materials, Seeds & Tools',
-      items: [
-        { h: 'Upgrade Materials', b: 'Monster Fangs drop from Plains/Woods beasts; Tempered Shards from Skeletons/Orcs/Golems (or carving 3 Logs); Runic Cores from Trolls/Treants/Wraiths; Wyrmbone Plates & Astral Essence from Emberhold/Astral Bosses.' },
-        { h: 'Farming Seeds & Herbs', b: 'Every slain monster (~30-45% rate), Raid Gate clear, and Quest Chapter rewards Seeds. You can also purchase starter Seeds from Herbalist Market Stalls inside Castle Cities.' },
-        { h: 'Stalls & Random Peddlers', b: 'Castle courtyards house 4 dedicated Stalls (Blacksmith Arms, Angler Tackle & Fish Market, Herbalist & Seeds, Timber & Supplies) plus wandering Peddlers carrying rare rotating stock.' }
-      ]
-    },
-    {
-      id: 'wiki_monsters',
-      tab: 'Monsters & Biomes',
-      title: 'Biomes, Weaknesses & Combat Styles',
-      items: [
-        { h: 'Eastwatch Plains & Whispering Woods', b: 'Early & mid-tier Slimes, Goblins, Wolves, Boars, Spiders, Skeletons, Trolls, and Barkheart Treants. Weak primarily to Fireball, Slash combos, and Axes.' },
-        { h: 'Sunstone Dunes & Emberhold Wastes', b: 'Sand Orcs, Rock Golems, Brimstone Demons, and Flame Wyrms patrol dunes and volcanoes. Frost Nova exploits Demon & Wyrm heat weakness.' },
-        { h: 'Astral Citadel & Rift Gates', b: 'Shadow Wraiths and Multi-headed Hydras guard Astral Islands and Red Raid Gates. Use Veil of Wards for bolts and Titan\'s Bulwark for red ground slams.' }
-      ]
-    },
-    {
-      id: 'wiki_skilling',
-      tab: 'Fishing, Logs & Farming',
-      title: 'Gathering, Cooking, Herblore & Firemaking',
-      items: [
-        { h: 'Fishing (126 Species · 5 Methods)', b: 'Open Skills -> Fishing to pick Net, Fly Rod, Cage Trap, Harpoon, or Astral Line. Stand by sparkling ripples along creeks or ponds and press Gather (E). Higher Fishing unlocks deadlier species healing up to 200 HP once cooked!' },
-        { h: 'Cooking & Tree Log Uses', b: 'Raw fish heals little—cook it over a City Fire Hearth or use Logs -> "Kindle Wild Campfire" anywhere to gain Firemaking + Cooking XP. Tree Logs also forge tools, carve Tempered Shards, or sell for Gold!' },
-        { h: 'Farming & Herblore Potions', b: 'Plant Seeds in the raised Soil Plots inside Villages & Castle Courtyards. Watch crops sprout through 4 stages (16–38s), harvest fresh Herbs, and brew them in Skills -> Herblore for Potions & Combat Tonics.' }
-      ]
-    },
-    {
-      id: 'wiki_combat',
-      tab: 'Prayers, Arise & Tree',
-      title: 'Protection Prayers, Arise Summons & Skill Tree',
-      items: [
-        { h: 'Protection Prayers', b: 'Open Prayers (or hotkey P) to toggle Aegis of Steel (-45% Melee), Veil of Wards (-50% Ranged/Magic), Titan\'s Bulwark (-55% Boss Slams), Vow of Valor (+22% Damage), or Soul Harvest (Lifesteal & Luck). Recharge Spirit at glowing City Shrines.' },
-        { h: 'Arise & Beast Soul Capture', b: 'Every slain beast has a percent chance to yield an owned Beast Soul stored in Skills -> Arise! Unlock Soul Binder -> Twin Vessel -> Sovereign Pact in the center Skill Tree branch to raise Soul Capture % and command up to 3 summons at once, summon/dismiss by name, and train Summoning XP.' },
-        { h: 'Connected Skill Tree', b: 'Earn Talent Points every Level & Quest. Unlock connected nodes outward from Adventurer\'s Heart across Bloodreaver (Lifesteal), Pathfinder (+2–3% Loot Luck & Yields), Arise (1 to 3 Summons), Astral (Magic/Prayers), and Vanguard (Defense).' }
-      ]
-    }
+  /* Structured Searchable, Filterable & Sortable Wiki Codex */
+  var WIKI_ENTRIES = [
+    { id: 'w_equip_cmp', cat: 'Equipment & Bag', tier: 'Early', level: 1, title: 'Equipment Tab, Stat Comparison & Buffs', tags: ['equip', 'compare', 'buffs', 'select multiple', 'salvage'], body: 'Open the dedicated Equip tab to view all 8 equipped slots, your full active Buff breakdown, and tap Compare on any item to inspect exact green/red stat deltas side-by-side against what you are wearing. Toggle Select Multiple to batch-sell or salvage unused gear into Upgrade Materials.' },
+    { id: 'w_bag_desc', cat: 'Equipment & Bag', tier: 'Early', level: 1, title: 'Bag Inventory, Item Descriptions & Multi-Select', tags: ['bag', 'description', 'select multiple', 'souls', 'sell'], body: 'Bag holds all non-equipment items: Potions, Cooked & Raw Fish, Tree Logs, Ores, Seeds, Herbs, Upgrade Materials, and Buryable Souls & Dragon Bones. Tap Description on any item to read full details, sources, and values, or use Select Multiple to bulk-sell, cook, or bury souls at once.' },
+    { id: 'w_town_forge', cat: 'Upgrading & Forge', tier: 'Early', level: 1, title: 'Town-Only Blacksmith Forges & Tempering (+1 to +10)', tags: ['forge', 'town', 'city', 'temper', 'upgrade', 'smithing'], body: 'Forging and Tempering can only be performed inside Towns and Castle Cities! Walk up to the Village Blacksmith in Emerald Haven or any Castle Citadel Armorer / Arms Stall to craft tools & weapons or temper gear from +0 to +10 (+12% all stats per +1).' },
+    { id: 'w_mat_tiers', cat: 'Materials & Drops', tier: 'Mid', level: 10, title: 'Upgrade Material Tiers (+1 through +10)', tags: ['materials', 'fang', 'shard', 'core', 'wyrmbone', 'essence'], body: '+1 to +3 require Monster Fangs (Wolves, Boars, Goblins); +4 to +6 require Tempered Shards (Orcs, Skeletons, Golems, or carving 3 Logs); +7 to +8 require Runic Cores (Treants, Storm Dragons, Minotaurs); +9 requires Wyrmbone Plates (Dragons & Abyssal Knights); +10 requires Astral Essence (Elder Dragons & Bosses).' },
+    { id: 'w_tools_tier', cat: 'Upgrading & Forge', tier: 'Early', level: 4, title: 'High-Tier Axes & Pickaxes Requirement', tags: ['axe', 'pickaxe', 'woodcutting', 'mining', 'tools'], body: 'Higher-level trees (Ironwood, Ashen Cedar, Astralwood) and rich ore veins (Iron, Mithril, Astral) require a matching Axe or Pickaxe Tool Tier in your inventory. Craft upgrades at Town Forges, earn them from Quests, or buy them at Citadel Arms Stalls.' },
+    { id: 'w_prayers_combat', cat: 'Prayers & Arise', tier: 'Early', level: 0, title: 'In-Combat Quick Prayers & Starting at Level 0', tags: ['prayer', 'bury', 'souls', 'combat', 'shrine', 'level 0'], body: 'Prayer starts at Level 0! Slay monsters and dragons to collect Restless Souls and Dragon Bones, then press BURY on the HUD (or Bury in Bag) to earn Prayer XP and unlock Protection Prayers (Lv 1 Aegis of Steel, Lv 3 Vow of Valor, Lv 5 Veil of Wards, Lv 8 Soul Harvest, Lv 12 Titan Bulwark). Toggle them with 1 tap right on the bottom combat bar — no modal needed!' },
+    { id: 'w_prayer_xp', cat: 'Prayers & Arise', tier: 'Early', level: 1, title: 'Training Prayer: Soul Burial & Quests', tags: ['prayer xp', 'bury', 'dragon bones', 'quests', 'devotion'], body: 'Burying Restless Beast Souls (+32 XP), Feral Spirits (+64 XP), Abyssal Cores (+118 XP), Draconic Soul & Bones (+210 XP), and Elder Dragon Relics (+420 XP) rapidly levels Prayer and restores Spirit. Completing story Quests also grants large Prayer XP rewards, and City Shrines restore full Spirit for free.' },
+    { id: 'w_arise_summons', cat: 'Prayers & Arise', tier: 'Mid', level: 5, title: 'Arise Skill Tree, Beast Soul Capture & 3 Summons', tags: ['arise', 'summons', 'soul capture', 'roster', '3 summons'], body: 'Every slain beast or dragon rolls a percent chance to grant you permanent ownership of its Beast Soul in Skills -> Arise Summons. Unlock Soul Binder (1 Summon) -> Twin Vessel (2 Summons) -> Soul Resonance -> Sovereign Pact (3 Simultaneous Summons) in the Arise Constellation of the Skill Tree.' },
+    { id: 'w_skill_web', cat: 'Prayers & Arise', tier: 'Early', level: 1, title: '1,201-Node Connected Skill Tree Constellation', tags: ['talents', 'skill tree', 'lifesteal', 'loot luck', 'dragonbane', '1201'], body: 'Open Talents to explore 1,201 unique connected nodes radiating across 8 Constellations: Blade & Vanguard, Blood & Vitality (Lifesteal), Arcane & Elements, Arise & Soulcraft, Devotion & Prayers, Fortune & Mobility (Loot Luck), Wilds & Harvest, and Artisan & Dragonbane. Drag to pan, zoom in/out, or search any stat.' },
+    { id: 'w_dragons_guide', cat: 'Monsters & Dragons', tier: 'Mid', level: 8, title: 'Dragons of the 10 Realms (9 True Variants)', tags: ['dragons', 'emerald', 'crimson', 'frost', 'storm', 'venom', 'solar', 'shadow', 'undead', 'elder'], body: 'Nine distinct quadruped winged Dragon species roam the realms: Emerald Meadow Drakes, Crimson Ember Dragons, Glacial Frost Dragons, Stormscale Sky Dragons, Venomfang Bog Dragons, Golden Solar Dragons, Obsidian Shadow Dragons, Bonecrest Undead Wyrms, and towering Abyssal Elder Dragons. Every dragon drops Wyrmbone Plates and Draconic Souls!' },
+    { id: 'w_dragon_tactics', cat: 'Monsters & Dragons', tier: 'Boss', level: 18, title: 'Fighting Dragons: Breath Counters & Weaknesses', tags: ['dragons', 'breath', 'veil of wards', 'titans bulwark', 'weakness'], body: 'Activate Veil of Wards on the combat prayer bar to cut Dragon elemental breath damage by 50%, and Titan Bulwark against Elder Dragon AoE slams (-55%). Use Frost Nova vs Crimson/Solar Dragons, Fireball vs Frost/Emerald/Undead Dragons, and invest in the Dragonbane Constellation.' },
+    { id: 'w_biomes_early', cat: 'Monsters & Dragons', tier: 'Early', level: 1, title: 'Early Realms: Emerald Meadows & Whispering Pines', tags: ['meadows', 'pines', 'goblin', 'wolf', 'treant', 'emerald dragon'], body: 'Patrolled by Goblins, Dire Wolves, Razorback Boars, Dread Spiders, Barkheart Treants, Shadow Werewolves, and young Emerald Meadow Drakes. Ideal for gathering Oak/Birch logs, Copper/Iron ore, and Starter Seeds.' },
+    { id: 'w_biomes_late', cat: 'Monsters & Dragons', tier: 'Late', level: 22, title: 'High Realms: Caldera, Stormspire, Voidrift & Sanctum', tags: ['caldera', 'stormspire', 'voidrift', 'sanctum', 'chimera', 'elder dragon'], body: 'Home to Crimson, Stormscale, Shadow, Bonecrest, and Elder Dragons alongside Abyssal Knights, Minotaurs, and Dread Chimeras. Yields Mithril/Astral veins, Wyrmbone Plates, Astral Essence, and Cosmic loot.' },
+    { id: 'w_fishing', cat: 'Fishing & Cooking', tier: 'Early', level: 1, title: 'Fishing (126 Species · 5 Methods) & Cooking', tags: ['fishing', 'cooking', 'fish', 'net', 'fly', 'cage', 'harpoon', 'astral'], body: 'Select from 5 Fishing Methods in Skills -> Fish & Cook (Net Lv1, Fly Rod Lv10, Cage Trap Lv20, Harpoon Lv35, Astral Line Lv55) to catch 126 unique fish species along sparkling shorelines. Cook raw fish at City Hearths or Wild Campfires to heal up to 200+ HP via the EAT button.' },
+    { id: 'w_farming', cat: 'Farming & Logs', tier: 'Early', level: 1, title: 'Farming Herb Plots & Herblore Brewing', tags: ['farming', 'herbs', 'seeds', 'potions', 'herblore'], body: 'Monsters, Dragons, Quests, and Herbalist Stalls provide 8 Seed varieties. Plant them in Town/Castle Soil Plots (8 patches, 4 visual growth stages), harvest fresh Herbs, and brew Healing Vials, Prayer Incense, Bastion Flasks, Berserk Vials, and Fortune Elixirs.' },
+    { id: 'w_logs', cat: 'Farming & Logs', tier: 'Early', level: 1, title: 'Tree Logs: 4 Essential Uses', tags: ['logs', 'wood', 'campfire', 'firemaking', 'haft', 'sell'], body: 'Five wood tiers (Oak, Silver Birch, Ironwood, Ashen Cedar, Astralwood) can be used to: (1) Kindle Wild Campfires anywhere for Firemaking & Cooking, (2) Carve Tempered Shards, (3) Forge tools & armor at Town Forges, or (4) Sell at Timber Buyers & Market Stalls.' },
+    { id: 'w_castles', cat: 'Towns & World', tier: 'Mid', level: 1, title: 'Walled Castle Cities, NPCs & Market Stalls', tags: ['castle', 'cities', 'npc', 'stalls', 'waystone', 'fast travel'], body: 'Realms host fortified Walled Castle Cities featuring open south gatehouses, Blacksmith Armorer Forges, Prayer Shrines, Cooking Hearths, Herb Soil Plots, 4 interactive Market Stalls, and wandering NPCs with advice, quests, and rotating random wares.' }
   ];
+
+  /* Backwards-compatible grouped sections derived from WIKI_ENTRIES */
+  var WIKI_SECTIONS = (function () {
+    var groups = {};
+    var order = [];
+    WIKI_ENTRIES.forEach(function (e) {
+      if (!groups[e.cat]) {
+        groups[e.cat] = { id: 'wiki_' + e.cat.toLowerCase().replace(/[^a-z0-9]+/g, '_'), tab: e.cat, title: e.cat, items: [] };
+        order.push(groups[e.cat]);
+      }
+      groups[e.cat].items.push({ h: e.title, b: e.body });
+    });
+    return order;
+  })();
 
   function getRankInfo(id) {
     for (var i = 0; i < HUNTER_RANKS.length; i++) {
@@ -370,6 +652,7 @@
   }
 
   function skillXpToNext(lv) {
+    if (lv <= 0) return 30; // Level 0 -> 1 requires 30 Prayer XP (1 buried soul or early quest!)
     return Math.round(45 * Math.pow(lv, 1.35) + 25);
   }
 
@@ -377,7 +660,7 @@
     if (!skillsObj) return false;
     var s = skillsObj[key];
     if (!s) {
-      s = { level: 1, xp: 0 };
+      s = { level: key === 'prayer' ? 0 : 1, xp: 0 };
       skillsObj[key] = s;
     }
     s.xp += amount;
@@ -415,6 +698,7 @@
 
   global.RpgSystems = {
     HUNTER_RANKS: HUNTER_RANKS,
+    SOUL_REMAINS: SOUL_REMAINS,
     QUEST_CHAPTERS: QUEST_CHAPTERS,
     FORGE_RECIPES: FORGE_RECIPES,
     FISHING_METHODS: FISHING_METHODS,
@@ -427,8 +711,10 @@
     UPGRADE_MATS: UPGRADE_MATS,
     getUpgradeCost: getUpgradeCost,
     PRAYERS: PRAYERS,
+    SKILL_DOMAINS: SKILL_DOMAINS,
     SKILL_TREE: SKILL_TREE,
     MONSTER_CATALOG_META: MONSTER_CATALOG_META,
+    WIKI_ENTRIES: WIKI_ENTRIES,
     WIKI_SECTIONS: WIKI_SECTIONS,
     getRankInfo: getRankInfo,
     skillXpToNext: skillXpToNext,

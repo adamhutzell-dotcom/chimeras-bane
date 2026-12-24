@@ -1604,10 +1604,402 @@
     return size.clone().multiplyScalar(sc);
   }
 
+  /* ==================== 9 ARTICULATED 3D QUADRUPED WINGED DRAGON VARIANTS ==================== */
+  var DRAGON_SPECS = {
+    dragon_emerald: { scales: '#1d7a46', belly: '#a7e3a1', wing: '#2cb67d', horn: '#d6cca9', eye: '#fbbf24', breath: '#34d399', height: 2.35, wingSpan: 2.55, hornStyle: 'antler',  tailStyle: 'spade' },
+    dragon_crimson: { scales: '#a61c1c', belly: '#f59e0b', wing: '#dc4c18', horn: '#2d2522', eye: '#ff5a1f', breath: '#ff4500', height: 2.55, wingSpan: 2.80, hornStyle: 'swept',   tailStyle: 'spike' },
+    dragon_frost:   { scales: '#1d6fa5', belly: '#e0f2fe', wing: '#67c8f8', horn: '#bae6fd', eye: '#38bdf8', breath: '#38bdf8', height: 2.52, wingSpan: 2.75, hornStyle: 'crystal', tailStyle: 'crystal' },
+    dragon_storm:   { scales: '#27449c', belly: '#facc15', wing: '#38bdf8', horn: '#fde047', eye: '#fef08a', breath: '#60a5fa', height: 2.48, wingSpan: 2.85, hornStyle: 'swept',   tailStyle: 'fork' },
+    dragon_venom:   { scales: '#2f5d2b', belly: '#bef264', wing: '#65a30d', horn: '#4b3e2a', eye: '#a3e635', breath: '#84cc16', height: 2.40, wingSpan: 2.65, hornStyle: 'curved',  tailStyle: 'stinger' },
+    dragon_solar:   { scales: '#c88c1a', belly: '#fef3c7', wing: '#fbbf24', horn: '#fffbeb', eye: '#fde047', breath: '#facc15', height: 2.62, wingSpan: 2.95, hornStyle: 'crown',   tailStyle: 'spade' },
+    dragon_shadow:  { scales: '#201930', belly: '#5b457d', wing: '#9333ea', horn: '#c4b5fd', eye: '#d946ef', breath: '#a855f7', height: 2.60, wingSpan: 2.92, hornStyle: 'curved',  tailStyle: 'crescent' },
+    dragon_undead:  { scales: '#d6cfc0', belly: '#334155', wing: '#0ea5e9', horn: '#f1f5f9', eye: '#38bdf8', breath: '#38bdf8', height: 2.65, wingSpan: 2.90, hornStyle: 'bone',    tailStyle: 'mace', undead: true },
+    dragon_elder:   { scales: '#52142a', belly: '#f59e0b', wing: '#d946ef', horn: '#fde68a', eye: '#f43f5e', breath: '#ff2bd6', height: 2.95, wingSpan: 3.35, hornStyle: 'elder4',  tailStyle: 'tri' }
+  };
+
+  function makeDragonWingMesh(side, span, wingMat, boneMat) {
+    var pivot = new THREE.Group();
+    // Upper wing arm going up & outward
+    var armLen = span * 0.44;
+    var foreLen = span * 0.56;
+    var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.09, armLen, 7), boneMat);
+    arm.rotation.z = side * -1.02;
+    arm.position.set(side * armLen * 0.42, armLen * 0.24, 0.08);
+    arm.castShadow = true;
+    pivot.add(arm);
+
+    var wrist = new THREE.Vector3(side * armLen * 0.84, armLen * 0.48, 0.16);
+    var elbow = new THREE.Vector3(side * armLen * 0.36, armLen * 0.22, -0.04);
+
+    // Wrist spur / claw
+    var spur = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 5), boneMat);
+    spur.position.copy(wrist).add(new THREE.Vector3(0, 0.12, 0.09));
+    spur.rotation.x = 0.5;
+    pivot.add(spur);
+
+    // 4 fanned wing fingers radiating outward & backward
+    var tips = [
+      new THREE.Vector3(side * (armLen * 0.84 + foreLen * 0.96), armLen * 0.52 + foreLen * 0.22, -0.18),
+      new THREE.Vector3(side * (armLen * 0.84 + foreLen * 0.78), armLen * 0.28, -0.68),
+      new THREE.Vector3(side * (armLen * 0.84 + foreLen * 0.44), -0.02, -0.96),
+      new THREE.Vector3(side * (armLen * 0.42), -0.14, -0.92)
+    ];
+    for (var fi = 0; fi < tips.length; fi++) {
+      var dir = tips[fi].clone().sub(wrist);
+      var fLen = dir.length();
+      var finger = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.046, fLen, 6), boneMat);
+      finger.position.copy(wrist).addScaledVector(dir, 0.5);
+      finger.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      finger.castShadow = true;
+      pivot.add(finger);
+    }
+
+    // Continuous leathery scalloped wing membrane triangles
+    var flankFront = new THREE.Vector3(side * 0.12, 0.05, 0.10);
+    var flankBack = new THREE.Vector3(side * 0.12, -0.12, -0.78);
+    var triVerts = [];
+    function pushTri(a, b, c) {
+      triVerts.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    }
+    pushTri(flankFront, wrist, elbow);
+    pushTri(elbow, wrist, tips[3]);
+    pushTri(flankFront, elbow, flankBack);
+    pushTri(elbow, tips[3], flankBack);
+    pushTri(wrist, tips[0], tips[1]);
+    pushTri(wrist, tips[1], tips[2]);
+    pushTri(wrist, tips[2], tips[3]);
+
+    var memGeo = new THREE.BufferGeometry();
+    memGeo.setAttribute('position', new THREE.Float32BufferAttribute(triVerts, 3));
+    memGeo.computeVertexNormals();
+    var mem = new THREE.Mesh(memGeo, wingMat);
+    mem.castShadow = true;
+    pivot.add(mem);
+    return pivot;
+  }
+
+  function makeDragonLeg(isFront, side, scaleMat, clawMat) {
+    var hip = new THREE.Group();
+    var thighLen = isFront ? 0.52 : 0.58;
+    var shinLen = isFront ? 0.46 : 0.48;
+    var thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.10, thighLen, 8), scaleMat);
+    thigh.position.set(0, -thighLen * 0.45, isFront ? 0.05 : -0.08);
+    thigh.rotation.x = isFront ? -0.22 : 0.28;
+    thigh.castShadow = true;
+    hip.add(thigh);
+
+    var shin = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.075, shinLen, 7), scaleMat);
+    shin.position.set(0, -thighLen * 0.85 - shinLen * 0.42, isFront ? -0.02 : -0.12);
+    shin.rotation.x = isFront ? 0.18 : -0.18;
+    shin.castShadow = true;
+    hip.add(shin);
+
+    var footY = -(thighLen * 0.85 + shinLen * 0.84);
+    var paw = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), scaleMat);
+    paw.scale.set(1.05, 0.55, 1.35);
+    paw.position.set(0, footY, isFront ? 0.08 : 0.0);
+    hip.add(paw);
+
+    for (var c = -1; c <= 1; c++) {
+      var claw = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.16, 5), clawMat);
+      claw.rotation.x = Math.PI * 0.44;
+      claw.position.set(c * 0.065, footY - 0.02, (isFront ? 0.08 : 0.0) + 0.15);
+      hip.add(claw);
+    }
+    return hip;
+  }
+
+  function buildDragonVisual(arch, colorHex, isShadowAlly, anim) {
+    var sp = DRAGON_SPECS[arch] || DRAGON_SPECS.dragon_crimson;
+    var root = new THREE.Group();
+
+    var scaleCol = new THREE.Color(isShadowAlly ? '#1d2244' : sp.scales);
+    if (!isShadowAlly && colorHex) scaleCol.lerp(new THREE.Color(colorHex), 0.22);
+    var bellyCol = new THREE.Color(isShadowAlly ? '#312e81' : sp.belly);
+    var wingCol = new THREE.Color(isShadowAlly ? '#6366f1' : sp.wing);
+    var hornCol = new THREE.Color(isShadowAlly ? '#c4b5fd' : sp.horn);
+    var eyeCol = new THREE.Color(isShadowAlly ? '#38bdf8' : sp.eye);
+    var breathCol = new THREE.Color(isShadowAlly ? '#818cf8' : sp.breath);
+
+    var scaleMat = new THREE.MeshStandardMaterial({
+      color: scaleCol, roughness: 0.46, metalness: sp.hornStyle === 'crown' ? 0.45 : 0.18,
+      emissive: isShadowAlly ? new THREE.Color(0x3730a3) : new THREE.Color(0x000000),
+      emissiveIntensity: isShadowAlly ? 0.55 : 0,
+      transparent: isShadowAlly, opacity: isShadowAlly ? 0.90 : 1.0
+    });
+    var bellyMat = new THREE.MeshStandardMaterial({
+      color: bellyCol, roughness: 0.55, metalness: 0.12,
+      emissive: sp.undead ? breathCol : (isShadowAlly ? new THREE.Color(0x4f46e5) : new THREE.Color(0x000000)),
+      emissiveIntensity: sp.undead ? 0.55 : (isShadowAlly ? 0.4 : 0)
+    });
+    var wingMat = new THREE.MeshStandardMaterial({
+      color: wingCol, roughness: 0.52, metalness: 0.1, side: THREE.DoubleSide,
+      transparent: true, opacity: isShadowAlly ? 0.72 : 0.88,
+      emissive: isShadowAlly ? new THREE.Color(0x4f46e5) : breathCol,
+      emissiveIntensity: isShadowAlly ? 0.55 : 0.16
+    });
+    var hornMat = new THREE.MeshStandardMaterial({ color: hornCol, roughness: 0.34, metalness: 0.25 });
+    var eyeMat = new THREE.MeshBasicMaterial({ color: eyeCol });
+    var throatMat = new THREE.MeshBasicMaterial({ color: breathCol });
+
+    [scaleMat, bellyMat, wingMat, hornMat].forEach(function (m) {
+      m.userData = { baseEmissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000), baseEmissiveIntensity: m.emissiveIntensity || 0 };
+      if (anim && anim.mats) anim.mats.push(m);
+    });
+
+    var bodyPivot = new THREE.Group();
+    bodyPivot.position.y = 0.98;
+    root.add(bodyPivot);
+
+    // Muscular chest, barrel torso & haunches
+    var chest = new THREE.Mesh(new THREE.SphereGeometry(0.56, 12, 10), scaleMat);
+    chest.scale.set(0.92, 0.88, 1.32);
+    chest.position.set(0, 0.14, 0.44);
+    chest.castShadow = true;
+    bodyPivot.add(chest);
+
+    var midBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 1.15, 10), scaleMat);
+    midBody.rotation.x = Math.PI / 2;
+    midBody.scale.set(0.92, 1.0, 0.84);
+    midBody.position.set(0, 0.08, -0.05);
+    midBody.castShadow = true;
+    bodyPivot.add(midBody);
+
+    var haunch = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), scaleMat);
+    haunch.scale.set(0.95, 0.86, 1.15);
+    haunch.position.set(0, 0.06, -0.58);
+    haunch.castShadow = true;
+    bodyPivot.add(haunch);
+
+    // Armored belly scutes (or glowing undead ribcage)
+    for (var bi = 0; bi < 6; bi++) {
+      var scute = new THREE.Mesh(
+        sp.undead ? new THREE.TorusGeometry(0.36 - bi * 0.018, 0.045, 6, 12, Math.PI * 1.15) : new THREE.SphereGeometry(0.38 - bi * 0.02, 8, 6),
+        sp.undead ? hornMat : bellyMat
+      );
+      if (sp.undead) {
+        scute.rotation.x = Math.PI * 0.5;
+        scute.rotation.z = -Math.PI * 0.07;
+        scute.position.set(0, 0.04, 0.52 - bi * 0.22);
+      } else {
+        scute.scale.set(0.86, 0.36, 0.56);
+        scute.position.set(0, -0.22 + bi * 0.01, 0.56 - bi * 0.22);
+      }
+      bodyPivot.add(scute);
+    }
+    if (sp.undead) {
+      var core = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), throatMat);
+      core.scale.set(0.85, 0.85, 1.8);
+      core.position.set(0, 0.08, 0.1);
+      bodyPivot.add(core);
+    }
+
+    // Dorsal spine ridge down the back
+    for (var ds = 0; ds < 7; ds++) {
+      var spn = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.26 + (ds === 2 ? 0.10 : 0), 5), hornMat);
+      spn.position.set(0, 0.52 - ds * 0.02, 0.58 - ds * 0.22);
+      spn.rotation.x = -0.35;
+      bodyPivot.add(spn);
+    }
+
+    // Articulated Sinuous Neck + Sculpted Dragon Head + Hinged Jaw
+    var neckPivot = new THREE.Group();
+    neckPivot.position.set(0, 0.34, 0.86);
+    bodyPivot.add(neckPivot);
+
+    var n1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.30, 0.62, 9), scaleMat);
+    n1.rotation.x = 0.55;
+    n1.position.set(0, 0.24, 0.20);
+    n1.castShadow = true;
+    neckPivot.add(n1);
+
+    var n2 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.23, 0.56, 9), scaleMat);
+    n2.rotation.x = 0.26;
+    n2.position.set(0, 0.66, 0.36);
+    n2.castShadow = true;
+    neckPivot.add(n2);
+
+    for (var ns = 0; ns < 3; ns++) {
+      var nSp = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.20, 5), hornMat);
+      nSp.position.set(0, 0.24 + ns * 0.23, 0.02 + ns * 0.08);
+      nSp.rotation.x = -0.75;
+      neckPivot.add(nSp);
+    }
+
+    var headPivot = new THREE.Group();
+    headPivot.position.set(0, 0.94, 0.44);
+    neckPivot.add(headPivot);
+
+    var cranium = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), scaleMat);
+    cranium.scale.set(0.95, 0.82, 1.25);
+    cranium.castShadow = true;
+    headPivot.add(cranium);
+
+    var snout = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.17, 0.52), scaleMat);
+    snout.position.set(0, -0.02, 0.36);
+    snout.castShadow = true;
+    headPivot.add(snout);
+
+    var noseTip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 6), scaleMat);
+    noseTip.rotation.x = Math.PI * 0.5;
+    noseTip.position.set(0, -0.01, 0.68);
+    headPivot.add(noseTip);
+
+    // Glowing Elemental Throat Inside Mouth
+    var throat = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), throatMat);
+    throat.position.set(0, -0.08, 0.28);
+    headPivot.add(throat);
+
+    // Lower Hinged Jaw with Fangs
+    var jawPivot = new THREE.Group();
+    jawPivot.position.set(0, -0.10, 0.10);
+    headPivot.add(jawPivot);
+    var jaw = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.44), bellyMat);
+    jaw.position.set(0, -0.04, 0.22);
+    jawPivot.add(jaw);
+    for (var fg = -1; fg <= 1; fg += 2) {
+      var fangU = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.12, 5), hornMat);
+      fangU.rotation.x = Math.PI;
+      fangU.position.set(fg * 0.09, -0.12, 0.52);
+      headPivot.add(fangU);
+      var fangL = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.09, 5), hornMat);
+      fangL.position.set(fg * 0.07, 0.03, 0.38);
+      jawPivot.add(fangL);
+    }
+
+    // Brow ridges & Glowing Slitted Eyes
+    for (var es = -1; es <= 1; es += 2) {
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), eyeMat);
+      eye.scale.set(0.65, 0.72, 1.25);
+      eye.position.set(es * 0.16, 0.06, 0.18);
+      headPivot.add(eye);
+      var brow = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.24), hornMat);
+      brow.position.set(es * 0.17, 0.12, 0.18);
+      brow.rotation.z = es * -0.25;
+      headPivot.add(brow);
+    }
+
+    // Swept Draconic Horns (Variant Styles!)
+    var hornCount = sp.hornStyle === 'elder4' ? 2 : 1;
+    for (var hs = -1; hs <= 1; hs += 2) {
+      for (var hc = 0; hc < hornCount; hc++) {
+        var hLen = sp.hornStyle === 'elder4' ? (0.72 - hc * 0.16) : (sp.hornStyle === 'crown' ? 0.65 : 0.58);
+        var horn = new THREE.Mesh(new THREE.ConeGeometry(0.068 - hc * 0.014, hLen, 7), hornMat);
+        horn.position.set(hs * (0.16 + hc * 0.12), 0.24 - hc * 0.08, -0.22 - hc * 0.04);
+        horn.rotation.x = -0.95 - hc * 0.18;
+        horn.rotation.z = hs * (-0.36 - hc * 0.26);
+        headPivot.add(horn);
+        if (sp.hornStyle === 'antler' || sp.hornStyle === 'crystal') {
+          var tine = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.26, 5), hornMat);
+          tine.position.set(hs * 0.25, 0.34, -0.20);
+          tine.rotation.z = hs * -0.5;
+          headPivot.add(tine);
+        }
+      }
+      // Cheek frill spike
+      var frill = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.26, 5), hornMat);
+      frill.position.set(hs * 0.22, -0.02, -0.10);
+      frill.rotation.z = hs * -1.15;
+      frill.rotation.x = -0.5;
+      headPivot.add(frill);
+    }
+
+    // 4 Articulated Quadruped Clawed Legs
+    var legFL = makeDragonLeg(true, -1, scaleMat, hornMat); legFL.position.set(-0.46, -0.04, 0.56); bodyPivot.add(legFL);
+    var legFR = makeDragonLeg(true,  1, scaleMat, hornMat); legFR.position.set( 0.46, -0.04, 0.56); bodyPivot.add(legFR);
+    var legBL = makeDragonLeg(false,-1, scaleMat, hornMat); legBL.position.set(-0.44, -0.02, -0.58); bodyPivot.add(legBL);
+    var legBR = makeDragonLeg(false, 1, scaleMat, hornMat); legBR.position.set( 0.44, -0.02, -0.58); bodyPivot.add(legBR);
+
+    // Huge Articulated Bat-like Dragon Wings
+    var wingL = makeDragonWingMesh(-1, sp.wingSpan, wingMat, scaleMat);
+    wingL.position.set(-0.34, 0.36, 0.28);
+    bodyPivot.add(wingL);
+    var wingR = makeDragonWingMesh(1, sp.wingSpan, wingMat, scaleMat);
+    wingR.position.set(0.34, 0.36, 0.28);
+    bodyPivot.add(wingR);
+
+    // Sinuous 5-Segment Whipping Tail + Variant Spade/Spike Tip
+    var tailSegs = [];
+    var tailParent = bodyPivot;
+    for (var ts = 0; ts < 5; ts++) {
+      var segPivot = new THREE.Group();
+      segPivot.position.set(0, ts === 0 ? 0.04 : -0.02, ts === 0 ? -0.92 : -0.44);
+      var rTop = 0.26 * Math.pow(0.76, ts);
+      var rBot = 0.26 * Math.pow(0.76, ts + 1);
+      var segMesh = new THREE.Mesh(new THREE.CylinderGeometry(rBot, rTop, 0.48, 7), scaleMat);
+      segMesh.rotation.x = Math.PI / 2;
+      segMesh.position.z = -0.22;
+      segMesh.castShadow = true;
+      segPivot.add(segMesh);
+      var tRidge = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.16, 4), hornMat);
+      tRidge.position.set(0, rTop + 0.05, -0.22);
+      tRidge.rotation.x = -0.4;
+      segPivot.add(tRidge);
+      if (ts === 4) {
+        var tip = new THREE.Mesh(
+          sp.tailStyle === 'mace' ? new THREE.DodecahedronGeometry(0.18, 0) : new THREE.ConeGeometry(0.16, 0.42, 4),
+          hornMat
+        );
+        tip.rotation.x = -Math.PI / 2;
+        tip.scale.set(1.3, 1.0, 0.45);
+        tip.position.set(0, 0, -0.52);
+        segPivot.add(tip);
+      }
+      tailParent.add(segPivot);
+      tailSegs.push(segPivot);
+      tailParent = segPivot;
+    }
+
+    // Normalize overall standing height cleanly on y = 0
+    normalizeGlbToHeight(root, sp.height || 2.5, true);
+
+    var dTime = Math.random() * 10;
+    var atkPulse = 0;
+    var ctrl = {
+      setState: function (stName) {
+        if (stName === 'Attack') atkPulse = 1.0;
+      },
+      update: function (dt, moving, speedScale) {
+        var spd = (speedScale || 1.0);
+        dTime += dt * (moving ? 5.2 * spd : 2.1);
+        if (atkPulse > 0) atkPulse = Math.max(0, atkPulse - dt * 2.2);
+
+        // Quadruped walking stride
+        var stride = moving ? 0.56 : 0.04;
+        var sA = Math.sin(dTime) * stride;
+        var sB = Math.sin(dTime + Math.PI) * stride;
+        legFL.rotation.x = sA;
+        legBR.rotation.x = sA * 0.9;
+        legFR.rotation.x = sB;
+        legBL.rotation.x = sB * 0.9;
+
+        // Majestic dragon wing beats (faster during attack & stalking)
+        var flapFreq = moving ? 1.05 : 0.85;
+        var flapAmp = atkPulse > 0 ? 0.55 : (moving ? 0.36 : 0.18);
+        var flap = Math.sin(dTime * flapFreq) * flapAmp + (atkPulse * 0.32);
+        wingL.rotation.z = 0.22 + flap;
+        wingR.rotation.z = -0.22 - flap;
+        wingL.rotation.y = 0.16 - flap * 0.25;
+        wingR.rotation.y = -0.16 + flap * 0.25;
+
+        // Neck lunge & jaw roar during breath/melee attack
+        neckPivot.rotation.x = Math.sin(dTime * 0.7) * 0.06 + atkPulse * 0.34;
+        headPivot.rotation.x = -atkPulse * 0.22;
+        jawPivot.rotation.x = 0.08 + Math.abs(Math.sin(dTime * 0.6)) * 0.06 + atkPulse * 0.55;
+
+        // Sinuous tail sway
+        for (var ti = 0; ti < tailSegs.length; ti++) {
+          tailSegs[ti].rotation.y = Math.sin(dTime * 0.9 - ti * 0.65) * (0.14 + ti * 0.04);
+        }
+      }
+    };
+
+    return { group: root, ctrl: ctrl };
+  }
+
   function buildOrganicMonsterMesh(def, opts) {
     opts = opts || {};
     var arch = def.archetype;
-    var spec = MONSTER_GLB_SPECS[arch] || MONSTER_GLB_SPECS.goblin;
     var isShadowAlly = !!opts.shadowAlly;
 
     var g = new THREE.Group();
@@ -1622,44 +2014,51 @@
       isShadowAlly: isShadowAlly
     };
 
-    var tintCol = new THREE.Color(isShadowAlly ? '#38bdf8' : (def.color || '#ffffff'));
-    loadCachedGltf(spec.url, function (gltf) {
-      if (!gltf || !gltf.scene) return;
-      var holder = new THREE.Group();
-      var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
-      model.traverse(function (n) {
-        if (n.isMesh) {
-          n.castShadow = true;
-          n.receiveShadow = true;
-          if (n.material) {
-            var cloneMat = function (m) {
-              var cm = m.clone();
-              if (isShadowAlly) {
-                if (cm.color) cm.color.setHex(0x161b33);
-                cm.emissive = new THREE.Color(0x4f46e5);
-                cm.emissiveIntensity = 0.72;
-                cm.transparent = true;
-                cm.opacity = 0.88;
-              } else if (cm.color) {
-                cm.color.lerp(tintCol, 0.20);
-              }
-              cm.envMapIntensity = 1.08;
-              cm.userData = cm.userData || {};
-              cm.userData.baseEmissive = cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000);
-              cm.userData.baseEmissiveIntensity = cm.emissiveIntensity || 0;
-              anim.mats.push(cm);
-              return cm;
-            };
-            n.material = Array.isArray(n.material) ? n.material.map(cloneMat) : cloneMat(n.material);
+    if (DRAGON_SPECS[arch]) {
+      var drg = buildDragonVisual(arch, def.color, isShadowAlly, anim);
+      visualPivot.add(drg.group);
+      anim.ctrl = drg.ctrl;
+    } else {
+      var spec = MONSTER_GLB_SPECS[arch] || MONSTER_GLB_SPECS.goblin;
+      var tintCol = new THREE.Color(isShadowAlly ? '#38bdf8' : (def.color || '#ffffff'));
+      loadCachedGltf(spec.url, function (gltf) {
+        if (!gltf || !gltf.scene) return;
+        var holder = new THREE.Group();
+        var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
+        model.traverse(function (n) {
+          if (n.isMesh) {
+            n.castShadow = true;
+            n.receiveShadow = true;
+            if (n.material) {
+              var cloneMat = function (m) {
+                var cm = m.clone();
+                if (isShadowAlly) {
+                  if (cm.color) cm.color.setHex(0x161b33);
+                  cm.emissive = new THREE.Color(0x4f46e5);
+                  cm.emissiveIntensity = 0.72;
+                  cm.transparent = true;
+                  cm.opacity = 0.88;
+                } else if (cm.color) {
+                  cm.color.lerp(tintCol, 0.20);
+                }
+                cm.envMapIntensity = 1.08;
+                cm.userData = cm.userData || {};
+                cm.userData.baseEmissive = cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000);
+                cm.userData.baseEmissiveIntensity = cm.emissiveIntensity || 0;
+                anim.mats.push(cm);
+                return cm;
+              };
+              n.material = Array.isArray(n.material) ? n.material.map(cloneMat) : cloneMat(n.material);
+            }
           }
-        }
+        });
+        normalizeGlbToHeight(model, spec.height, true);
+        holder.rotation.y = spec.rotY || 0;
+        holder.add(model);
+        visualPivot.add(holder);
+        anim.ctrl = createAnimController(model, gltf.animations);
       });
-      normalizeGlbToHeight(model, spec.height, true);
-      holder.rotation.y = spec.rotY || 0;
-      holder.add(model);
-      visualPivot.add(holder);
-      anim.ctrl = createAnimController(model, gltf.animations);
-    });
+    }
 
     if (def.boss && !isShadowAlly) {
       var aura = new THREE.Mesh(
@@ -2452,6 +2851,156 @@
     return g;
   }
 
+  /* ==================== REAL 3D CREATURE PORTRAIT SNAPSHOT RENDERER ==================== */
+  var omPortrait3DCache = new Map();
+  var omPortraitRT = null;
+  var omPortraitScene = null;
+  var omPortraitCam = null;
+
+  function renderObjectToPortraitUrl(renderer, obj3d, colorHex, isBoss) {
+    if (!renderer || !obj3d) return null;
+    try {
+      var sz = 128;
+      if (!omPortraitRT) {
+        omPortraitRT = new THREE.WebGLRenderTarget(sz, sz, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat
+        });
+        omPortraitScene = new THREE.Scene();
+        omPortraitScene.add(new THREE.HemisphereLight(0xdbeafe, 0x2a2433, 1.35));
+        var kL = new THREE.DirectionalLight(0xfff4d6, 1.85);
+        kL.position.set(3.5, 5.2, 4.5);
+        omPortraitScene.add(kL);
+        var rL = new THREE.DirectionalLight(0x60a5fa, 0.95);
+        rL.position.set(-4.0, 2.5, -3.5);
+        omPortraitScene.add(rL);
+        omPortraitCam = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
+      }
+
+      var wrap = new THREE.Group();
+      wrap.add(obj3d);
+      // 3/4 heroic showcase angle
+      wrap.rotation.y = 0.46;
+      omPortraitScene.add(wrap);
+
+      var box = new THREE.Box3().setFromObject(wrap);
+      var size = new THREE.Vector3();
+      var center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      var maxDim = Math.max(0.6, size.x, size.y, size.z);
+      var dist = (maxDim / (2 * Math.tan((omPortraitCam.fov * Math.PI) / 360))) * 1.24;
+      omPortraitCam.position.set(center.x, center.y + size.y * 0.14, center.z + dist);
+      omPortraitCam.lookAt(center.x, center.y + size.y * 0.04, center.z);
+
+      var prevTarget = renderer.getRenderTarget();
+      var prevClearAlpha = renderer.getClearAlpha ? renderer.getClearAlpha() : 1;
+      var prevClearCol = new THREE.Color();
+      if (renderer.getClearColor) renderer.getClearColor(prevClearCol);
+
+      renderer.setRenderTarget(omPortraitRT);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear(true, true, true);
+      renderer.render(omPortraitScene, omPortraitCam);
+
+      var pixels = new Uint8Array(sz * sz * 4);
+      renderer.readRenderTargetPixels(omPortraitRT, 0, 0, sz, sz, pixels);
+
+      renderer.setRenderTarget(prevTarget);
+      renderer.setClearColor(prevClearCol, prevClearAlpha);
+      omPortraitScene.remove(wrap);
+
+      // Composite upright PNG over rich creature-tinted frame backdrop
+      var outC = document.createElement('canvas');
+      outC.width = sz; outC.height = sz;
+      var octx = outC.getContext('2d');
+      var col = new THREE.Color(colorHex || '#6b7280');
+      var rgb = Math.round(col.r * 255) + ',' + Math.round(col.g * 255) + ',' + Math.round(col.b * 255);
+      var bg = octx.createRadialGradient(sz * 0.5, sz * 0.44, 8, sz * 0.5, sz * 0.5, sz * 0.62);
+      bg.addColorStop(0, isBoss ? 'rgba(220,70,40,0.58)' : 'rgba(' + rgb + ',0.45)');
+      bg.addColorStop(0.65, 'rgba(16,20,30,0.96)');
+      bg.addColorStop(1, '#090b12');
+      octx.fillStyle = bg;
+      octx.fillRect(0, 0, sz, sz);
+
+      var tmpC = document.createElement('canvas');
+      tmpC.width = sz; tmpC.height = sz;
+      var tctx = tmpC.getContext('2d');
+      var imgData = tctx.createImageData(sz, sz);
+      var dst = imgData.data;
+      for (var y = 0; y < sz; y++) {
+        var srcY = sz - 1 - y;
+        for (var x = 0; x < sz; x++) {
+          var sIdx = (srcY * sz + x) * 4;
+          var dIdx = (y * sz + x) * 4;
+          dst[dIdx]     = pixels[sIdx];
+          dst[dIdx + 1] = pixels[sIdx + 1];
+          dst[dIdx + 2] = pixels[sIdx + 2];
+          dst[dIdx + 3] = pixels[sIdx + 3];
+        }
+      }
+      tctx.putImageData(imgData, 0, 0);
+      octx.drawImage(tmpC, 0, 0);
+
+      octx.strokeStyle = isBoss ? '#f59e0b' : 'rgba(232,198,128,0.58)';
+      octx.lineWidth = 4;
+      octx.strokeRect(2, 2, sz - 4, sz - 4);
+      return outC.toDataURL('image/png');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function renderCreaturePortraitDataUrl(renderer, archId, colorHex, isBoss, onReady) {
+    var key = String(archId || 'goblin') + '|' + String(colorHex || '') + '|' + (isBoss ? '1' : '0');
+    if (omPortrait3DCache.has(key)) return omPortrait3DCache.get(key);
+
+    if (DRAGON_SPECS[archId]) {
+      var drg = buildDragonVisual(archId, colorHex, false, { mats: [] });
+      var url = renderObjectToPortraitUrl(renderer, drg.group, colorHex || DRAGON_SPECS[archId].scales, isBoss);
+      if (url) {
+        omPortrait3DCache.set(key, url);
+        return url;
+      }
+      return null;
+    }
+
+    var spec = MONSTER_GLB_SPECS[archId];
+    if (!spec) return null;
+    if (omGltfCache[spec.url] && omGltfCache[spec.url].scene) {
+      var gltf = omGltfCache[spec.url];
+      var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
+      var tintCol = new THREE.Color(colorHex || '#ffffff');
+      model.traverse(function (n) {
+        if (n.isMesh && n.material) {
+          var cloneM = function (m) {
+            var cm = m.clone();
+            if (cm.color) cm.color.lerp(tintCol, 0.20);
+            return cm;
+          };
+          n.material = Array.isArray(n.material) ? n.material.map(cloneM) : cloneM(n.material);
+        }
+      });
+      normalizeGlbToHeight(model, spec.height || 1.8, true);
+      var url2 = renderObjectToPortraitUrl(renderer, model, colorHex, isBoss);
+      if (url2) {
+        omPortrait3DCache.set(key, url2);
+        return url2;
+      }
+      return null;
+    }
+
+    // Trigger async load so subsequent refresh renders real 3D GLB portrait
+    if (typeof onReady === 'function') {
+      loadCachedGltf(spec.url, function () {
+        var readyUrl = renderCreaturePortraitDataUrl(renderer, archId, colorHex, isBoss, null);
+        if (readyUrl) onReady(readyUrl);
+      });
+    }
+    return null;
+  }
+
   global.OrganicModels = {
     sculptOrganicGeo: sculptOrganicGeo,
     buildVariableTube: buildVariableTube,
@@ -2479,6 +3028,9 @@
     buildCampfireHearth: buildCampfireHearth,
     populatePolyHavenProps: populatePolyHavenProps,
     buildOrganicMonsterMesh: buildOrganicMonsterMesh,
+    buildDragonVisual: buildDragonVisual,
+    DRAGON_SPECS: DRAGON_SPECS,
+    renderCreaturePortraitDataUrl: renderCreaturePortraitDataUrl,
     buildOrganicLootRelic: buildOrganicLootRelic,
     buildHeroCharacterMesh: buildHeroCharacterMesh,
     buildAnimatedGuardOrNpc: buildAnimatedGuardOrNpc,

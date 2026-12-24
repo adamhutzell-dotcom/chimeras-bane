@@ -10,16 +10,16 @@
     var PICKUP_RANGE = 5.0;
 
     var REALMS = [
-      { id: 0, name: 'Emerald Meadows',  minLv: 1,  sky: '#7aa9cf', fog: '#b5c8d1', ground: '#4e5f34', groundAlt: '#3f4e2a', tree: '#3b4d27', trunk: '#4b3726', accent: '#c9b468', archPool: ['treant','wolf','boar','goblin','spider'] },
-      { id: 1, name: 'Whispering Pines', minLv: 5,  sky: '#6ca6c1', fog: '#94bccf', ground: '#3e6e48', groundAlt: '#335c3b', tree: '#1d5336', trunk: '#533522', accent: '#80e5ff', archPool: ['wolf','boar','spider','goblin','treant','werewolf'] },
-      { id: 2, name: 'Sunscorch Dunes',  minLv: 10, sky: '#ffbe76', fog: '#f5cfa0', ground: '#d4a359', groundAlt: '#bc8d47', tree: '#7f8c39', trunk: '#7d5b34', accent: '#ff7b00', archPool: ['spider','skeleton','orc','boar','gargoyle','wyvern'] },
-      { id: 3, name: 'Frostfang Peaks',  minLv: 16, sky: '#9fc5e8', fog: '#c8dff2', ground: '#d7e6f5', groundAlt: '#b8cfe6', tree: '#3b6d7c', trunk: '#4f4038', accent: '#00f6ff', archPool: ['wolf','werewolf','golem','minotaur','gargoyle','wyvern'] },
-      { id: 4, name: 'Ashen Caldera',    minLv: 22, sky: '#593330', fog: '#7c453e', ground: '#4a3d3c', groundAlt: '#382d2d', tree: '#5e2f28', trunk: '#261e1d', accent: '#ff5226', archPool: ['orc','golem','wyvern','minotaur','abyssal','chimera'] },
-      { id: 5, name: 'Sunken Marsh',     minLv: 28, sky: '#4b6e68', fog: '#66887f', ground: '#465e46', groundAlt: '#354935', tree: '#2f5946', trunk: '#423828', accent: '#7cffb2', archPool: ['treant','spider','skeleton','werewolf','boar','chimera'] },
-      { id: 6, name: 'Crystal Caverns',  minLv: 35, sky: '#2f2957', fog: '#483e7a', ground: '#4f487a', groundAlt: '#3d3763', tree: '#69c2ff', trunk: '#3a345c', accent: '#ff66f0', archPool: ['gargoyle','golem','spider','skeleton','wyvern','chimera'] },
-      { id: 7, name: 'Stormspire Ridge', minLv: 42, sky: '#34495e', fog: '#526c84', ground: '#5a6b7c', groundAlt: '#485766', tree: '#2d566d', trunk: '#3d3a3a', accent: '#6be7ff', archPool: ['gargoyle','golem','werewolf','abyssal','wyvern','chimera'] },
-      { id: 8, name: 'Voidrift Wastes',  minLv: 50, sky: '#1e1033', fog: '#321a52', ground: '#38244f', groundAlt: '#2b1a3d', tree: '#9c27b0', trunk: '#20132e', accent: '#ff2bd6', archPool: ['abyssal','minotaur','orc','skeleton','wyvern','chimera'] },
-      { id: 9, name: 'Astral Sanctum',   minLv: 60, sky: '#141338', fog: '#242263', ground: '#2c316e', groundAlt: '#212557', tree: '#56e2ff', trunk: '#4f3b8f', accent: '#ffe66d', archPool: ['abyssal','golem','gargoyle','wyvern','minotaur','chimera'] }
+      { id: 0, name: 'Emerald Meadows',  minLv: 1,  sky: '#7aa9cf', fog: '#b5c8d1', ground: '#4e5f34', groundAlt: '#3f4e2a', tree: '#3b4d27', trunk: '#4b3726', accent: '#c9b468', archPool: ['treant','wolf','boar','goblin','spider','dragon_emerald'] },
+      { id: 1, name: 'Whispering Pines', minLv: 5,  sky: '#6ca6c1', fog: '#94bccf', ground: '#3e6e48', groundAlt: '#335c3b', tree: '#1d5336', trunk: '#533522', accent: '#80e5ff', archPool: ['wolf','boar','spider','goblin','treant','werewolf','dragon_emerald','dragon_venom'] },
+      { id: 2, name: 'Sunscorch Dunes',  minLv: 10, sky: '#ffbe76', fog: '#f5cfa0', ground: '#d4a359', groundAlt: '#bc8d47', tree: '#7f8c39', trunk: '#7d5b34', accent: '#ff7b00', archPool: ['spider','skeleton','orc','boar','gargoyle','wyvern','dragon_solar','dragon_crimson'] },
+      { id: 3, name: 'Frostfang Peaks',  minLv: 16, sky: '#9fc5e8', fog: '#c8dff2', ground: '#d7e6f5', groundAlt: '#b8cfe6', tree: '#3b6d7c', trunk: '#4f4038', accent: '#00f6ff', archPool: ['wolf','werewolf','golem','minotaur','gargoyle','wyvern','dragon_frost'] },
+      { id: 4, name: 'Ashen Caldera',    minLv: 22, sky: '#593330', fog: '#7c453e', ground: '#4a3d3c', groundAlt: '#382d2d', tree: '#5e2f28', trunk: '#261e1d', accent: '#ff5226', archPool: ['orc','golem','wyvern','minotaur','abyssal','dragon_crimson','dragon_elder','chimera'] },
+      { id: 5, name: 'Sunken Marsh',     minLv: 28, sky: '#4b6e68', fog: '#66887f', ground: '#465e46', groundAlt: '#354935', tree: '#2f5946', trunk: '#423828', accent: '#7cffb2', archPool: ['treant','spider','skeleton','werewolf','boar','dragon_venom','dragon_undead','chimera'] },
+      { id: 6, name: 'Crystal Caverns',  minLv: 35, sky: '#2f2957', fog: '#483e7a', ground: '#4f487a', groundAlt: '#3d3763', tree: '#69c2ff', trunk: '#3a345c', accent: '#ff66f0', archPool: ['gargoyle','golem','spider','skeleton','dragon_frost','dragon_storm','chimera'] },
+      { id: 7, name: 'Stormspire Ridge', minLv: 42, sky: '#34495e', fog: '#526c84', ground: '#5a6b7c', groundAlt: '#485766', tree: '#2d566d', trunk: '#3d3a3a', accent: '#6be7ff', archPool: ['gargoyle','golem','werewolf','abyssal','dragon_storm','dragon_elder','chimera'] },
+      { id: 8, name: 'Voidrift Wastes',  minLv: 50, sky: '#1e1033', fog: '#321a52', ground: '#38244f', groundAlt: '#2b1a3d', tree: '#9c27b0', trunk: '#20132e', accent: '#ff2bd6', archPool: ['abyssal','minotaur','orc','skeleton','dragon_shadow','dragon_undead','dragon_elder','chimera'] },
+      { id: 9, name: 'Astral Sanctum',   minLv: 60, sky: '#141338', fog: '#242263', ground: '#2c316e', groundAlt: '#212557', tree: '#56e2ff', trunk: '#4f3b8f', accent: '#ffe66d', archPool: ['abyssal','golem','gargoyle','dragon_solar','dragon_shadow','dragon_elder','chimera'] }
     ];
 
     var SLOT_DEFS = [
@@ -72,20 +72,29 @@
     }
 
     var ARCHETYPES = [
-      { id: 'treant',   label: 'Barkheart Treant', baseHex: '#4b6b3a', hp: 1.15, atk: 0.8,  speed: 3.4, scale: 0.96, fightStyle: 'slam' },
-      { id: 'wolf',     label: 'Dire Wolf',        baseHex: '#656a72', hp: 1.1,  atk: 1.15, speed: 5.8, scale: 1.0,  fightStyle: 'charge' },
-      { id: 'goblin',   label: 'Goblin Raider',    baseHex: '#546835', hp: 1.05, atk: 1.0,  speed: 4.8, scale: 0.95, fightStyle: 'skirmish' },
-      { id: 'orc',      label: 'Orc Berserker',    baseHex: '#425729', hp: 1.55, atk: 1.35, speed: 4.1, scale: 1.25, fightStyle: 'slam' },
-      { id: 'spider',   label: 'Dread Spider',     baseHex: '#3d3540', hp: 1.08, atk: 1.12, speed: 5.1, scale: 1.05, fightStyle: 'venom' },
-      { id: 'skeleton', label: 'Skeleton Knight',  baseHex: '#c8bfa8', hp: 1.15, atk: 1.15, speed: 4.3, scale: 1.05, fightStyle: 'duelist' },
-      { id: 'gargoyle', label: 'Stone Gargoyle',   baseHex: '#52657a', hp: 1.35, atk: 1.22, speed: 4.4, scale: 1.12, fightStyle: 'venom' },
-      { id: 'boar',     label: 'Razorback Boar',   baseHex: '#664733', hp: 1.25, atk: 1.08, speed: 5.0, scale: 1.0,  fightStyle: 'charge' },
-      { id: 'golem',    label: 'Runic Golem',      baseHex: '#645f59', hp: 2.1,  atk: 1.35, speed: 3.1, scale: 1.45, fightStyle: 'slam' },
-      { id: 'abyssal',  label: 'Abyssal Knight',   baseHex: '#4f243c', hp: 1.65, atk: 1.45, speed: 4.8, scale: 1.18, fightStyle: 'duelist' },
-      { id: 'wyvern',   label: 'Crimson Wyvern',   baseHex: '#8c3b2b', hp: 1.85, atk: 1.55, speed: 5.0, scale: 1.35, fightStyle: 'dragon' },
-      { id: 'minotaur', label: 'Horned Minotaur',  baseHex: '#69391e', hp: 2.0,  atk: 1.5,  speed: 4.2, scale: 1.5,  fightStyle: 'charge' },
-      { id: 'werewolf', label: 'Shadow Werewolf',  baseHex: '#454857', hp: 1.45, atk: 1.38, speed: 5.6, scale: 1.15, fightStyle: 'skirmish' },
-      { id: 'chimera',  label: 'Dread Chimera',    baseHex: '#6b3848', hp: 3.2,  atk: 1.85, speed: 4.6, scale: 1.7,  fightStyle: 'dragon' }
+      { id: 'treant',         label: 'Barkheart Treant',       baseHex: '#4b6b3a', hp: 1.15, atk: 0.8,  speed: 3.4, scale: 0.96, fightStyle: 'slam' },
+      { id: 'wolf',           label: 'Dire Wolf',              baseHex: '#656a72', hp: 1.1,  atk: 1.15, speed: 5.8, scale: 1.0,  fightStyle: 'charge' },
+      { id: 'goblin',         label: 'Goblin Raider',          baseHex: '#546835', hp: 1.05, atk: 1.0,  speed: 4.8, scale: 0.95, fightStyle: 'skirmish' },
+      { id: 'orc',            label: 'Orc Berserker',          baseHex: '#425729', hp: 1.55, atk: 1.35, speed: 4.1, scale: 1.25, fightStyle: 'slam' },
+      { id: 'spider',         label: 'Dread Spider',           baseHex: '#3d3540', hp: 1.08, atk: 1.12, speed: 5.1, scale: 1.05, fightStyle: 'venom' },
+      { id: 'skeleton',       label: 'Skeleton Knight',        baseHex: '#c8bfa8', hp: 1.15, atk: 1.15, speed: 4.3, scale: 1.05, fightStyle: 'duelist' },
+      { id: 'gargoyle',       label: 'Stone Gargoyle',         baseHex: '#52657a', hp: 1.35, atk: 1.22, speed: 4.4, scale: 1.12, fightStyle: 'venom' },
+      { id: 'boar',           label: 'Razorback Boar',         baseHex: '#664733', hp: 1.25, atk: 1.08, speed: 5.0, scale: 1.0,  fightStyle: 'charge' },
+      { id: 'golem',          label: 'Runic Golem',            baseHex: '#645f59', hp: 2.1,  atk: 1.35, speed: 3.1, scale: 1.45, fightStyle: 'slam' },
+      { id: 'abyssal',        label: 'Abyssal Knight',         baseHex: '#4f243c', hp: 1.65, atk: 1.45, speed: 4.8, scale: 1.18, fightStyle: 'duelist' },
+      { id: 'wyvern',         label: 'Crimson Wyvern',         baseHex: '#8c3b2b', hp: 1.85, atk: 1.55, speed: 5.0, scale: 1.35, fightStyle: 'dragon' },
+      { id: 'minotaur',       label: 'Horned Minotaur',        baseHex: '#69391e', hp: 2.0,  atk: 1.5,  speed: 4.2, scale: 1.5,  fightStyle: 'charge' },
+      { id: 'werewolf',       label: 'Shadow Werewolf',        baseHex: '#454857', hp: 1.45, atk: 1.38, speed: 5.6, scale: 1.15, fightStyle: 'skirmish' },
+      { id: 'chimera',        label: 'Dread Chimera',          baseHex: '#6b3848', hp: 3.2,  atk: 1.85, speed: 4.6, scale: 1.7,  fightStyle: 'dragon' },
+      { id: 'dragon_emerald', label: 'Emerald Meadow Drake',   baseHex: '#259656', hp: 1.75, atk: 1.35, speed: 4.7, scale: 1.25, fightStyle: 'dragon', breathHex: '#34d399' },
+      { id: 'dragon_crimson', label: 'Crimson Ember Dragon',   baseHex: '#c02626', hp: 2.35, atk: 1.65, speed: 4.8, scale: 1.42, fightStyle: 'dragon', breathHex: '#ff4500' },
+      { id: 'dragon_frost',   label: 'Glacial Frost Dragon',   baseHex: '#2482c2', hp: 2.30, atk: 1.60, speed: 4.7, scale: 1.40, fightStyle: 'dragon', breathHex: '#38bdf8' },
+      { id: 'dragon_storm',   label: 'Stormscale Sky Dragon',  baseHex: '#3256bd', hp: 2.25, atk: 1.68, speed: 5.3, scale: 1.38, fightStyle: 'dragon', breathHex: '#60a5fa' },
+      { id: 'dragon_venom',   label: 'Venomfang Bog Dragon',   baseHex: '#3d7a36', hp: 2.05, atk: 1.52, speed: 4.9, scale: 1.32, fightStyle: 'dragon', breathHex: '#84cc16' },
+      { id: 'dragon_solar',   label: 'Golden Solar Dragon',    baseHex: '#d99b1e', hp: 2.55, atk: 1.72, speed: 5.0, scale: 1.46, fightStyle: 'dragon', breathHex: '#facc15' },
+      { id: 'dragon_shadow',  label: 'Obsidian Shadow Dragon', baseHex: '#5b3999', hp: 2.65, atk: 1.80, speed: 5.2, scale: 1.48, fightStyle: 'dragon', breathHex: '#a855f7' },
+      { id: 'dragon_undead',  label: 'Bonecrest Undead Wyrm',  baseHex: '#cfc7b4', hp: 2.75, atk: 1.76, speed: 4.5, scale: 1.50, fightStyle: 'dragon', breathHex: '#38bdf8' },
+      { id: 'dragon_elder',   label: 'Abyssal Elder Dragon',   baseHex: '#8f1d45', hp: 3.60, atk: 2.05, speed: 4.9, scale: 1.72, fightStyle: 'dragon', breathHex: '#ff2bd6' }
     ];
 
     var REALM_BESTIARY_PREFIXES = [
@@ -103,6 +112,8 @@
 
     function pickMonsterTemperament(archetypeId, isBoss, seed) {
       if (isBoss) return 'hostile';
+      if (archetypeId === 'dragon_emerald') return 'neutral';
+      if (archetypeId.indexOf('dragon_') === 0) return 'hostile';
       if (archetypeId === 'wolf' || archetypeId === 'orc' || archetypeId === 'wyvern' ||
           archetypeId === 'minotaur' || archetypeId === 'abyssal' || archetypeId === 'werewolf' ||
           archetypeId === 'chimera') {
@@ -114,24 +125,27 @@
       return 'neutral';
     }
 
-    /* Build exactly 320 BESTIARY entries across 14 archetypes (pure JS, no THREE.) */
+    /* Build BESTIARY across all 23 archetypes (14 classic + 9 dragon variants = 410 creatures) */
     var BESTIARY = (function () {
       var list = [];
       var idx = 0;
       for (var a = 0; a < ARCHETYPES.length; a++) {
         var arch = ARCHETYPES[a];
-        var count = a < 12 ? 23 : 22; // 12*23 + 2*22 = 320 exact
+        var isDragon = arch.id.indexOf('dragon_') === 0;
+        var count = isDragon ? 10 : (a < 12 ? 23 : 22);
         for (var v = 0; v < count; v++) {
-          var realmIdx = Math.min(9, Math.floor((v / count) * 10));
-          var isBoss = (v === count - 1) || (arch.id === 'chimera' && v % 4 === 3);
-          var lv = Math.max(1, REALMS[realmIdx].minLv + (v % 5) + (isBoss ? 3 : 0));
-          var tint = 0.72 + ((v * 17 + a * 31) % 52) / 100;
+          var realmIdx = isDragon ? v : Math.min(9, Math.floor((v / count) * 10));
+          var isBoss = (v === count - 1) || ((arch.id === 'chimera' || arch.id === 'dragon_elder') && v % 3 === 2);
+          var lv = Math.max(1, REALMS[realmIdx].minLv + (v % 5) + (isBoss ? 3 : 0) + (isDragon ? 2 : 0));
+          var tint = isDragon ? (0.86 + ((v * 13 + a * 19) % 28) / 100) : (0.72 + ((v * 17 + a * 31) % 52) / 100);
           var rPrefs = REALM_BESTIARY_PREFIXES[realmIdx] || REALM_BESTIARY_PREFIXES[0];
           var pref = rPrefs[(v + a) % rPrefs.length];
           list.push({
             id: 'm_' + idx,
             name: (isBoss ? '👑 ' : '') + pref + ' ' + arch.label,
             archetype: arch.id,
+            isDragon: isDragon,
+            breathHex: arch.breathHex || '#ff6b2b',
             fightStyle: arch.fightStyle || 'skirmish',
             realm: realmIdx,
             level: lv,
@@ -141,9 +155,9 @@
             maxHp: Math.round((42 + lv * 22) * arch.hp * (isBoss ? 2.4 : 1)),
             atk: Math.round((5 + lv * 2.4) * arch.atk * (isBoss ? 1.45 : 1)),
             speed: arch.speed,
-            scale: arch.scale * (isBoss ? 1.28 : 1),
-            xp: Math.round((24 + lv * 10) * (isBoss ? 3.2 : 1)),
-            gold: Math.round((9 + lv * 4) * (isBoss ? 3.5 : 1))
+            scale: arch.scale * (isBoss ? 1.24 : 1),
+            xp: Math.round((24 + lv * 10) * (isBoss ? 3.2 : (isDragon ? 1.85 : 1))),
+            gold: Math.round((9 + lv * 4) * (isBoss ? 3.5 : (isDragon ? 2.1 : 1)))
           });
           idx++;
         }
@@ -210,6 +224,7 @@
 
     function makeDefaultSkills() {
       return {
+        prayer:      { level: 0, xp: 0 },
         mining:      { level: 1, xp: 0 },
         woodcutting: { level: 1, xp: 0 },
         smithing:    { level: 1, xp: 0 },
@@ -234,13 +249,13 @@
       wood: 0,
       ore: 0,
       potions: 3,
-      tp: 3,
+      tp: 4,
       hp: 128,
       maxHp: 128,
       mp: 65,
       maxMp: 65,
-      prayer: 60,
-      maxPrayer: 60,
+      prayer: 16,
+      maxPrayer: 16,
       activePrayers: {},
       blocking: false,
       blockStartAt: 0,
@@ -265,6 +280,7 @@
       herbs: {},
       logsByTier: { log_oak: 0, log_birch: 0, log_ironwood: 0, log_ash: 0, log_astral: 0 },
       upgradeMats: { mat_fang: 2, mat_shard: 0, mat_core: 0, mat_bone: 0, mat_essence: 0 },
+      soulRemains: { soul_wisp: 1 },
       farmSlots: [{}, {}, {}, {}, {}, {}, {}, {}],
       capturedSouls: [],
       activeBuffs: {},
@@ -280,7 +296,11 @@
 
     var buffs = {};
     var talentCat = 'All';
-    var bestiaryFilter = { search: '', realm: 'all', bossOnly: false };
+    var bestiaryFilter = { search: '', realm: 'all', family: 'all', status: 'all', sort: 'default', bossOnly: false };
+    var wikiFilter = { search: '', cat: 'all', tier: 'all', sort: 'recommended' };
+    var equipUiState = { slotFilter: 'all', compareUid: null, compareSecondUid: null, descUid: null, multiMode: false, selected: {} };
+    var bagUiState = { catFilter: 'all', descKey: null, multiMode: false, selected: {} };
+    var talentUiState = { search: '', domain: 'All', filter: 'all', panX: 0, panY: 0, zoom: 0.72 };
     var talentResetConfirmUntil = 0;
     var activeModal = null;
     var activeModalTab = null;
@@ -347,6 +367,109 @@
       return (RS.getRankInfo(state.rank) || { dmgMult: 1.0 }).dmgMult || 1.0;
     }
 
+    function getPrayerLevel() {
+      if (!state.skills) state.skills = makeDefaultSkills();
+      if (!state.skills.prayer) state.skills.prayer = { level: 0, xp: 0 };
+      return state.skills.prayer.level || 0;
+    }
+
+    function grantPrayerXp(rawXp, sourceLabel) {
+      var RS = window.RpgSystems;
+      if (!RS || !RS.grantSkillXp || !rawXp) return false;
+      var bonusMult = 1 + (buffs.prayerXpBonus || 0) / 100;
+      var gained = Math.max(1, Math.round(rawXp * bonusMult));
+      var prevLv = getPrayerLevel();
+      var leveled = RS.grantSkillXp(state.skills, 'prayer', gained);
+      if (leveled) {
+        var newLv = getPrayerLevel();
+        recomputeBuffs();
+        state.prayer = state.maxPrayer;
+        var newlyUnlocked = (RS.PRAYERS || []).filter(function (p) { return p.reqLv > prevLv && p.reqLv <= newLv; });
+        var extra = newlyUnlocked.length ? (' · Unlocked ' + newlyUnlocked.map(function (p) { return p.name; }).join(', ') + '!') : '';
+        playTone(698, 0.16, 'sine', 0.08);
+        setTimeout(function () { playTone(880, 0.22, 'sine', 0.08); }, 110);
+        showToast('🙏 Prayer Level Up -> Lv ' + newLv + extra, 3000);
+        spawnFloatText('PRAYER LV ' + newLv + '!', '#67e8f9');
+      } else if (sourceLabel) {
+        spawnFloatText('+' + gained + ' Prayer XP', '#7dd3fc', window.innerWidth * 0.5, window.innerHeight * 0.36);
+      }
+      return leveled;
+    }
+
+    function getTotalSoulRemainsCount() {
+      var tot = 0;
+      Object.keys(state.soulRemains || {}).forEach(function (k) { tot += (state.soulRemains[k] || 0); });
+      return tot;
+    }
+
+    function burySoulRemains(soulId, qty) {
+      var RS = window.RpgSystems;
+      var have = (state.soulRemains && state.soulRemains[soulId]) || 0;
+      if (have <= 0) return false;
+      var amt = Math.min(have, Math.max(1, qty || 1));
+      var def = (RS && RS.SOUL_REMAINS) ? RS.SOUL_REMAINS.find(function (s) { return s.id === soulId; }) : null;
+      var xpEach = def ? def.prayerXp : 32;
+      var spEach = def ? def.spiritRestore : 14;
+      state.soulRemains[soulId] -= amt;
+      if (state.soulRemains[soulId] <= 0) delete state.soulRemains[soulId];
+      grantPrayerXp(xpEach * amt, 'Bury');
+      recomputeBuffs();
+      state.prayer = Math.min(state.maxPrayer, (state.prayer || 0) + spEach * amt);
+      playTone(520, 0.14, 'sine', 0.07);
+      if (playerPos && worldGroup) spawnPainterlyBurst(playerPos.x, playerPos.y - 0.8, playerPos.z, '#7dd3fc', 10, 1.8);
+      showToast('Buried ' + amt + 'x ' + (def ? def.name : 'Soul') + ' (+' + (xpEach * amt) + ' Prayer XP)', 2100);
+      saveGame();
+      updateHUD();
+      return true;
+    }
+
+    function buryBestSoulRemains() {
+      var RS = window.RpgSystems;
+      var list = (RS && RS.SOUL_REMAINS) ? RS.SOUL_REMAINS : [];
+      for (var i = 0; i < list.length; i++) {
+        if ((state.soulRemains && state.soulRemains[list[i].id]) > 0) {
+          return burySoulRemains(list[i].id, 1);
+        }
+      }
+      showToast('No Souls to bury! Slay monsters or dragons to gather Souls.', 2200);
+      return false;
+    }
+
+    function toggleCombatPrayer(prayerId) {
+      var RS = window.RpgSystems;
+      var pr = (RS && RS.PRAYERS) ? RS.PRAYERS.find(function (p) { return p.id === prayerId; }) : null;
+      if (!pr) return;
+      var pLv = getPrayerLevel();
+      if (pLv < pr.reqLv) {
+        showToast(pr.name + ' unlocks at Prayer Lv ' + pr.reqLv + '! Bury Souls or finish Quests.', 2400);
+        return;
+      }
+      var isOn = !!state.activePrayers[pr.id];
+      if (!isOn && (state.prayer || 0) <= 0.5) {
+        showToast('No Prayer Spirit! Bury a Soul or visit a City Shrine.', 2200);
+        return;
+      }
+      if (isOn) delete state.activePrayers[pr.id];
+      else state.activePrayers[pr.id] = true;
+      playTone(isOn ? 380 : 660, 0.10, 'sine', 0.06);
+      recomputeBuffs();
+      saveGame();
+      updateHUD();
+    }
+
+    function isPlayerInTown() {
+      if (state.realm === 0 && Math.hypot(playerPos.x, playerPos.z) < 32) return true;
+      if (blacksmithNpc && blacksmithNpc.group && Math.hypot(blacksmithNpc.group.position.x - playerPos.x, blacksmithNpc.group.position.z - playerPos.z) < 28) return true;
+      var pois = (window.WorldEngine && window.WorldEngine.getPoiSpecs) ? window.WorldEngine.getPoiSpecs(state.realm) : [];
+      for (var i = 0; i < pois.length; i++) {
+        var poi = pois[i];
+        if (poi.kind === 'castle_city' || poi.kind === 'village' || poi.kind === 'keep') {
+          if (Math.hypot(playerPos.x - poi.x, playerPos.z - poi.z) <= (poi.r || 28) + 12) return true;
+        }
+      }
+      return false;
+    }
+
     function getBestToolTier(toolKind) {
       var bestTier = -1, bestItem = null;
       for (var i = 0; i < state.inventory.length; i++) {
@@ -387,6 +510,7 @@
       if (complete) {
         var rw = q.rewards || {};
         if (rw.xp) state.xp += rw.xp;
+        if (rw.prayerXp) grantPrayerXp(rw.prayerXp, 'Quest');
         if (rw.gold) state.gold += rw.gold;
         if (rw.tp) state.tp += rw.tp;
         if (rw.potions) state.potions += rw.potions;
@@ -412,7 +536,7 @@
         state.questProg = {};
         playTone(587, 0.16, 'triangle', 0.08);
         setTimeout(function () { playTone(880, 0.25, 'triangle', 0.09); }, 130);
-        showToast('Quest Complete! Ascended to ' + (RS.getRankInfo(state.rank).title) + '!', 3200);
+        showToast('Quest Complete! Ascended to ' + (RS.getRankInfo(state.rank).title) + (rw.prayerXp ? (' · +' + rw.prayerXp + ' Prayer XP!') : '!'), 3400);
         checkLevelUp();
         recomputeBuffs();
         saveGame();
@@ -493,7 +617,7 @@
           shadowCharges: state.shadowCharges, skills: state.skills,
           fishingMethod: state.fishingMethod, rawFish: state.rawFish, cookedFish: state.cookedFish,
           seeds: state.seeds, herbs: state.herbs, logsByTier: state.logsByTier,
-          upgradeMats: state.upgradeMats, farmSlots: state.farmSlots,
+          upgradeMats: state.upgradeMats, soulRemains: state.soulRemains, farmSlots: state.farmSlots,
           capturedSouls: state.capturedSouls,
           cameraMode: state.cameraMode, discoveredWaystones: state.discoveredWaystones,
           inventory: state.inventory, equipped: state.equipped,
@@ -521,6 +645,7 @@
         if (d.activePrayers && typeof d.activePrayers === 'object') state.activePrayers = d.activePrayers;
         if (d.skills && typeof d.skills === 'object') {
           state.skills = Object.assign(makeDefaultSkills(), d.skills);
+          if (!state.skills.prayer) state.skills.prayer = { level: 0, xp: 0 };
         }
         if (d.rawFish && typeof d.rawFish === 'object') state.rawFish = d.rawFish;
         if (d.cookedFish && typeof d.cookedFish === 'object') state.cookedFish = d.cookedFish;
@@ -528,6 +653,7 @@
         if (d.herbs && typeof d.herbs === 'object') state.herbs = d.herbs;
         if (d.logsByTier && typeof d.logsByTier === 'object') state.logsByTier = Object.assign(state.logsByTier, d.logsByTier);
         if (d.upgradeMats && typeof d.upgradeMats === 'object') state.upgradeMats = Object.assign(state.upgradeMats, d.upgradeMats);
+        if (d.soulRemains && typeof d.soulRemains === 'object') state.soulRemains = d.soulRemains;
         if (Array.isArray(d.farmSlots)) state.farmSlots = d.farmSlots.slice(0, 8);
         while (state.farmSlots.length < 8) state.farmSlots.push({});
         if (Array.isArray(d.capturedSouls)) state.capturedSouls = d.capturedSouls;
@@ -536,13 +662,15 @@
         if (d.equipped && typeof d.equipped === 'object') state.equipped = Object.assign({}, state.equipped, d.equipped);
         if (d.bestiaryKills && typeof d.bestiaryKills === 'object') state.bestiaryKills = d.bestiaryKills;
 
-        // Migrate legacy duplicate t_* talent keys cleanly by refunding spent TP
+        // Migrate removed/legacy talent keys cleanly by refunding spent TP
         if (d.talents && typeof d.talents === 'object') {
+          var validSet = {};
+          getSkillTreeNodes().forEach(function (n) { validSet[n.id] = true; });
           var cleanTalents = {};
           var refunded = 0;
           Object.keys(d.talents).forEach(function (tk) {
             if (!d.talents[tk]) return;
-            if (tk.indexOf('t_') === 0) refunded += 1;
+            if (!validSet[tk]) refunded += 1;
             else cleanTalents[tk] = true;
           });
           state.talents = cleanTalents;
@@ -569,6 +697,7 @@
     }
 
     function recomputeBuffs() {
+      var pLv = getPrayerLevel();
       var out = {
         atk: 8 + state.level * 2, critChance: 6, critDmg: 50, atkSpeed: 0, reach: 0,
         armor: 2 + Math.floor(state.level * 0.6), blockGuard: 45, dodge: 0, thorns: 0,
@@ -576,7 +705,7 @@
         maxMp: 55 + state.level * 6, mpRegen: 2.2, spellPower: 0, cdr: 0, manaSave: 0,
         moveSpeed: 0, jumpBoost: 0, woodYield: 0, oreYield: 0, goldFind: 0, xpGain: 0,
         bossDmg: 0, lootLuck: 0,
-        prayerMax: 60 + state.level * 3, prayerSave: 0,
+        prayerMax: 15 + pLv * 9 + Math.floor(state.level * 1.2), prayerSave: 0, prayerXpBonus: 0,
         fishBonus: 0, seedDrop: 0,
         maxShadows: 0, soulCapture: 0, summonDmg: 0
       };
@@ -595,8 +724,8 @@
           });
         }
       }
-      // Active Prayers passive offensive/lifesteal buffs
-      if (state.activePrayers.p_harvest) {
+      // Active Prayers passive offensive/lifesteal buffs (gated by Prayer Lv)
+      if (state.activePrayers.p_harvest && pLv >= 8) {
         out.lifesteal += 4;
         out.lootLuck += 3;
       }
@@ -762,23 +891,34 @@
       var RS = window.RpgSystems;
       if (!RS) return;
       var arch = def.archetype || 'goblin';
+      var isDragon = arch.indexOf('dragon_') === 0 || arch === 'wyvern';
       var r = def.realm || 0;
       var matId = 'mat_fang';
-      if (def.boss || arch === 'chimera' || arch === 'wyvern') matId = (Math.random() < 0.42 || r >= 5) ? 'mat_essence' : 'mat_bone';
+      if (arch === 'dragon_elder' || def.boss || arch === 'chimera') matId = (Math.random() < 0.52 || r >= 4) ? 'mat_essence' : 'mat_bone';
+      else if (isDragon) matId = (Math.random() < 0.25 && r >= 5) ? 'mat_essence' : 'mat_bone';
       else if (arch === 'abyssal' || arch === 'minotaur' || r >= 6) matId = Math.random() < 0.45 ? 'mat_bone' : 'mat_core';
       else if (arch === 'treant' || arch === 'golem' || arch === 'gargoyle' || r >= 3) matId = Math.random() < 0.55 ? 'mat_core' : 'mat_shard';
       else if (arch === 'orc' || arch === 'skeleton' || arch === 'spider' || r >= 1) matId = Math.random() < 0.65 ? 'mat_shard' : 'mat_fang';
 
-      var matChance = def.boss ? 0.95 : clamp(0.54 + (buffs.lootLuck || 0) * 0.008, 0.5, 0.9);
+      var matChance = (def.boss || isDragon) ? 0.96 : clamp(0.54 + (buffs.lootLuck || 0) * 0.008, 0.5, 0.9);
       if (Math.random() < matChance) {
-        var matAmt = def.boss ? 2 : 1;
+        var matAmt = (def.boss || arch === 'dragon_elder') ? 2 : 1;
         state.upgradeMats[matId] = (state.upgradeMats[matId] || 0) + matAmt;
         var mObj = (RS.UPGRADE_MATS || []).find(function (u) { return u.id === matId; });
         spawnFloatText('+' + matAmt + ' ' + (mObj ? mObj.name : matId), '#38bdf8', window.innerWidth * 0.5, window.innerHeight * 0.34);
       }
 
+      // Buryable Soul Remains & Dragon Bones drop (trains Prayer from Lv 0 upward!)
+      if (!state.soulRemains) state.soulRemains = {};
+      var soulId = 'soul_wisp';
+      if (arch === 'dragon_elder' || (def.boss && (isDragon || r >= 4))) soulId = 'soul_elder';
+      else if (isDragon) soulId = 'soul_dragon';
+      else if (def.boss || arch === 'abyssal' || arch === 'minotaur' || arch === 'chimera' || r >= 5) soulId = 'soul_abyss';
+      else if (arch === 'orc' || arch === 'skeleton' || arch === 'golem' || arch === 'treant' || arch === 'werewolf' || r >= 2) soulId = 'soul_feral';
+      state.soulRemains[soulId] = (state.soulRemains[soulId] || 0) + 1;
+
       // Seeds & Herbs drop table
-      var seedChance = def.boss ? 0.88 : clamp(0.36 + (buffs.seedDrop || 0) * 0.004 + (buffs.lootLuck || 0) * 0.005, 0.3, 0.85);
+      var seedChance = (def.boss || isDragon) ? 0.88 : clamp(0.36 + (buffs.seedDrop || 0) * 0.004 + (buffs.lootLuck || 0) * 0.005, 0.3, 0.85);
       if (Math.random() < seedChance && RS.SEEDS && RS.SEEDS.length) {
         var maxIdx = Math.min(RS.SEEDS.length - 1, Math.floor((r + 2) * 0.85));
         var sPick = RS.SEEDS[Math.floor(Math.random() * (maxIdx + 1))];
@@ -3226,18 +3366,20 @@
             if ((style === 'venom' || style === 'dragon' || style === 'ranged' || style === 'flyer') && mDist > 4.2 && mDist < 15.5) {
               m.specialTimer = 4.2 + Math.random() * 2.5;
               if (anim && anim.ctrl) anim.ctrl.setState('Attack', 1.25);
+              var bHex = (style === 'dragon' && m.def.breathHex) ? m.def.breathHex : (style === 'venom' ? '#4ade80' : '#ff6b2b');
+              var bNum = parseInt(String(bHex).replace('#', ''), 16) || 0xff6b2b;
               var orb = new THREE.Mesh(
-                new THREE.IcosahedronGeometry(0.24, 1),
-                new THREE.MeshBasicMaterial({ color: style === 'venom' ? 0x4ade80 : 0xff6b2b })
+                new THREE.IcosahedronGeometry(m.def.isDragon ? 0.34 : 0.24, 1),
+                new THREE.MeshBasicMaterial({ color: bNum })
               );
-              orb.position.set(m.group.position.x, m.group.position.y + 1.15 * m.def.scale, m.group.position.z);
+              orb.position.set(m.group.position.x, m.group.position.y + (m.def.isDragon ? 1.45 : 1.15) * m.def.scale, m.group.position.z);
               worldGroup.add(orb);
               var lenR = Math.max(0.1, mDist);
               projectiles.push({
                 mesh: orb, enemy: true,
-                colorHex: style === 'venom' ? '#4ade80' : '#ff6b2b',
+                colorHex: bHex, colorNum: bNum,
                 vx: (mdx / lenR) * 16.5, vy: ((playerPos.y - 0.35 - orb.position.y) / lenR) * 16.5, vz: (mdz / lenR) * 16.5,
-                dmg: m.def.atk * 1.15, life: 1.6, trailT: 0
+                dmg: m.def.atk * (m.def.isDragon ? 1.25 : 1.15), life: 1.75, trailT: 0
               });
             } else if ((style === 'charge' || style === 'charger' || style === 'pounce') && mDist > 3.8 && mDist < 12.0) {
               m.specialTimer = 5.5 + Math.random() * 3.0;
@@ -3501,6 +3643,47 @@
     }
 
     /* ==================== HUD & MODALS ==================== */
+    var qpButtonsBuilt = false;
+    function renderQuickPrayerBar() {
+      var RS = window.RpgSystems;
+      var row = document.getElementById('qp-row');
+      var meta = document.getElementById('qp-meta');
+      if (!row || !RS || !RS.PRAYERS) return;
+      var pLv = getPrayerLevel();
+      var pSk = (state.skills && state.skills.prayer) || { level: 0, xp: 0 };
+      var nxtXp = RS.skillXpToNext ? RS.skillXpToNext(pLv) : 30;
+      if (meta) {
+        meta.textContent = '🙏 Prayer Lv ' + pLv + ' (' + pSk.xp + '/' + nxtXp + ') · ' + Math.round(state.prayer || 0) + '/' + (state.maxPrayer || 16);
+      }
+      if (!qpButtonsBuilt) {
+        row.textContent = '';
+        RS.PRAYERS.forEach(function (pr) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'qp-btn';
+          b.id = 'qp-' + pr.id;
+          b.title = pr.name + ' (' + pr.tag + ') — Req Prayer Lv ' + pr.reqLv;
+          b.innerHTML = '<span>' + pr.icon + '</span><small>' + (pr.short || pr.name.split(' ')[0]) + '</small>';
+          b.addEventListener('pointerdown', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            toggleCombatPrayer(pr.id);
+          });
+          row.appendChild(b);
+        });
+        qpButtonsBuilt = true;
+      }
+      RS.PRAYERS.forEach(function (pr) {
+        var b = document.getElementById('qp-' + pr.id);
+        if (!b) return;
+        var unlocked = pLv >= pr.reqLv;
+        var active = unlocked && !!(state.activePrayers && state.activePrayers[pr.id]);
+        b.classList.toggle('active', active);
+        b.classList.toggle('locked', !unlocked);
+        var sm = b.querySelector('small');
+        if (sm) sm.textContent = unlocked ? (pr.short || pr.name.split(' ')[0]) : ('Lv' + pr.reqLv);
+      });
+    }
+
     function updateHUD() {
       var lvEl = document.getElementById('hud-lv');
       if (!lvEl) return;
@@ -3521,12 +3704,12 @@
       if (oreEl) oreEl.textContent = String(state.ore || 0);
       var prEl = document.getElementById('hud-pr');
       var anyPrayerOn = Object.keys(state.activePrayers || {}).some(function (k) { return !!state.activePrayers[k]; });
+      var pLv = getPrayerLevel();
       if (prEl) {
-        prEl.textContent = '🙏 ' + Math.round(state.prayer || 0) + '/' + (state.maxPrayer || 60);
+        prEl.textContent = 'Lv' + pLv + ' · ' + Math.round(state.prayer || 0) + '/' + (state.maxPrayer || 16);
         prEl.style.color = anyPrayerOn ? '#67e8f9' : '#e2e8f0';
       }
-      var prBtn = document.getElementById('btn-prayers');
-      if (prBtn) prBtn.classList.toggle('prayer-active', anyPrayerOn);
+      renderQuickPrayerBar();
 
       document.getElementById('hud-tp').textContent = state.tp + ' TP';
       document.getElementById('btn-talents').classList.toggle('has-tp', state.tp > 0);
@@ -3542,6 +3725,12 @@
       }
       var eatBtn = document.getElementById('btn-eat');
       if (eatBtn) eatBtn.textContent = 'EAT (' + getTotalCookedFishCount() + ')';
+      var buryBtn = document.getElementById('btn-bury');
+      if (buryBtn) {
+        var sCnt = getTotalSoulRemainsCount();
+        buryBtn.textContent = 'BURY (' + sCnt + ')';
+        buryBtn.classList.toggle('loot-ready', sCnt > 0 && pLv === 0);
+      }
 
       var qPill = document.getElementById('quest-pill');
       if (qPill && RS) {
@@ -3567,9 +3756,9 @@
 
       document.getElementById('btn-pot').textContent = 'POT (' + state.potions + ')';
       var cleaveBtn = document.getElementById('btn-cleave');
-      if (cleaveBtn) cleaveBtn.textContent = state.cleaveCd > 0 ? ('CLEAVE ' + Math.ceil(state.cleaveCd) + 's') : 'CLEAVE';
+      if (cleaveBtn) cleaveBtn.textContent = state.cleaveCd > 0 ? ('CLV ' + Math.ceil(state.cleaveCd) + 's') : 'CLEAVE';
       var dashBtn = document.getElementById('btn-dash');
-      if (dashBtn) dashBtn.textContent = state.dashCd > 0 ? ('DASH ' + Math.ceil(state.dashCd) + 's') : 'DASH';
+      if (dashBtn) dashBtn.textContent = state.dashCd > 0 ? ('DSH ' + Math.ceil(state.dashCd) + 's') : 'DASH';
       var ariseBtn = document.getElementById('btn-arise');
       if (ariseBtn) ariseBtn.textContent = 'ARISE ' + shadowAllies.length + '/' + getAriseMaxSlots();
 
@@ -3587,36 +3776,36 @@
         }
       }
       if (nearestLoot) {
-        gBtn.textContent = 'PICK UP (E)';
+        gBtn.textContent = 'LOOT (E)';
         gBtn.classList.add('loot-ready');
       } else if (nearestInteract === 'buyer') {
-        gBtn.textContent = 'TIMBER (E)';
+        gBtn.textContent = 'TIMBER';
         gBtn.classList.add('loot-ready');
       } else if (nearestInteract === 'blacksmith') {
         gBtn.textContent = 'FORGE (E)';
         gBtn.classList.add('loot-ready');
       } else if (nearestInteract === 'portal') {
-        gBtn.textContent = 'PORTAL (E)';
+        gBtn.textContent = 'PORTAL';
         gBtn.classList.remove('loot-ready');
       } else if (nearestInteract && typeof nearestInteract === 'object') {
         var knd = nearestInteract.kind;
-        if (knd === 'gate') gBtn.textContent = 'ENTER GATE';
+        if (knd === 'gate') gBtn.textContent = 'GATE';
         else if (knd === 'npc') gBtn.textContent = 'TALK (E)';
-        else if (knd === 'stall') gBtn.textContent = 'STALL (E)';
-        else if (knd === 'shrine') gBtn.textContent = 'PRAY (E)';
-        else if (knd === 'hearth' || knd === 'campfire') gBtn.textContent = 'COOK (E)';
-        else if (knd === 'farm') gBtn.textContent = 'FARM (E)';
-        else if (knd === 'fish') gBtn.textContent = 'FISH (E)';
-        else if (knd === 'waystone') gBtn.textContent = 'WAYSTONE';
+        else if (knd === 'stall') gBtn.textContent = 'STALL';
+        else if (knd === 'shrine') gBtn.textContent = 'SHRINE';
+        else if (knd === 'hearth' || knd === 'campfire') gBtn.textContent = 'COOK';
+        else if (knd === 'farm') gBtn.textContent = 'FARM';
+        else if (knd === 'fish') gBtn.textContent = 'FISH';
+        else if (knd === 'waystone') gBtn.textContent = 'STONE';
         gBtn.classList.add('loot-ready');
       } else if (nearOre) {
-        gBtn.textContent = 'MINE ORE';
+        gBtn.textContent = 'MINE';
         gBtn.classList.add('loot-ready');
       } else if (nearTree) {
-        gBtn.textContent = 'CHOP (E)';
+        gBtn.textContent = 'CHOP';
         gBtn.classList.add('loot-ready');
       } else {
-        gBtn.textContent = 'GATHER (E)';
+        gBtn.textContent = 'GATHER';
         gBtn.classList.remove('loot-ready');
       }
 
@@ -3671,6 +3860,15 @@
       });
       body.appendChild(topStrip);
 
+      if (kind === 'weapons') {
+        var forgeRow = document.createElement('div'); forgeRow.className = 'pill-bar';
+        var fOpen = document.createElement('button'); fOpen.type = 'button'; fOpen.className = 'pill-btn active';
+        fOpen.textContent = '🔨 Use Town Blacksmith Forge & Tempering Bench';
+        fOpen.onclick = function () { openModal('forge', 'craft'); };
+        forgeRow.appendChild(fOpen);
+        body.appendChild(forgeRow);
+      }
+
       var wares = [];
       if (kind === 'weapons') {
         wares = [
@@ -3702,7 +3900,6 @@
         });
         wares.push({ name: '2x Field Health Potions', desc: 'Instant emergency potion stock', price: 38, buy: function () { state.potions += 2; } });
       } else {
-        // Travelling Peddler Random Rotating Stock seeded by state.villagerWaresSeed
         var s = state.villagerWaresSeed || 1;
         var rndPool = [
           { name: 'Mystery Gear Parcel', desc: 'Guarantees Uncommon+ randomized weapon or armor', price: 75, buy: function () { var drop = rollLootDrop({ level: state.level + 2, boss: false }); if (drop && drop.kind === 'gear') { state.inventory.push(drop); showToast('Unpacked ' + drop.name + '!', 2500); } else { state.gold += 60; } } },
@@ -3735,7 +3932,6 @@
       });
       body.appendChild(grid);
 
-      // Sell quick row (sell Wood, Raw Fish, Cooked Fish, Ore, or Rotate Stock)
       var sellBar = document.createElement('div'); sellBar.className = 'pill-bar';
       sellBar.style.marginTop = '10px';
       var sellWood = document.createElement('button'); sellWood.type = 'button'; sellWood.className = 'pill-btn';
@@ -3817,10 +4013,16 @@
         ansBox.style.display = 'block';
         ansBox.innerHTML = q
           ? '<h4>Active Objective: ' + q.title + '</h4><p>' + q.story + '</p>'
-          : '<h4>Mastery Reached</h4><p>Visit the Walled Castle Cities across the realms and test your 3-summon Sovereign Pact against Raid Gates!</p>';
+          : '<h4>Mastery Reached</h4><p>Visit the Walled Castle Cities across the realms and test your 3-summon Sovereign Pact against Elder Dragons and Raid Gates!</p>';
       };
 
       opts.appendChild(btnTip); opts.appendChild(btnTrade); opts.appendChild(btnQuest);
+      if (npc.role === 'smith') {
+        var btnForge = document.createElement('button'); btnForge.type = 'button'; btnForge.className = 'pill-btn active';
+        btnForge.textContent = '🔨 Open Town Forge & Tempering';
+        btnForge.onclick = function () { openModal('forge', 'craft'); };
+        opts.appendChild(btnForge);
+      }
       if (npc.role === 'cleric') {
         var btnBless = document.createElement('button'); btnBless.type = 'button'; btnBless.className = 'pill-btn';
         btnBless.textContent = '🙏 Receive Prayer Blessing (Free)';
@@ -3847,38 +4049,274 @@
       body.scrollLeft = 0;
       bd.style.display = 'flex';
 
-      if (kind === 'bag') {
-        title.textContent = 'Inventory, Tools & Pouches';
+      function getGearSellPrice(it) {
+        return Math.round(10 * (RARITY_MULT[it.rarity] || 1) * (1 + (it.level || 1) * 0.25) * (1 + (it.upgradeLv || 0) * 0.3));
+      }
+      function getStatFriendlyLabel(k) {
+        for (var bi = 0; bi < BUFF_DEFS.length; bi++) {
+          if (BUFF_DEFS[bi].key === k) return BUFF_DEFS[bi].icon + ' ' + BUFF_DEFS[bi].label + (BUFF_DEFS[bi].unit ? (' (' + BUFF_DEFS[bi].unit + ')') : '');
+        }
+        return k;
+      }
+      function buildGearDescriptionHtml(it) {
+        var eff = getItemEffectiveStats(it);
+        var tNames = ['Iron (Tier 1)', 'Steel (Tier 2)', 'Mithril (Tier 3)', 'Astral (Tier 4)'];
+        var toolInfo = it.toolKind
+          ? ('<div><b>Tool Capability:</b> ' + it.toolKind.toUpperCase() + ' — ' + (tNames[it.toolTier || 0] || 'Tier 1') + (it.toolKind === 'axe' ? ' (Chops matching & lower timber tiers)' : ' (Mines matching & lower ore veins)') + '</div>')
+          : '';
+        var statLines = Object.keys(eff).map(function (k) {
+          return '<li>' + getStatFriendlyLabel(k) + ': <b style="color:#4ade80">+' + eff[k] + '</b></li>';
+        }).join('');
+        var upNote = (it.upgradeLv || 0) < 10
+          ? ('Can be tempered up to +10 at any Town Blacksmith Forge (+12% all stats per level). Current: +' + (it.upgradeLv || 0) + '.')
+          : 'Fully tempered to Maximum +10 Mythic perfection!';
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<strong style="color:' + (RARITY_COLORS[it.rarity] || '#fff') + ';font-size:14px;">' + it.name + (it.upgradeLv ? ' [+' + it.upgradeLv + ']' : '') + '</strong>' +
+          '<button type="button" class="pill-btn" id="close-desc-btn">Close</button></div>' +
+          '<div style="color:#cbd5e1;font-size:11.5px;margin:4px 0;">Slot: <b>' + it.slot.toUpperCase() + '</b> · Rarity: <b>' + it.rarity.toUpperCase() + '</b> · Item Lv <b>' + (it.level || 1) + '</b> · Sell Value: <b style="color:#fde047">' + getGearSellPrice(it) + 'g</b></div>' +
+          toolInfo +
+          '<ul style="margin:6px 0 6px 18px;padding:0;font-size:11.5px;">' + (statLines || '<li>Base utility gear</li>') + '</ul>' +
+          '<div style="font-size:11px;color:#94a3b8;">' + upNote + '</div>';
+      }
+
+      if (kind === 'equip') {
+        title.textContent = 'Equipment, Comparison & Active Buffs';
+
+        // 1. Live Active Buffs & Combat Summary
+        var buffSec = document.createElement('div'); buffSec.className = 'wiki-section';
+        var pLvEq = getPrayerLevel();
+        var activePrNames = (RS && RS.PRAYERS ? RS.PRAYERS : []).filter(function (p) { return !!(state.activePrayers && state.activePrayers[p.id]); }).map(function (p) { return p.icon + ' ' + p.name; });
+        var activePotNames = [];
+        if (state.activeBuffs) {
+          Object.keys(state.activeBuffs).forEach(function (bk) {
+            if (state.activeBuffs[bk] > 0) activePotNames.push(bk.replace('Buff', '') + ' (' + Math.ceil(state.activeBuffs[bk]) + 's)');
+          });
+        }
+        buffSec.innerHTML = '<h4>⚔️ Active Combat Stats & Buffs</h4>';
+        var bStrip = document.createElement('div'); bStrip.className = 'buff-strip'; bStrip.style.marginBottom = '4px';
+        [
+          '⚔️ ATK ' + Math.round(buffs.atk || 0),
+          '🛡️ ARM ' + Math.round(buffs.armor || 0),
+          '❤️ HP ' + state.maxHp,
+          '🔮 MP ' + state.maxMp,
+          '🎯 Crit ' + Math.round((buffs.critChance || 0) * 10) / 10 + '% (+' + Math.round(buffs.critDmg || 50) + '%)',
+          '🩸 Lifesteal ' + Math.round((buffs.lifesteal || 0) * 10) / 10 + '%',
+          '🍀 Loot Luck +' + Math.round((buffs.lootLuck || 0) * 10) / 10 + '%',
+          '✨ Spell +' + Math.round(buffs.spellPower || 0) + '%',
+          '👑 Boss/Dragon +' + Math.round(buffs.bossDmg || 0) + '%',
+          '👟 Move +' + Math.round(buffs.moveSpeed || 0) + '%',
+          '🪓 Wood +' + Math.round(buffs.woodYield || 0) + '% · ⛏️ Ore +' + Math.round(buffs.oreYield || 0) + '%',
+          '🙏 Prayer Lv ' + pLvEq + (activePrNames.length ? (' · ' + activePrNames.join(', ')) : ''),
+          '💀 Arise Max ' + getAriseMaxSlots() + ' · SoulCap ' + getSoulCaptureChancePct({ realm: state.realm }) + '%'
+        ].forEach(function (txt) {
+          var sp = document.createElement('span'); sp.className = 'buff-chip'; sp.textContent = txt; bStrip.appendChild(sp);
+        });
+        if (activePotNames.length) {
+          var pChip = document.createElement('span'); pChip.className = 'buff-chip'; pChip.style.color = '#4ade80';
+          pChip.textContent = '🧪 Active Tonics: ' + activePotNames.join(', ');
+          bStrip.appendChild(pChip);
+        }
+        buffSec.appendChild(bStrip);
+        body.appendChild(buffSec);
+
+        // 2. Equipped Loadout Strip (8 slots)
         var eqStrip = document.createElement('div'); eqStrip.className = 'buff-strip';
         SLOT_DEFS.forEach(function (sd) {
           var it = getEquippedItem(sd.id);
           var c = document.createElement('span'); c.className = 'buff-chip';
-          c.textContent = sd.icon + ' ' + sd.label + ': ' + (it ? (it.name + (it.upgradeLv ? ' [+' + it.upgradeLv + ']' : '')) : 'None');
+          c.style.cursor = 'pointer';
+          c.textContent = sd.icon + ' ' + sd.label + ': ' + (it ? (it.name + (it.upgradeLv ? ' [+' + it.upgradeLv + ']' : '')) : 'Empty');
           if (it && it.rarity === 'cosmic') c.classList.add('cosmic-text');
+          c.onclick = function () {
+            equipUiState.slotFilter = equipUiState.slotFilter === sd.id ? 'all' : sd.id;
+            if (it) equipUiState.descUid = it.uid;
+            openModal('equip');
+          };
           eqStrip.appendChild(c);
         });
         body.appendChild(eqStrip);
 
-        // Quick Material / Seed / Herb / Tool summary strip
-        var matStrip = document.createElement('div'); matStrip.className = 'buff-strip';
-        var bAxe = getBestToolTier('axe'), bPick = getBestToolTier('pickaxe');
-        var tNames = ['Iron', 'Steel', 'Mithril', 'Astral'];
-        [
-          '🪓 Axe: ' + (bAxe.tier >= 0 ? tNames[bAxe.tier] : 'None'),
-          '⛏️ Pick: ' + (bPick.tier >= 0 ? tNames[bPick.tier] : 'None'),
-          '🌱 Seeds: ' + Object.keys(state.seeds || {}).reduce(function (a, k) { return a + (state.seeds[k] || 0); }, 0),
-          '🌿 Herbs: ' + Object.keys(state.herbs || {}).reduce(function (a, k) { return a + (state.herbs[k] || 0); }, 0),
-          '🦴 Mats: ' + Object.keys(state.upgradeMats || {}).reduce(function (a, k) { return a + (state.upgradeMats[k] || 0); }, 0),
-          '🍖 Fish: ' + getTotalCookedFishCount()
-        ].forEach(function (txt) {
-          var sp = document.createElement('span'); sp.className = 'buff-chip'; sp.textContent = txt; matStrip.appendChild(sp);
-        });
-        body.appendChild(matStrip);
+        // 3. Toolbar: Slot Filter + Select Multiple + Bag Shortcut
+        var tBar = document.createElement('div'); tBar.className = 'pill-bar';
+        var multiBtn = document.createElement('button'); multiBtn.type = 'button'; multiBtn.id = 'btn-equip-multi';
+        multiBtn.className = 'pill-btn' + (equipUiState.multiMode ? ' active' : '');
+        multiBtn.textContent = equipUiState.multiMode ? '☑️ Select Multiple: ON' : '☐ Select Multiple';
+        multiBtn.onclick = function () {
+          equipUiState.multiMode = !equipUiState.multiMode;
+          if (!equipUiState.multiMode) equipUiState.selected = {};
+          openModal('equip');
+        };
+        tBar.appendChild(multiBtn);
 
+        var slotSel = document.createElement('select'); slotSel.className = 'filter-select';
+        var oAll = document.createElement('option'); oAll.value = 'all'; oAll.textContent = 'All Gear Slots (' + state.inventory.length + ')'; slotSel.appendChild(oAll);
+        SLOT_DEFS.forEach(function (sd) {
+          var o = document.createElement('option'); o.value = sd.id; o.textContent = sd.icon + ' ' + sd.label; slotSel.appendChild(o);
+        });
+        slotSel.value = equipUiState.slotFilter || 'all';
+        slotSel.onchange = function () { equipUiState.slotFilter = slotSel.value; openModal('equip'); };
+        tBar.appendChild(slotSel);
+
+        var bagJump = document.createElement('button'); bagJump.type = 'button'; bagJump.className = 'pill-btn';
+        bagJump.textContent = '🎒 Open Bag';
+        bagJump.onclick = function () { openModal('bag'); };
+        tBar.appendChild(bagJump);
+        body.appendChild(tBar);
+
+        // 4. Multi-Select Bulk Action Bar
+        if (equipUiState.multiMode) {
+          var selUids = Object.keys(equipUiState.selected).filter(function (u) {
+            return equipUiState.selected[u] && state.inventory.some(function (x) { return x.uid === u; });
+          });
+          var selUnequipped = selUids.filter(function (u) {
+            var it = state.inventory.find(function (x) { return x.uid === u; });
+            return it && state.equipped[it.slot] !== it.uid;
+          });
+          var totalSellVal = selUnequipped.reduce(function (acc, u) {
+            var it = state.inventory.find(function (x) { return x.uid === u; });
+            return acc + (it ? getGearSellPrice(it) : 0);
+          }, 0);
+          var mBar = document.createElement('div'); mBar.className = 'multi-bar';
+          var mLbl = document.createElement('strong'); mLbl.style.fontSize = '12px'; mLbl.textContent = 'Selected: ' + selUids.length;
+          mBar.appendChild(mLbl);
+
+          var bSelAll = document.createElement('button'); bSelAll.type = 'button'; bSelAll.className = 'pill-btn';
+          bSelAll.textContent = 'Select Unequipped';
+          bSelAll.onclick = function () {
+            state.inventory.forEach(function (it) {
+              if (state.equipped[it.slot] !== it.uid) equipUiState.selected[it.uid] = true;
+            });
+            openModal('equip');
+          };
+          mBar.appendChild(bSelAll);
+
+          var bClr = document.createElement('button'); bClr.type = 'button'; bClr.className = 'pill-btn';
+          bClr.textContent = 'Clear';
+          bClr.onclick = function () { equipUiState.selected = {}; openModal('equip'); };
+          mBar.appendChild(bClr);
+
+          if (selUids.length === 2) {
+            var bCmp2 = document.createElement('button'); bCmp2.type = 'button'; bCmp2.className = 'pill-btn active';
+            bCmp2.textContent = '⚖️ Compare 2 Selected';
+            bCmp2.onclick = function () {
+              equipUiState.compareUid = selUids[0];
+              equipUiState.compareSecondUid = selUids[1];
+              openModal('equip');
+            };
+            mBar.appendChild(bCmp2);
+          }
+
+          var bSellSel = document.createElement('button'); bSellSel.type = 'button'; bSellSel.className = 'pill-btn danger';
+          bSellSel.disabled = selUnequipped.length === 0;
+          bSellSel.textContent = '🪙 Sell Selected (+' + totalSellVal + 'g)';
+          bSellSel.onclick = function () {
+            if (!selUnequipped.length) return;
+            var dropSet = {}; selUnequipped.forEach(function (u) { dropSet[u] = true; });
+            state.inventory = state.inventory.filter(function (it) { return !dropSet[it.uid]; });
+            state.gold += totalSellVal;
+            equipUiState.selected = {};
+            saveGame(); updateHUD();
+            showToast('Sold ' + selUnequipped.length + ' gear items for +' + totalSellVal + 'g!', 2200);
+            openModal('equip');
+          };
+          mBar.appendChild(bSellSel);
+
+          var bSalv = document.createElement('button'); bSalv.type = 'button'; bSalv.className = 'pill-btn';
+          bSalv.disabled = selUnequipped.length === 0;
+          bSalv.textContent = '🔨 Salvage (+Mats)';
+          bSalv.onclick = function () {
+            if (!selUnequipped.length) return;
+            var dropSet = {}; var gainedShards = 0; var gainedFangs = 0;
+            selUnequipped.forEach(function (u) {
+              dropSet[u] = true;
+              var it = state.inventory.find(function (x) { return x.uid === u; });
+              if (it && RARITY_ORDER.indexOf(it.rarity) >= 2) gainedShards += 1;
+              else gainedFangs += 1;
+            });
+            state.inventory = state.inventory.filter(function (it) { return !dropSet[it.uid]; });
+            state.upgradeMats.mat_fang = (state.upgradeMats.mat_fang || 0) + gainedFangs;
+            state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + gainedShards;
+            equipUiState.selected = {};
+            saveGame(); updateHUD();
+            showToast('Salvaged ' + selUnequipped.length + ' gear -> +' + gainedFangs + ' Fangs, +' + gainedShards + ' Shards!', 2400);
+            openModal('equip');
+          };
+          mBar.appendChild(bSalv);
+          body.appendChild(mBar);
+        }
+
+        // 5. Side-by-Side Equipment Comparison Panel
+        var candItem = equipUiState.compareUid ? state.inventory.find(function (x) { return x.uid === equipUiState.compareUid; }) : null;
+        if (candItem) {
+          var baseItem = equipUiState.compareSecondUid
+            ? state.inventory.find(function (x) { return x.uid === equipUiState.compareSecondUid; })
+            : getEquippedItem(candItem.slot);
+          var cPanel = document.createElement('div'); cPanel.className = 'compare-panel';
+          var candStats = getItemEffectiveStats(candItem);
+          var baseStats = baseItem ? getItemEffectiveStats(baseItem) : {};
+          var allKeys = {};
+          Object.keys(candStats).forEach(function (k) { allKeys[k] = true; });
+          Object.keys(baseStats).forEach(function (k) { allKeys[k] = true; });
+
+          var deltaRows = Object.keys(allKeys).map(function (k) {
+            var nv = candStats[k] || 0;
+            var ov = baseStats[k] || 0;
+            var diff = +(nv - ov).toFixed(2);
+            var cls = diff > 0 ? 'stat-pos' : (diff < 0 ? 'stat-neg' : 'stat-eq');
+            var sign = diff > 0 ? '+' : '';
+            return '<div>' + getStatFriendlyLabel(k) + ': <b>' + nv + '</b> <span class="' + cls + '">(' + sign + diff + ' vs ' + ov + ')</span></div>';
+          }).join('');
+
+          cPanel.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<strong style="color:#fde047;">⚖️ Equipment Comparison (' + candItem.slot.toUpperCase() + ')</strong>' +
+              '<button type="button" class="pill-btn" id="close-cmp-btn">Close</button>' +
+            '</div>' +
+            '<div class="compare-grid">' +
+              '<div class="compare-col"><div style="color:#94a3b8;font-size:10px;">' + (equipUiState.compareSecondUid ? 'ITEM B' : 'CURRENTLY EQUIPPED') + '</div>' +
+                '<strong style="color:' + (baseItem ? (RARITY_COLORS[baseItem.rarity] || '#fff') : '#94a3b8') + '">' + (baseItem ? (baseItem.name + (baseItem.upgradeLv ? ' [+' + baseItem.upgradeLv + ']' : '')) : 'None Equipped') + '</strong>' +
+                '<div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">' + (baseItem ? (baseItem.rarity.toUpperCase() + ' · Lv ' + baseItem.level) : 'Empty Slot') + '</div>' +
+              '</div>' +
+              '<div class="compare-col" style="border-color:#38bdf8;"><div style="color:#7dd3fc;font-size:10px;">COMPARED ITEM</div>' +
+                '<strong style="color:' + (RARITY_COLORS[candItem.rarity] || '#fff') + '">' + candItem.name + (candItem.upgradeLv ? ' [+' + candItem.upgradeLv + ']' : '') + '</strong>' +
+                '<div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">' + candItem.rarity.toUpperCase() + ' · Lv ' + candItem.level + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="margin-top:6px;font-size:11.5px;line-height:1.45;">' + (deltaRows || '<div>Identical base stats</div>') + '</div>';
+          var cmpEqBtn = document.createElement('button'); cmpEqBtn.type = 'button'; cmpEqBtn.className = 'pill-btn active';
+          cmpEqBtn.style.marginTop = '6px';
+          cmpEqBtn.textContent = state.equipped[candItem.slot] === candItem.uid ? '✅ Currently Equipped' : ('Equip ' + candItem.name);
+          cmpEqBtn.disabled = state.equipped[candItem.slot] === candItem.uid;
+          cmpEqBtn.onclick = function () {
+            state.equipped[candItem.slot] = candItem.uid;
+            recomputeBuffs(); syncEquippedRigColors(); saveGame(); updateHUD();
+            openModal('equip');
+          };
+          cPanel.appendChild(cmpEqBtn);
+          body.appendChild(cPanel);
+          var closeCmp = cPanel.querySelector('#close-cmp-btn');
+          if (closeCmp) closeCmp.onclick = function () { equipUiState.compareUid = null; equipUiState.compareSecondUid = null; openModal('equip'); };
+        }
+
+        // 6. Equipment Description Drawer
+        var descGear = equipUiState.descUid ? state.inventory.find(function (x) { return x.uid === equipUiState.descUid; }) : null;
+        if (descGear) {
+          var dBox = document.createElement('div'); dBox.className = 'desc-drawer';
+          dBox.innerHTML = buildGearDescriptionHtml(descGear);
+          body.appendChild(dBox);
+          var cdb = dBox.querySelector('#close-desc-btn');
+          if (cdb) cdb.onclick = function () { equipUiState.descUid = null; openModal('equip'); };
+        }
+
+        // 7. Equipment Cards Grid
+        var shownGear = state.inventory.filter(function (it) {
+          return (equipUiState.slotFilter === 'all') || it.slot === equipUiState.slotFilter;
+        });
         var grid = document.createElement('div'); grid.className = 'grid-cards';
-        state.inventory.forEach(function (it) {
+        shownGear.forEach(function (it) {
           var isEq = state.equipped[it.slot] === it.uid;
-          var card = document.createElement('div'); card.className = 'card' + (isEq ? ' equipped' : '');
+          var isSel = !!(equipUiState.multiMode && equipUiState.selected[it.uid]);
+          var card = document.createElement('div'); card.className = 'card' + (isEq ? ' equipped' : '') + (isSel ? ' selected' : '');
           var nm = document.createElement('div'); nm.style.fontWeight = '800';
           nm.textContent = it.name + (it.upgradeLv ? ' [+' + it.upgradeLv + ']' : '');
           if (it.rarity === 'cosmic') nm.classList.add('cosmic-text');
@@ -3889,22 +4327,346 @@
           var eff = getItemEffectiveStats(it);
           var stTxt = document.createElement('div'); stTxt.style.fontSize = '11px';
           stTxt.textContent = Object.keys(eff).map(function (k) { return k + ' +' + eff[k]; }).join(', ');
+          card.appendChild(nm); card.appendChild(meta); card.appendChild(stTxt);
+
+          var row = document.createElement('div'); row.className = 'btn-row-sm';
+          if (equipUiState.multiMode) {
+            var sBtn = document.createElement('button'); sBtn.type = 'button';
+            sBtn.style.background = isSel ? '#0284c7' : '#334155';
+            sBtn.textContent = isSel ? '☑ Selected' : '☐ Select';
+            sBtn.onclick = function () {
+              if (equipUiState.selected[it.uid]) delete equipUiState.selected[it.uid];
+              else equipUiState.selected[it.uid] = true;
+              openModal('equip');
+            };
+            row.appendChild(sBtn);
+          }
+
           var eqBtn = document.createElement('button'); eqBtn.type = 'button'; eqBtn.textContent = isEq ? 'Equipped' : 'Equip';
-          eqBtn.onclick = function () { state.equipped[it.slot] = it.uid; recomputeBuffs(); syncEquippedRigColors(); saveGame(); openModal('bag'); updateHUD(); };
-          card.appendChild(nm); card.appendChild(meta); card.appendChild(stTxt); card.appendChild(eqBtn);
-          if (!isEq) {
+          eqBtn.disabled = isEq;
+          eqBtn.onclick = function () { state.equipped[it.slot] = it.uid; recomputeBuffs(); syncEquippedRigColors(); saveGame(); openModal('equip'); updateHUD(); };
+          row.appendChild(eqBtn);
+
+          var cmpBtn = document.createElement('button'); cmpBtn.type = 'button'; cmpBtn.style.background = '#4338ca';
+          cmpBtn.textContent = 'Compare';
+          cmpBtn.onclick = function () { equipUiState.compareUid = it.uid; equipUiState.compareSecondUid = null; openModal('equip'); };
+          row.appendChild(cmpBtn);
+
+          var descBtn = document.createElement('button'); descBtn.type = 'button'; descBtn.style.background = '#1e3a5f';
+          descBtn.textContent = 'Description';
+          descBtn.onclick = function () { equipUiState.descUid = it.uid; openModal('equip'); };
+          row.appendChild(descBtn);
+
+          if (!isEq && !equipUiState.multiMode) {
             var sell = document.createElement('button'); sell.type = 'button';
-            var val = Math.round(10 * (RARITY_MULT[it.rarity] || 1) * (1 + it.level * 0.25) * (1 + (it.upgradeLv || 0) * 0.3));
+            var val = getGearSellPrice(it);
             sell.textContent = 'Sell (' + val + 'g)'; sell.style.background = '#78350f';
             sell.onclick = function () {
               state.inventory = state.inventory.filter(function (x) { return x.uid !== it.uid; });
-              state.gold += val; saveGame(); openModal('bag'); updateHUD();
+              state.gold += val; saveGame(); openModal('equip'); updateHUD();
             };
-            card.appendChild(sell);
+            row.appendChild(sell);
           }
+          card.appendChild(row);
           grid.appendChild(card);
         });
         body.appendChild(grid);
+        return;
+      }
+
+      if (kind === 'bag') {
+        title.textContent = 'Bag & Supplies (Non-Equipment Items)';
+
+        // Build unified list of ALL non-equipment items in the Bag
+        var bagEntries = [];
+        if ((state.potions || 0) > 0) {
+          bagEntries.push({
+            key: 'pot_hp', cat: 'food', icon: '🧪', name: 'Field Health Potion', qty: state.potions, color: '#f87171', unitGold: 12,
+            short: 'Restores 45%+ Max HP instantly in combat.',
+            desc: 'A concentrated crimson healing elixir brewed from Meadowleaf & Bloodroot herbs. Drink anytime via the POT button or hotkey H to restore 45% (scaled by Heal Power) of your Max HP. Obtained from monsters, chests, Herbalist stalls, and Herblore.',
+            actionLabel: 'Drink 1',
+            onAction: function () { usePotion(); openModal('bag'); }
+          });
+        }
+        // Buryable Soul Remains & Dragon Bones
+        (RS && RS.SOUL_REMAINS ? RS.SOUL_REMAINS : []).forEach(function (sr) {
+          var q = (state.soulRemains && state.soulRemains[sr.id]) || 0;
+          if (q <= 0) return;
+          bagEntries.push({
+            key: 'soul_' + sr.id, cat: 'souls', soulId: sr.id, icon: sr.icon, name: sr.name, qty: q, color: sr.color, unitGold: sr.gold,
+            short: 'Bury for +' + sr.prayerXp + ' Prayer XP & +' + sr.spiritRestore + ' Spirit.',
+            desc: sr.desc + ' Tier ' + sr.tier + ' soul remains. Sell value: ' + sr.gold + 'g each. Burying souls trains Prayer from Level 0 upward and unlocks Protection Prayers on your combat bar!',
+            actionLabel: '🙏 Bury 1',
+            onAction: function () { burySoulRemains(sr.id, 1); openModal('bag'); },
+            onSellAll: function () {
+              var earned = (state.soulRemains[sr.id] || 0) * sr.gold;
+              delete state.soulRemains[sr.id];
+              return earned;
+            }
+          });
+        });
+        // Cooked Fish
+        Object.keys(state.cookedFish || {}).forEach(function (fid) {
+          var q = state.cookedFish[fid] || 0; if (q <= 0) return;
+          var fs = (RS && RS.FISH_SPECIES) ? RS.FISH_SPECIES.find(function (f) { return f.id === fid; }) : null;
+          if (!fs) return;
+          bagEntries.push({
+            key: 'cfish_' + fid, cat: 'food', icon: '🍖', name: 'Cooked ' + fs.name, qty: q, color: RARITY_COLORS[fs.rarity] || '#4ade80', unitGold: Math.round(fs.gold * 1.25),
+            short: 'Heals +' + fs.heal + ' HP · ' + fs.rarity.toUpperCase(),
+            desc: 'Perfectly roasted ' + fs.name + ' (Fishing Lv ' + fs.reqLv + ' · Cooking Lv ' + fs.cookLv + '). Eating restores +' + fs.heal + ' HP (boosted by Heal Power). Tap EAT on the HUD or Eat here. Value: ' + Math.round(fs.gold * 1.25) + 'g each.',
+            actionLabel: 'Eat 1 (+' + fs.heal + ' HP)',
+            onAction: function () {
+              if (state.hp >= state.maxHp) { showToast('HP already full!'); return; }
+              state.cookedFish[fid] -= 1; if (state.cookedFish[fid] <= 0) delete state.cookedFish[fid];
+              state.hp = Math.min(state.maxHp, state.hp + Math.round(fs.heal * (1 + (buffs.potPower || 0) / 100)));
+              saveGame(); updateHUD(); openModal('bag');
+            },
+            onSellAll: function () {
+              var earned = (state.cookedFish[fid] || 0) * Math.round(fs.gold * 1.25);
+              delete state.cookedFish[fid];
+              return earned;
+            }
+          });
+        });
+        // Raw Fish
+        Object.keys(state.rawFish || {}).forEach(function (fid) {
+          var q = state.rawFish[fid] || 0; if (q <= 0) return;
+          var fs = (RS && RS.FISH_SPECIES) ? RS.FISH_SPECIES.find(function (f) { return f.id === fid; }) : null;
+          if (!fs) return;
+          bagEntries.push({
+            key: 'rfish_' + fid, cat: 'food', icon: '🐟', name: 'Raw ' + fs.name, qty: q, color: RARITY_COLORS[fs.rarity] || '#93c5fd', unitGold: fs.gold,
+            short: 'Cook Lv ' + fs.cookLv + ' -> Heals +' + fs.heal + ' HP',
+            desc: 'Freshly caught raw ' + fs.name + ' (' + fs.method.toUpperCase() + ' method, Fishing Lv ' + fs.reqLv + '). Cook over a City Hearth or Wild Campfire (Cooking Lv ' + fs.cookLv + ') for +' + fs.cookXp + ' Cooking XP and +' + fs.heal + ' HP food! Sells for ' + fs.gold + 'g each.',
+            actionLabel: '🔥 Cook 1',
+            onAction: function () { cookRawFish(fid); openModal('bag'); },
+            onSellAll: function () {
+              var earned = (state.rawFish[fid] || 0) * fs.gold;
+              delete state.rawFish[fid];
+              return earned;
+            }
+          });
+        });
+        // Upgrade Materials
+        (RS && RS.UPGRADE_MATS ? RS.UPGRADE_MATS : []).forEach(function (um) {
+          var q = (state.upgradeMats && state.upgradeMats[um.id]) || 0; if (q <= 0) return;
+          var price = um.tier * 18;
+          bagEntries.push({
+            key: 'mat_' + um.id, cat: 'mats', icon: um.icon, name: um.name, qty: q, color: um.color, unitGold: price,
+            short: 'Tier ' + um.tier + ' Town Forge Tempering Material',
+            desc: um.desc + ' Bring to any Town Blacksmith Forge or Castle Armorer to temper gear (+12% all stats per level). Sell value: ' + price + 'g each.',
+            onSellAll: function () {
+              var earned = (state.upgradeMats[um.id] || 0) * price;
+              state.upgradeMats[um.id] = 0;
+              return earned;
+            }
+          });
+        });
+        // Seeds
+        (RS && RS.SEEDS ? RS.SEEDS : []).forEach(function (sd) {
+          var q = (state.seeds && state.seeds[sd.id]) || 0; if (q <= 0) return;
+          bagEntries.push({
+            key: 'seed_' + sd.id, cat: 'farm', icon: '🌱', name: sd.name, qty: q, color: sd.tint, unitGold: sd.gold,
+            short: 'Farm Lv ' + sd.reqLv + ' · Grows in ' + sd.growSec + 's',
+            desc: 'Plant ' + sd.name + ' in any Town or Castle Soil Plot (requires Farming Lv ' + sd.reqLv + '). Matures in ' + sd.growSec + ' seconds through 4 visual growth stages and yields ' + sd.minYield + '-' + sd.maxYield + ' fresh Herbs (+' + sd.xpHarvest + ' Farming XP). Value: ' + sd.gold + 'g each.',
+            actionLabel: '🌾 Farm Plots',
+            onAction: function () { openModal('skills', 'farm'); },
+            onSellAll: function () {
+              var earned = (state.seeds[sd.id] || 0) * sd.gold;
+              state.seeds[sd.id] = 0;
+              return earned;
+            }
+          });
+        });
+        // Herbs
+        (RS && RS.HERBS ? RS.HERBS : []).forEach(function (hb) {
+          var q = (state.herbs && state.herbs[hb.id]) || 0; if (q <= 0) return;
+          bagEntries.push({
+            key: 'herb_' + hb.id, cat: 'farm', icon: '🌿', name: hb.name, qty: q, color: hb.color, unitGold: 16,
+            short: 'Herblore Potion Brewing Ingredient',
+            desc: 'Freshly harvested ' + hb.name + '. Combine herbs in Skills -> Farm & Brew to distill Health Potions, Sunsage Prayer Incense, Ironweed Bastion Flasks, Berserk Vials, and Fortune Elixirs. Value: 16g each.',
+            actionLabel: '⚗️ Brew Potions',
+            onAction: function () { openModal('skills', 'farm'); },
+            onSellAll: function () {
+              var earned = (state.herbs[hb.id] || 0) * 16;
+              state.herbs[hb.id] = 0;
+              return earned;
+            }
+          });
+        });
+        // Tree Logs by Tier & Mined Ore
+        (RS && RS.LOG_TYPES ? RS.LOG_TYPES : []).forEach(function (lt) {
+          var q = (state.logsByTier && state.logsByTier[lt.id]) || 0; if (q <= 0) return;
+          bagEntries.push({
+            key: 'log_' + lt.id, cat: 'logs', icon: '🪵', name: lt.name, qty: q, color: lt.color, unitGold: lt.gold,
+            short: 'Woodcutting Lv ' + lt.wcLv + ' · Campfire, Hafts, Forge or Sell',
+            desc: lt.name + ' (Axe Tier ' + (lt.toolTier + 1) + ', Woodcutting Lv ' + lt.wcLv + '). Can be used 4 ways: Kindle Wild Campfires (+' + lt.fmXp + ' Firemaking XP), Carve Tempered Shards, Forge equipment in Towns, or Sell for ' + lt.gold + 'g each.',
+            actionLabel: '🔥 Campfire',
+            onAction: function () { if (lightWildCampfire()) closeModal(); },
+            onSellAll: function () {
+              var c = state.logsByTier[lt.id] || 0;
+              state.logsByTier[lt.id] = 0;
+              state.wood = Math.max(0, state.wood - c);
+              return c * lt.gold;
+            }
+          });
+        });
+        if ((state.ore || 0) > 0) {
+          bagEntries.push({
+            key: 'ore_all', cat: 'logs', icon: '⛏️', name: 'Mined Ore Chunks', qty: state.ore, color: '#94a3b8', unitGold: 11,
+            short: 'Smelted at Town Forges into Weapons, Shields & Armor',
+            desc: 'Raw metallic ore mined from realm veins using your Pickaxe. Take to any Town Blacksmith Forge or Castle Citadel Armorer to craft higher-tier Axes, Pickaxes, Shields, and Cuirasses, or sell for 11g each.',
+            onSellAll: function () {
+              var earned = (state.ore || 0) * 11;
+              state.ore = 0;
+              return earned;
+            }
+          });
+        }
+
+        // Toolbar: Category Filters + Select Multiple + Equip Shortcut
+        var bBar = document.createElement('div'); bBar.className = 'pill-bar';
+        var bMulti = document.createElement('button'); bMulti.type = 'button'; bMulti.id = 'btn-bag-multi';
+        bMulti.className = 'pill-btn' + (bagUiState.multiMode ? ' active' : '');
+        bMulti.textContent = bagUiState.multiMode ? '☑️ Select Multiple: ON' : '☐ Select Multiple';
+        bMulti.onclick = function () {
+          bagUiState.multiMode = !bagUiState.multiMode;
+          if (!bagUiState.multiMode) bagUiState.selected = {};
+          openModal('bag');
+        };
+        bBar.appendChild(bMulti);
+
+        [['all','All (' + bagEntries.length + ')'], ['souls','🙏 Souls'], ['food','🍖 Food/Pots'], ['mats','🦴 Upgrade Mats'], ['farm','🌿 Seeds/Herbs'], ['logs','🪵 Logs/Ore']].forEach(function (pair) {
+          var fb = document.createElement('button'); fb.type = 'button';
+          fb.className = 'pill-btn' + (bagUiState.catFilter === pair[0] ? ' active' : '');
+          fb.textContent = pair[1];
+          fb.onclick = function () { bagUiState.catFilter = pair[0]; openModal('bag'); };
+          bBar.appendChild(fb);
+        });
+
+        var eqJump = document.createElement('button'); eqJump.type = 'button'; eqJump.className = 'pill-btn';
+        eqJump.textContent = '⚔️ Open Equip';
+        eqJump.onclick = function () { openModal('equip'); };
+        bBar.appendChild(eqJump);
+        body.appendChild(bBar);
+
+        var shownBag = bagEntries.filter(function (e) { return bagUiState.catFilter === 'all' || e.cat === bagUiState.catFilter; });
+
+        // Multi-Select Bulk Action Bar for Bag
+        if (bagUiState.multiMode) {
+          var selEntries = shownBag.filter(function (e) { return !!bagUiState.selected[e.key]; });
+          var selSellGold = selEntries.reduce(function (acc, e) { return acc + (e.onSellAll ? e.qty * e.unitGold : 0); }, 0);
+          var selSouls = selEntries.filter(function (e) { return !!e.soulId; });
+          var bmBar = document.createElement('div'); bmBar.className = 'multi-bar';
+          var bmLbl = document.createElement('strong'); bmLbl.style.fontSize = '12px'; bmLbl.textContent = 'Selected: ' + selEntries.length;
+          bmBar.appendChild(bmLbl);
+
+          var bAll = document.createElement('button'); bAll.type = 'button'; bAll.className = 'pill-btn';
+          bAll.textContent = 'Select All';
+          bAll.onclick = function () { shownBag.forEach(function (e) { bagUiState.selected[e.key] = true; }); openModal('bag'); };
+          bmBar.appendChild(bAll);
+
+          var bClr2 = document.createElement('button'); bClr2.type = 'button'; bClr2.className = 'pill-btn';
+          bClr2.textContent = 'Clear';
+          bClr2.onclick = function () { bagUiState.selected = {}; openModal('bag'); };
+          bmBar.appendChild(bClr2);
+
+          if (selSouls.length) {
+            var bBurySel = document.createElement('button'); bBurySel.type = 'button'; bBurySel.className = 'pill-btn active';
+            bBurySel.textContent = '🙏 Bury Selected Souls';
+            bBurySel.onclick = function () {
+              selSouls.forEach(function (se) { burySoulRemains(se.soulId, se.qty); });
+              bagUiState.selected = {};
+              openModal('bag');
+            };
+            bmBar.appendChild(bBurySel);
+          }
+
+          var bSellBag = document.createElement('button'); bSellBag.type = 'button'; bSellBag.className = 'pill-btn danger';
+          bSellBag.disabled = selSellGold <= 0;
+          bSellBag.textContent = '🪙 Sell Selected (+' + selSellGold + 'g)';
+          bSellBag.onclick = function () {
+            var earned = 0;
+            selEntries.forEach(function (e) { if (e.onSellAll) earned += e.onSellAll(); });
+            if (earned > 0) {
+              state.gold += earned;
+              bagUiState.selected = {};
+              saveGame(); updateHUD();
+              showToast('Sold selected bag supplies for +' + earned + 'g!', 2200);
+              openModal('bag');
+            }
+          };
+          bmBar.appendChild(bSellBag);
+          body.appendChild(bmBar);
+        }
+
+        // Item Description Drawer (tells you all about the item!)
+        var descItem = bagUiState.descKey ? bagEntries.find(function (e) { return e.key === bagUiState.descKey; }) : null;
+        if (descItem) {
+          var dDraw = document.createElement('div'); dDraw.className = 'desc-drawer';
+          dDraw.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+              '<strong style="color:' + descItem.color + ';font-size:14px;">' + descItem.icon + ' ' + descItem.name + ' (x' + descItem.qty + ')</strong>' +
+              '<button type="button" class="pill-btn" id="close-bag-desc">Close</button>' +
+            '</div>' +
+            '<p style="margin:6px 0 4px;color:#e2e8f0;">' + descItem.desc + '</p>' +
+            '<div style="font-size:11px;color:#fde047;">Unit Value: ' + descItem.unitGold + 'g · Stack Value: ' + (descItem.unitGold * descItem.qty) + 'g</div>';
+          body.appendChild(dDraw);
+          var cb = dDraw.querySelector('#close-bag-desc');
+          if (cb) cb.onclick = function () { bagUiState.descKey = null; openModal('bag'); };
+        }
+
+        if (!shownBag.length) {
+          var empB = document.createElement('p'); empB.style.color = '#94a3b8';
+          empB.textContent = 'No items in this category yet. Gather wood/ore, catch fish, harvest herbs, or slay beasts & dragons for Souls and Upgrade Materials! (Your weapons & armor are in the Equip tab.)';
+          body.appendChild(empB);
+          return;
+        }
+
+        var bGrid = document.createElement('div'); bGrid.className = 'grid-cards';
+        shownBag.forEach(function (it) {
+          var isSel = !!(bagUiState.multiMode && bagUiState.selected[it.key]);
+          var card = document.createElement('div'); card.className = 'card' + (isSel ? ' selected' : '');
+          card.innerHTML =
+            '<strong style="color:' + it.color + '">' + it.icon + ' ' + it.name + ' <span style="color:#fde68a">x' + it.qty + '</span></strong>' +
+            '<span style="font-size:11px;color:#cbd5e1">' + it.short + '</span>';
+          var row = document.createElement('div'); row.className = 'btn-row-sm';
+          if (bagUiState.multiMode) {
+            var sb = document.createElement('button'); sb.type = 'button';
+            sb.style.background = isSel ? '#0284c7' : '#334155';
+            sb.textContent = isSel ? '☑ Selected' : '☐ Select';
+            sb.onclick = function () {
+              if (bagUiState.selected[it.key]) delete bagUiState.selected[it.key];
+              else bagUiState.selected[it.key] = true;
+              openModal('bag');
+            };
+            row.appendChild(sb);
+          }
+          var dBtn = document.createElement('button'); dBtn.type = 'button'; dBtn.style.background = '#1e3a5f';
+          dBtn.textContent = 'Description';
+          dBtn.onclick = function () { bagUiState.descKey = it.key; openModal('bag'); };
+          row.appendChild(dBtn);
+
+          if (it.actionLabel && it.onAction) {
+            var aBtn = document.createElement('button'); aBtn.type = 'button';
+            aBtn.textContent = it.actionLabel;
+            aBtn.onclick = it.onAction;
+            row.appendChild(aBtn);
+          }
+          if (it.onSellAll && !bagUiState.multiMode) {
+            var sBtn = document.createElement('button'); sBtn.type = 'button'; sBtn.style.background = '#78350f';
+            sBtn.textContent = 'Sell (' + (it.qty * it.unitGold) + 'g)';
+            sBtn.onclick = function () {
+              var earn = it.onSellAll();
+              state.gold += earn; saveGame(); updateHUD();
+              showToast('Sold ' + it.name + ' for +' + earn + 'g!');
+              openModal('bag');
+            };
+            row.appendChild(sBtn);
+          }
+          card.appendChild(row);
+          bGrid.appendChild(card);
+        });
+        body.appendChild(bGrid);
         return;
       }
 
@@ -4101,7 +4863,8 @@
           // Show 3-step Arise Talent progress card right inside Summons manager
           var tSec = document.createElement('div'); tSec.className = 'wiki-section';
           tSec.innerHTML = '<h4>Arise Summon Mastery (Available TP: ' + state.tp + ')</h4><p>Unlock nodes down the center Arise branch in Talents: <b>Soul Binder</b> (1 Summon & Roster), <b>Twin Vessel</b> (2 Summons), <b>Soul Resonance</b> (+16% Capture & Lifesteal), <b>Sovereign Pact</b> (Full 3 Summons at once).</p>';
-          var treeNodes = getSkillTreeNodes().filter(function (n) { return n.branch === 'Arise'; });
+          var ariseCoreIds = ['st_arise_1', 'st_arise_2', 'st_arise_3', 'st_arise_cap'];
+          var treeNodes = getSkillTreeNodes().filter(function (n) { return ariseCoreIds.indexOf(n.id) !== -1; });
           var nRow = document.createElement('div'); nRow.className = 'pill-bar';
           treeNodes.forEach(function (tn) {
             var owned = !!state.talents[tn.id];
@@ -4399,16 +5162,17 @@
           return;
         }
 
-        // Overview tab: all 9 skills
+        // Overview tab: all 10 skills including Prayer (starts Lv 0)
         var oGrid = document.createElement('div'); oGrid.className = 'grid-cards';
         [
+          ['prayer', '🙏 Prayer (Bury Souls & Quests)'],
           ['mining', '⛏️ Mining'], ['woodcutting', '🪓 Woodcutting'], ['smithing', '🔨 Smithing'],
           ['fishing', '🎣 Fishing'], ['cooking', '🍳 Cooking'], ['farming', '🌾 Farming'],
           ['herblore', '⚗️ Herblore'], ['firemaking', '🔥 Firemaking'], ['summoning', '💀 Arise / Summoning']
         ].forEach(function (pair) {
-          var s = skObj[pair[0]] || { level: 1, xp: 0 };
+          var s = skObj[pair[0]] || { level: pair[0] === 'prayer' ? 0 : 1, xp: 0 };
           var nxt = RS ? RS.skillXpToNext(s.level) : 70;
-          var c = document.createElement('div'); c.className = 'card';
+          var c = document.createElement('div'); c.className = 'card' + (pair[0] === 'prayer' ? ' equipped' : '');
           c.innerHTML = '<strong>' + pair[1] + ' · Lv ' + s.level + '</strong><span style="font-size:11px;color:#cbd5e1">XP: ' + s.xp + ' / ' + nxt + '</span>';
           oGrid.appendChild(c);
         });
@@ -4416,75 +5180,68 @@
         return;
       }
 
-      if (kind === 'prayers') {
-        title.textContent = 'Protection Prayers & Devotion (' + Math.round(state.prayer || 0) + ' / ' + (state.maxPrayer || 60) + ' Spirit)';
-        var pInfo = document.createElement('p'); pInfo.style.cssText = 'font-size:12px;color:#cbd5e1;margin-top:0;';
-        pInfo.textContent = 'Toggle Prayers active to shield against incoming Melee hits, Ranged/Magic bolts, or Boss AoE slams, or empower offense. Recharge Prayer Spirit at any glowing City Shrine.';
-        body.appendChild(pInfo);
-        var pGrid = document.createElement('div'); pGrid.className = 'grid-cards';
-        (RS && RS.PRAYERS ? RS.PRAYERS : []).forEach(function (pr) {
-          var active = !!state.activePrayers[pr.id];
-          var unlocked = state.level >= pr.reqLv;
-          var c = document.createElement('div'); c.className = 'card' + (active ? ' equipped' : '');
-          c.innerHTML = '<strong>' + pr.icon + ' ' + pr.name + ' <small style="color:#67e8f9">(' + pr.tag + ')</small></strong><span style="font-size:11px;color:#cbd5e1">' + pr.desc + '</span><span style="font-size:10px;color:#fde047">Req Lv ' + pr.reqLv + ' · Drain ' + pr.drain + '/s</span>';
-          var btn = document.createElement('button'); btn.type = 'button';
-          btn.disabled = !unlocked;
-          btn.textContent = !unlocked ? ('Unlock at Lv ' + pr.reqLv) : (active ? 'Prayer ON (Tap to Disable)' : 'Activate Prayer');
-          btn.onclick = function () {
-            if (!unlocked) return;
-            if (!active && (state.prayer || 0) <= 0.5) { showToast('No Prayer Spirit! Visit a City Shrine or drink Incense.', 2200); return; }
-            if (active) delete state.activePrayers[pr.id];
-            else state.activePrayers[pr.id] = true;
-            recomputeBuffs(); saveGame(); openModal('prayers'); updateHUD();
-          };
-          c.appendChild(btn); pGrid.appendChild(c);
-        });
-        body.appendChild(pGrid);
-        return;
-      }
-
       if (kind === 'wiki') {
-        var secs = (RS && RS.WIKI_SECTIONS) ? RS.WIKI_SECTIONS : [];
-        var wTab = subTab || (secs.some(function (s) { return s.id === activeModalTab; }) ? activeModalTab : (secs[0] ? secs[0].id : 'wiki_upgrade'));
-        activeModalTab = wTab;
-        title.textContent = 'Explorer Wiki & Codex';
+        var entries = (RS && RS.WIKI_ENTRIES) ? RS.WIKI_ENTRIES : [];
+        title.textContent = 'Explorer Wiki & Codex (' + entries.length + ' Guides)';
 
-        var wBar = document.createElement('div'); wBar.className = 'pill-bar';
-        secs.forEach(function (sec) {
-          var b = document.createElement('button'); b.type = 'button';
-          b.className = 'pill-btn' + (wTab === sec.id ? ' active' : '');
-          b.textContent = sec.tab;
-          b.onclick = function () { activeModalTab = sec.id; openModal('wiki', sec.id); };
-          wBar.appendChild(b);
+        var wSearch = document.createElement('input'); wSearch.className = 'search-input';
+        wSearch.placeholder = 'Search Wiki (dragons, forge, prayer, bury, fishing, equip, 1201)...';
+        wSearch.value = wikiFilter.search || '';
+        wSearch.oninput = function () { wikiFilter.search = wSearch.value; renderWikiList(); };
+        body.appendChild(wSearch);
+
+        var wCtrl = document.createElement('div'); wCtrl.className = 'pill-bar';
+        var cats = ['all'];
+        entries.forEach(function (e) { if (cats.indexOf(e.cat) === -1) cats.push(e.cat); });
+
+        var catSel = document.createElement('select'); catSel.className = 'filter-select';
+        cats.forEach(function (c) {
+          var o = document.createElement('option'); o.value = c;
+          o.textContent = c === 'all' ? 'All Categories' : c;
+          catSel.appendChild(o);
         });
-        body.appendChild(wBar);
+        catSel.value = wikiFilter.cat || 'all';
+        catSel.onchange = function () { wikiFilter.cat = catSel.value; renderWikiList(); };
+        wCtrl.appendChild(catSel);
 
-        var curSec = secs.find(function (s) { return s.id === wTab; }) || secs[0];
-        if (curSec) {
-          var hd = document.createElement('h4'); hd.style.margin = '4px 0 10px'; hd.style.color = '#fde047'; hd.textContent = curSec.title;
-          body.appendChild(hd);
-          curSec.items.forEach(function (it) {
-            var bx = document.createElement('div'); bx.className = 'wiki-section';
-            bx.innerHTML = '<h4>' + it.h + '</h4><p>' + it.b + '</p>';
-            body.appendChild(bx);
-          });
-        }
-        if (wTab === 'wiki_drops' && RS && RS.UPGRADE_MATS) {
-          var mBox = document.createElement('div'); mBox.className = 'wiki-section';
-          mBox.innerHTML = '<h4>Upgrade Material Quick Matrix</h4>' + RS.UPGRADE_MATS.map(function (m) {
-            return '<p><strong style="color:' + m.color + '">' + m.icon + ' ' + m.name + ':</strong> ' + m.desc + '</p>';
-          }).join('');
-          body.appendChild(mBox);
-        }
+        var tierSel = document.createElement('select'); tierSel.className = 'filter-select';
+        [['all','All Tiers'], ['Early','Early Game'], ['Mid','Mid Game'], ['Late','Late Game'], ['Boss','Boss / Dragon']].forEach(function (p) {
+          var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; tierSel.appendChild(o);
+        });
+        tierSel.value = wikiFilter.tier || 'all';
+        tierSel.onchange = function () { wikiFilter.tier = tierSel.value; renderWikiList(); };
+        wCtrl.appendChild(tierSel);
+
+        var sortSel = document.createElement('select'); sortSel.className = 'filter-select';
+        [
+          ['recommended', 'Sort: Recommended'],
+          ['az', 'Sort: Title A → Z'],
+          ['za', 'Sort: Title Z → A'],
+          ['lv_asc', 'Sort: Level Low → High'],
+          ['lv_desc', 'Sort: Level High → Low'],
+          ['cat', 'Sort: Category']
+        ].forEach(function (p) {
+          var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; sortSel.appendChild(o);
+        });
+        sortSel.value = wikiFilter.sort || 'recommended';
+        sortSel.onchange = function () { wikiFilter.sort = sortSel.value; renderWikiList(); };
+        wCtrl.appendChild(sortSel);
+        body.appendChild(wCtrl);
+
+        var wWrap = document.createElement('div'); wWrap.id = 'wiki-list-wrap';
+        body.appendChild(wWrap);
+        renderWikiList();
         return;
       }
 
       if (kind === 'talents') {
         var tree = getSkillTreeNodes();
-        title.textContent = 'Connected Skill Tree · ' + state.tp + ' TP Available';
+        var ownedCount = Object.keys(state.talents || {}).filter(function (k) { return !!state.talents[k]; }).length;
+        title.textContent = 'Skill Constellation (' + tree.length + ' Nodes · ' + ownedCount + ' Owned · ' + state.tp + ' TP)';
+
         var topRow = document.createElement('div'); topRow.className = 'pill-bar';
         var resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'pill-btn danger';
-        resetBtn.textContent = Date.now() < talentResetConfirmUntil ? 'Confirm Reset All TP?' : '♻️ Reset Skill Tree';
+        resetBtn.textContent = Date.now() < talentResetConfirmUntil ? 'Confirm Reset All TP?' : '♻️ Reset Tree';
         resetBtn.onclick = function () {
           if (Date.now() < talentResetConfirmUntil) {
             var refund = 0;
@@ -4498,11 +5255,53 @@
           }
         };
         topRow.appendChild(resetBtn);
+
         var ariseQuick = document.createElement('button'); ariseQuick.type = 'button'; ariseQuick.className = 'pill-btn';
-        ariseQuick.textContent = '💀 Manage Arise Summons (' + shadowAllies.length + '/' + getAriseMaxSlots() + ')';
+        ariseQuick.textContent = '💀 Arise Summons (' + shadowAllies.length + '/' + getAriseMaxSlots() + ')';
         ariseQuick.onclick = function () { openModal('skills', 'arise'); };
         topRow.appendChild(ariseQuick);
+
+        var fSel = document.createElement('select'); fSel.className = 'filter-select';
+        [['all','Show: All 1,201'], ['unlockable','Highlight: Unlockable'], ['owned','Highlight: Owned'], ['notable','Highlight: Notables & Keystones']].forEach(function (p) {
+          var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; fSel.appendChild(o);
+        });
+        fSel.value = talentUiState.filter || 'all';
+        fSel.onchange = function () { talentUiState.filter = fSel.value; renderTalentList(); };
+        topRow.appendChild(fSel);
         body.appendChild(topRow);
+
+        // Search across all 1,201 talent options
+        var tSearch = document.createElement('input'); tSearch.className = 'search-input';
+        tSearch.placeholder = 'Search 1,201 talents (lifesteal, loot, arise, dragon, prayer, fishing, crit)...';
+        tSearch.value = talentUiState.search || '';
+        tSearch.oninput = function () { talentUiState.search = tSearch.value; renderTalentList(); };
+        body.appendChild(tSearch);
+
+        // 8 Constellation Quick-Jump Domain Pills
+        var domBar = document.createElement('div'); domBar.className = 'pill-bar';
+        var allDomBtn = document.createElement('button'); allDomBtn.type = 'button';
+        allDomBtn.className = 'pill-btn' + (talentUiState.domain === 'All' ? ' active' : '');
+        allDomBtn.textContent = '🌟 Center (' + tree.length + ')';
+        allDomBtn.onclick = function () {
+          talentUiState.domain = 'All'; talentUiState.panX = 0; talentUiState.panY = 0; talentUiState.zoom = 0.72;
+          openModal('talents');
+        };
+        domBar.appendChild(allDomBtn);
+        (RS && RS.SKILL_DOMAINS ? RS.SKILL_DOMAINS : []).forEach(function (dom) {
+          var db = document.createElement('button'); db.type = 'button';
+          db.className = 'pill-btn' + (talentUiState.domain === dom.id ? ' active' : '');
+          db.textContent = dom.icon + ' ' + dom.id;
+          db.onclick = function () {
+            talentUiState.domain = dom.id;
+            var rad = (dom.angleDeg * Math.PI) / 180;
+            talentUiState.panX = -Math.cos(rad) * 320;
+            talentUiState.panY = -Math.sin(rad) * 320;
+            talentUiState.zoom = 0.75;
+            openModal('talents');
+          };
+          domBar.appendChild(db);
+        });
+        body.appendChild(domBar);
 
         var activeStrip = document.createElement('div'); activeStrip.className = 'buff-strip';
         activeStrip.id = 'active-buff-strip';
@@ -4511,24 +5310,39 @@
         var inspBox = document.createElement('div'); inspBox.id = 'st-inspector'; inspBox.className = 'wiki-section';
         body.appendChild(inspBox);
 
-        var treeWrap = document.createElement('div'); treeWrap.className = 'st-branch-wrap'; treeWrap.id = 'talent-list-wrap';
-        treeWrap.style.cssText = 'max-width:100%;overflow-x:auto;';
+        var treeWrap = document.createElement('div'); treeWrap.id = 'talent-list-wrap';
         body.appendChild(treeWrap);
+
+        var searchHits = document.createElement('div'); searchHits.id = 'st-search-hits';
+        body.appendChild(searchHits);
+
         renderTalentList();
         return;
       }
 
       if (kind === 'bestiary') {
-        title.textContent = 'Bestiary (' + BESTIARY.length + ' Monsters)';
-        var filterRow = document.createElement('div'); filterRow.className = 'pill-bar';
+        var dragonCnt = BESTIARY.filter(function (b) { return b.isDragon || b.archetype === 'wyvern'; }).length;
+        title.textContent = 'Bestiary (' + BESTIARY.length + ' Creatures · ' + dragonCnt + ' Dragons)';
+
         var bSearch = document.createElement('input'); bSearch.className = 'search-input';
-        bSearch.style.margin = '0 0 6px'; bSearch.placeholder = 'Search monster, weakness (Fire, Frost) or realm…';
+        bSearch.style.margin = '0 0 6px'; bSearch.placeholder = 'Search dragon, creature, weakness (Fire, Frost), biome, or drop…';
         bSearch.value = bestiaryFilter.search || '';
         bSearch.oninput = function () { bestiaryFilter.search = bSearch.value; renderBestiaryGrid(); };
         body.appendChild(bSearch);
 
-        var rSel = document.createElement('select');
-        rSel.style.cssText = 'background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:6px 8px;font-size:12px;';
+        var filterRow = document.createElement('div'); filterRow.className = 'pill-bar';
+
+        // Family filter (Dragons, Beasts, Undead, Elementals, Humanoids, Bosses)
+        var famSel = document.createElement('select'); famSel.className = 'filter-select';
+        [['all','All Families'], ['Dragon','🐉 Dragons'], ['Beast','🐺 Beasts'], ['Undead','💀 Undead'], ['Elemental','🪨 Elementals'], ['Humanoid','⚔️ Humanoids'], ['Boss','👑 Apex Bosses']].forEach(function (p) {
+          var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; famSel.appendChild(o);
+        });
+        famSel.value = bestiaryFilter.family || 'all';
+        famSel.onchange = function () { bestiaryFilter.family = famSel.value; renderBestiaryGrid(); };
+        filterRow.appendChild(famSel);
+
+        // Realm filter
+        var rSel = document.createElement('select'); rSel.className = 'filter-select';
         var optAll = document.createElement('option'); optAll.value = 'all'; optAll.textContent = 'All 10 Realms'; rSel.appendChild(optAll);
         REALMS.forEach(function (rm) {
           var o = document.createElement('option'); o.value = String(rm.id); o.textContent = (rm.id + 1) + '. ' + rm.name; rSel.appendChild(o);
@@ -4536,6 +5350,33 @@
         rSel.value = bestiaryFilter.realm || 'all';
         rSel.onchange = function () { bestiaryFilter.realm = rSel.value; renderBestiaryGrid(); };
         filterRow.appendChild(rSel);
+
+        // Status filter
+        var stSel = document.createElement('select'); stSel.className = 'filter-select';
+        [['all','Any Status'], ['slain','Slain Only'], ['undiscovered','Undiscovered'], ['owned','Soul Owned']].forEach(function (p) {
+          var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; stSel.appendChild(o);
+        });
+        stSel.value = bestiaryFilter.status || 'all';
+        stSel.onchange = function () { bestiaryFilter.status = stSel.value; renderBestiaryGrid(); };
+        filterRow.appendChild(stSel);
+
+        // Sort selector
+        var sortBSel = document.createElement('select'); sortBSel.className = 'filter-select';
+        [
+          ['default', 'Sort: Default'],
+          ['lv_desc', 'Sort: Level High → Low'],
+          ['lv_asc', 'Sort: Level Low → High'],
+          ['hp_desc', 'Sort: HP High → Low'],
+          ['atk_desc', 'Sort: ATK High → Low'],
+          ['az', 'Sort: Name A → Z'],
+          ['kills_desc', 'Sort: Most Slain'],
+          ['cap_desc', 'Sort: Soul Capture %']
+        ].forEach(function (p) {
+          var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; sortBSel.appendChild(o);
+        });
+        sortBSel.value = bestiaryFilter.sort || 'default';
+        sortBSel.onchange = function () { bestiaryFilter.sort = sortBSel.value; renderBestiaryGrid(); };
+        filterRow.appendChild(sortBSel);
 
         var bToggle = document.createElement('button'); bToggle.type = 'button';
         bToggle.className = 'pill-btn' + (bestiaryFilter.bossOnly ? ' active' : '');
@@ -4631,51 +5472,142 @@
       }
     }
 
+    function renderWikiList() {
+      var wrap = document.getElementById('wiki-list-wrap');
+      if (!wrap) return;
+      wrap.textContent = '';
+      var RS = window.RpgSystems;
+      var entries = (RS && RS.WIKI_ENTRIES) ? RS.WIKI_ENTRIES.slice() : [];
+      var q = (wikiFilter.search || '').trim().toLowerCase();
+
+      var filtered = entries.filter(function (e) {
+        if (wikiFilter.cat !== 'all' && e.cat !== wikiFilter.cat) return false;
+        if (wikiFilter.tier !== 'all' && e.tier !== wikiFilter.tier) return false;
+        if (q) {
+          var hay = (e.title + ' ' + e.cat + ' ' + e.tier + ' ' + e.body + ' ' + (e.tags || []).join(' ')).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+
+      var sortMode = wikiFilter.sort || 'recommended';
+      if (sortMode === 'az') filtered.sort(function (a, b) { return a.title.localeCompare(b.title); });
+      else if (sortMode === 'za') filtered.sort(function (a, b) { return b.title.localeCompare(a.title); });
+      else if (sortMode === 'lv_asc') filtered.sort(function (a, b) { return (a.level || 0) - (b.level || 0); });
+      else if (sortMode === 'lv_desc') filtered.sort(function (a, b) { return (b.level || 0) - (a.level || 0); });
+      else if (sortMode === 'cat') filtered.sort(function (a, b) { return a.cat.localeCompare(b.cat) || a.title.localeCompare(b.title); });
+
+      var countEl = document.createElement('div');
+      countEl.style.cssText = 'font-size:11px;color:#94a3b8;margin-bottom:6px;';
+      countEl.textContent = 'Showing ' + filtered.length + ' of ' + entries.length + ' codex guides';
+      wrap.appendChild(countEl);
+
+      if (!filtered.length) {
+        var none = document.createElement('p'); none.style.color = '#94a3b8';
+        none.textContent = 'No Wiki articles match your search/filters.';
+        wrap.appendChild(none);
+        return;
+      }
+
+      filtered.forEach(function (it) {
+        var bx = document.createElement('div'); bx.className = 'wiki-section';
+        var tagHtml = (it.tags || []).slice(0, 5).map(function (t) { return '<span class="drop-pill">#' + t + '</span>'; }).join('');
+        bx.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<h4 style="margin:0;">' + it.title + '</h4>' +
+            '<span style="font-size:10px;color:#7dd3fc;font-weight:800;">' + it.cat + ' · ' + it.tier + ' (Lv ' + (it.level || 0) + '+)</span>' +
+          '</div>' +
+          '<p style="margin:5px 0 4px;">' + it.body + '</p>' +
+          '<div>' + tagHtml + '</div>';
+        wrap.appendChild(bx);
+      });
+    }
+
     function renderBestiaryGrid() {
       var wrap = document.getElementById('bestiary-grid-wrap');
       if (!wrap) return;
       wrap.textContent = '';
       var RS = window.RpgSystems;
       var PA = window.PainterlyArt;
+      var OM = window.OrganicModels;
       var metaMap = (RS && RS.MONSTER_CATALOG_META) ? RS.MONSTER_CATALOG_META : {};
       var q = (bestiaryFilter.search || '').trim().toLowerCase();
 
+      var ownedDefIds = {};
+      (state.capturedSouls || []).forEach(function (s) { if (s.defId) ownedDefIds[s.defId] = true; });
+
       var filtered = BESTIARY.filter(function (b) {
+        var meta = metaMap[b.archetype] || {};
         if (bestiaryFilter.realm !== 'all' && String(b.realm) !== String(bestiaryFilter.realm)) return false;
         if (bestiaryFilter.bossOnly && !b.boss) return false;
+        if (bestiaryFilter.family && bestiaryFilter.family !== 'all') {
+          var fam = meta.family || (b.isDragon ? 'Dragon' : 'Beast');
+          if (bestiaryFilter.family === 'Boss') { if (!b.boss) return false; }
+          else if (fam !== bestiaryFilter.family) return false;
+        }
+        var kills = state.bestiaryKills[b.id] || 0;
+        if (bestiaryFilter.status === 'slain' && kills <= 0) return false;
+        if (bestiaryFilter.status === 'undiscovered' && kills > 0) return false;
+        if (bestiaryFilter.status === 'owned' && !ownedDefIds[b.id]) return false;
         if (q) {
-          var meta = metaMap[b.archetype] || {};
-          var hay = (b.name + ' ' + b.archetype + ' ' + (REALMS[b.realm] ? REALMS[b.realm].name : '') + ' ' + (meta.weaknesses || []).join(' ') + ' ' + (meta.drops || []).join(' ')).toLowerCase();
+          var hay = (b.name + ' ' + b.archetype + ' ' + (meta.family || '') + ' ' + (meta.lore || '') + ' ' + (REALMS[b.realm] ? REALMS[b.realm].name : '') + ' ' + (meta.weaknesses || []).join(' ') + ' ' + (meta.drops || []).join(' ')).toLowerCase();
           if (hay.indexOf(q) === -1) return false;
         }
         return true;
       });
 
+      var bSort = bestiaryFilter.sort || 'default';
+      if (bSort === 'lv_desc') filtered.sort(function (a, b) { return b.level - a.level || b.maxHp - a.maxHp; });
+      else if (bSort === 'lv_asc') filtered.sort(function (a, b) { return a.level - b.level || a.maxHp - b.maxHp; });
+      else if (bSort === 'hp_desc') filtered.sort(function (a, b) { return b.maxHp - a.maxHp; });
+      else if (bSort === 'atk_desc') filtered.sort(function (a, b) { return b.atk - a.atk; });
+      else if (bSort === 'az') filtered.sort(function (a, b) { return a.name.replace(/^👑\s*/, '').localeCompare(b.name.replace(/^👑\s*/, '')); });
+      else if (bSort === 'kills_desc') filtered.sort(function (a, b) { return (state.bestiaryKills[b.id] || 0) - (state.bestiaryKills[a.id] || 0); });
+      else if (bSort === 'cap_desc') filtered.sort(function (a, b) { return getSoulCaptureChancePct(b) - getSoulCaptureChancePct(a); });
+
       var info = document.createElement('div'); info.style.cssText = 'font-size:11px;color:#94a3b8;margin-bottom:6px;';
-      info.textContent = 'Showing ' + Math.min(filtered.length, 60) + ' of ' + filtered.length + ' matching beasts';
+      info.textContent = 'Showing ' + Math.min(filtered.length, 60) + ' of ' + filtered.length + ' matching creatures (Real 3D Portraits)';
       wrap.appendChild(info);
 
       var bGrid = document.createElement('div'); bGrid.className = 'grid-cards';
       filtered.slice(0, 60).forEach(function (b) {
         var k = state.bestiaryKills[b.id] || 0;
-        var meta = metaMap[b.archetype] || { biome: REALMS[b.realm].name, weaknesses: ['Physical'], mechanics: 'Melee fighter', drops: ['Monster Fang'] };
-        var card = document.createElement('div'); card.className = 'card';
-        var portUrl = (PA && PA.makeMonsterPortraitDataUrl) ? PA.makeMonsterPortraitDataUrl(b.archetype, b.color, b.boss) : '';
+        var meta = metaMap[b.archetype] || { family: b.isDragon ? 'Dragon' : 'Beast', biome: REALMS[b.realm].name, lore: 'Wild realm creature.', weaknesses: ['Physical'], resists: [], counterPrayer: 'Aegis of Steel', mechanics: 'Melee fighter', drops: ['Monster Fang'] };
+        var card = document.createElement('div'); card.className = 'card' + (b.boss ? ' equipped' : '');
+        var imgId = 'bimg_' + b.id;
+
+        // Render genuine 3D creature/dragon portrait via shared WebGLRenderTarget (fallback to detailed painterly art while GLB loads)
+        var portUrl = null;
+        if (OM && OM.renderCreaturePortraitDataUrl && renderer) {
+          portUrl = OM.renderCreaturePortraitDataUrl(renderer, b.archetype, b.color, b.boss, function (ready3dUrl) {
+            var imgEl = document.getElementById(imgId);
+            if (imgEl && ready3dUrl) imgEl.src = ready3dUrl;
+          });
+        }
+        if (!portUrl && PA && PA.makeMonsterPortraitDataUrl) {
+          portUrl = PA.makeMonsterPortraitDataUrl(b.archetype, b.color, b.boss);
+        }
+
         var ti = b.temperament === 'hostile' ? '⚔️ Hostile' : b.temperament === 'passive' ? '🌿 Docile' : 'Neutral';
         var wkHtml = (meta.weaknesses || []).map(function (w) { return '<span class="weak-pill">Weak: ' + w + '</span>'; }).join('');
+        var rsHtml = (meta.resists || []).map(function (r) { return '<span class="res-pill">Res: ' + r + '</span>'; }).join('');
         var drHtml = (meta.drops || []).map(function (d) { return '<span class="drop-pill">' + d + '</span>'; }).join('');
         var capPct = getSoulCaptureChancePct(b);
+        var soulTag = ownedDefIds[b.id] ? ' · <span style="color:#c084fc">Soul Owned</span>' : '';
         card.innerHTML =
           '<div style="display:flex;gap:10px;align-items:center;">' +
-            (portUrl ? ('<img class="bestiary-img" src="' + portUrl + '" alt="' + b.name + '">') : '') +
-            '<div>' +
+            (portUrl ? ('<img id="' + imgId + '" class="bestiary-img" src="' + portUrl + '" alt="' + b.name + '">') : '') +
+            '<div style="min-width:0;">' +
               '<strong style="color:' + b.color + ';display:block;">' + b.name + '</strong>' +
-              '<span style="font-size:11px;color:#cbd5e1;display:block;">Lv ' + b.level + ' · ' + REALMS[b.realm].name + ' · ' + ti + '</span>' +
-              '<span style="font-size:11px;color:#ffe06b;">Slain: ' + k + ' · Soul Capture: ' + capPct + '%</span>' +
+              '<span style="font-size:10.5px;color:#cbd5e1;display:block;">Lv ' + b.level + ' · ' + (meta.family || 'Beast') + ' · ' + ti + '</span>' +
+              '<span style="font-size:10.5px;color:#7ef7a5;display:block;">HP ' + b.maxHp + ' · ATK ' + b.atk + ' · +' + b.xp + ' XP · ' + b.gold + 'g</span>' +
+              '<span style="font-size:10.5px;color:#ffe06b;">Slain: ' + k + ' · Capture: ' + capPct + '%' + soulTag + '</span>' +
             '</div>' +
           '</div>' +
-          '<div style="font-size:11px;color:#cbd5e1;margin-top:4px;">' + (meta.biome ? ('<b>Biome:</b> ' + meta.biome + ' · ') : '') + (meta.mechanics || '') + '</div>' +
-          '<div style="margin-top:4px;">' + wkHtml + '</div>' +
+          '<div style="font-size:10.8px;color:#e2e8f0;margin-top:4px;font-style:italic;">' + (meta.lore || '') + '</div>' +
+          '<div style="font-size:10.8px;color:#cbd5e1;margin-top:3px;"><b>Habitat:</b> ' + (meta.biome || REALMS[b.realm].name) + ' · <b>Style:</b> ' + (b.fightStyle || 'melee') + ' · <b>Prayer Counter:</b> <span style="color:#67e8f9">' + (meta.counterPrayer || 'Aegis of Steel') + '</span></div>' +
+          '<div style="font-size:10.8px;color:#cbd5e1;margin-top:2px;"><b>Tactics:</b> ' + (meta.mechanics || '') + '</div>' +
+          '<div style="margin-top:4px;">' + wkHtml + rsHtml + '</div>' +
           '<div style="margin-top:2px;">' + drHtml + '</div>';
         bGrid.appendChild(card);
       });
@@ -4686,86 +5618,298 @@
       var wrap = document.getElementById('talent-list-wrap');
       var strip = document.getElementById('active-buff-strip');
       var insp = document.getElementById('st-inspector');
+      var hitsWrap = document.getElementById('st-search-hits');
       if (!wrap) return;
 
+      var RS = window.RpgSystems;
       var tree = getSkillTreeNodes();
+      var nodeById = {};
+      for (var ni = 0; ni < tree.length; ni++) nodeById[tree[ni].id] = tree[ni];
+      var domColors = { Core: '#fde047' };
+      (RS && RS.SKILL_DOMAINS ? RS.SKILL_DOMAINS : []).forEach(function (d) { domColors[d.id] = d.color; });
+
+      var ownedCount = Object.keys(state.talents || {}).filter(function (k) { return !!state.talents[k]; }).length;
+      var mTitle = document.getElementById('modal-title');
+      if (mTitle && activeModal === 'talents') {
+        mTitle.textContent = 'Skill Constellation (' + tree.length + ' Nodes · ' + ownedCount + ' Owned · ' + state.tp + ' TP)';
+      }
+
       if (strip) {
         strip.textContent = '';
         [
-          ['atk', 'ATK'], ['lifesteal', 'Lifesteal%'], ['lootLuck', 'LootLuck%'],
-          ['maxShadows', 'AriseMax'], ['soulCapture', 'SoulCap+%'],
-          ['armor', 'ARM'], ['spellPower', 'Spell%'], ['moveSpeed', 'Spd%']
+          ['atk', 'ATK'], ['lifesteal', 'LS%'], ['lootLuck', 'Luck%'],
+          ['maxShadows', 'AriseMax'], ['soulCapture', 'SoulCap'],
+          ['bossDmg', 'Dragon%'], ['armor', 'ARM'], ['spellPower', 'Spell%']
         ].forEach(function (pair) {
           var ch = document.createElement('span'); ch.className = 'buff-chip';
           var val = pair[0] === 'soulCapture' ? getSoulCaptureChancePct({ realm: state.realm }) + '%' : Math.round((buffs[pair[0]] || 0) * 10) / 10;
-          ch.textContent = (pair[0] === 'soulCapture' ? 'SoulCap%' : pair[1]) + ': ' + val;
+          ch.textContent = pair[1] + ': ' + val;
           strip.appendChild(ch);
         });
       }
 
-      var selNode = tree.find(function (n) { return n.id === selectedSkillTreeId; }) || tree[0];
+      var selNode = nodeById[selectedSkillTreeId] || tree[0];
       if (insp && selNode) {
         var isOwned = !!state.talents[selNode.id];
-        var canBuy = canUnlockTreeNode(selNode) && state.tp >= selNode.cost;
-        insp.innerHTML = '<h4>' + selNode.icon + ' ' + selNode.name + ' <small style="color:#94a3b8">[' + selNode.branch + ' Branch]</small></h4>' +
-          '<p style="margin-bottom:6px;">' + selNode.summary + '</p>';
-        var btn = document.createElement('button'); btn.type = 'button';
+        var unlockable = canUnlockTreeNode(selNode);
+        var canBuy = unlockable && state.tp >= selNode.cost;
+        var tierBadge = selNode.tier ? selNode.tier.toUpperCase() : 'NODE';
+        var reqNames = (selNode.req || []).map(function (rid) {
+          var pn = nodeById[rid];
+          return pn ? ((state.talents[rid] ? '✅ ' : '🔒 ') + pn.name) : rid;
+        }).join(' OR ');
+        insp.innerHTML =
+          '<h4 style="margin-bottom:3px;">' + selNode.icon + ' ' + selNode.name + ' <small style="color:' + (domColors[selNode.branch] || '#94a3b8') + '">[' + selNode.branch + ' · ' + tierBadge + ']</small></h4>' +
+          '<p style="margin:2px 0 4px;">' + selNode.summary + '</p>' +
+          (reqNames ? ('<div style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">Requires: ' + reqNames + '</div>') : '');
+        var btnRow = document.createElement('div'); btnRow.className = 'pill-bar'; btnRow.style.marginBottom = '0';
+        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pill-btn' + (canBuy ? ' active' : '');
         btn.disabled = isOwned || !canBuy;
-        btn.textContent = isOwned ? '✅ Unlocked' : (canUnlockTreeNode(selNode) ? ('Unlock ' + selNode.name + ' (' + selNode.cost + ' TP)') : '🔒 Unlock Previous Connected Node First');
+        btn.textContent = isOwned ? '✅ Unlocked' : (unlockable ? ('Unlock ' + selNode.name + ' (' + selNode.cost + ' TP)') : '🔒 Unlock Connected Parent First');
         btn.onclick = function () {
           if (unlockTreeNode(selNode)) {
-            document.getElementById('modal-title').textContent = 'Connected Skill Tree · ' + state.tp + ' TP Available';
             renderTalentList(); updateHUD();
           }
         };
-        insp.appendChild(btn);
+        btnRow.appendChild(btn);
+        var focusBtn = document.createElement('button'); focusBtn.type = 'button'; focusBtn.className = 'pill-btn';
+        focusBtn.textContent = '🎯 Center on Node';
+        focusBtn.onclick = function () {
+          talentUiState.panX = -selNode.x;
+          talentUiState.panY = -selNode.y;
+          talentUiState.zoom = Math.max(0.85, talentUiState.zoom);
+          renderTalentList();
+        };
+        btnRow.appendChild(focusBtn);
+        insp.appendChild(btnRow);
       }
 
-      wrap.textContent = '';
-      var inner = document.createElement('div');
-      inner.style.cssText = 'position:relative;width:740px;height:440px;margin:0 auto;';
+      // Compute search & filter highlight sets across all 1,201 nodes
+      var q = (talentUiState.search || '').trim().toLowerCase();
+      var fMode = talentUiState.filter || 'all';
+      var matchedNodes = [];
+      var matchSet = {};
+      for (var i = 0; i < tree.length; i++) {
+        var nd = tree[i];
+        var ok = true;
+        if (q) {
+          var hay = (nd.name + ' ' + nd.branch + ' ' + nd.summary + ' ' + (nd.tier || '')).toLowerCase();
+          if (hay.indexOf(q) === -1) ok = false;
+        }
+        if (ok && fMode === 'unlockable' && !canUnlockTreeNode(nd)) ok = false;
+        if (ok && fMode === 'owned' && !state.talents[nd.id]) ok = false;
+        if (ok && fMode === 'notable' && nd.tier !== 'notable' && nd.tier !== 'keystone' && nd.tier !== 'root') ok = false;
+        if (ok && (q || fMode !== 'all')) {
+          matchSet[nd.id] = true;
+          matchedNodes.push(nd);
+        }
+      }
 
-      // Draw SVG connection lines
-      var svgNS = 'http://www.w3.org/2000/svg';
-      var svg = document.createElementNS(svgNS, 'svg');
-      svg.setAttribute('class', 'st-svg');
-      svg.setAttribute('viewBox', '0 0 740 440');
-      tree.forEach(function (node) {
-        (node.req || []).forEach(function (rid) {
-          var parent = tree.find(function (p) { return p.id === rid; });
-          if (!parent) return;
-          var line = document.createElementNS(svgNS, 'line');
-          line.setAttribute('x1', parent.x); line.setAttribute('y1', parent.y);
-          line.setAttribute('x2', node.x); line.setAttribute('y2', node.y);
-          var bothOwned = state.talents[node.id] && state.talents[parent.id];
-          var ready = state.talents[parent.id] && !state.talents[node.id];
-          line.setAttribute('stroke', bothOwned ? '#fbbf24' : (ready ? '#38bdf8' : '#334155'));
-          line.setAttribute('stroke-width', bothOwned ? '3.5' : (ready ? '2.8' : '2'));
-          svg.appendChild(line);
+      // Build or reuse the Interactive High-DPI Constellation Canvas
+      var canvas = document.getElementById('st-canvas');
+      if (!canvas) {
+        wrap.textContent = '';
+        var cWrap = document.createElement('div'); cWrap.id = 'st-canvas-wrap';
+        canvas = document.createElement('canvas'); canvas.id = 'st-canvas';
+        cWrap.appendChild(canvas);
+
+        var zCtrl = document.createElement('div'); zCtrl.className = 'st-zoom-controls';
+        [['+', function () { talentUiState.zoom = clamp(talentUiState.zoom * 1.28, 0.24, 2.2); drawConstellation(); }],
+         ['−', function () { talentUiState.zoom = clamp(talentUiState.zoom / 1.28, 0.24, 2.2); drawConstellation(); }],
+         ['Fit All', function () { talentUiState.panX = 0; talentUiState.panY = 0; talentUiState.zoom = 0.26; drawConstellation(); }],
+         ['Center', function () { talentUiState.panX = 0; talentUiState.panY = 0; talentUiState.zoom = 0.78; drawConstellation(); }]
+        ].forEach(function (pair) {
+          var zb = document.createElement('button'); zb.type = 'button'; zb.textContent = pair[0];
+          zb.onclick = function (e) { e.stopPropagation(); pair[1](); };
+          zCtrl.appendChild(zb);
         });
-      });
-      inner.appendChild(svg);
+        cWrap.appendChild(zCtrl);
+        wrap.appendChild(cWrap);
 
-      // Place compact clickable skill nodes (zero overlap!)
-      tree.forEach(function (node) {
-        var owned = !!state.talents[node.id];
-        var unlockable = canUnlockTreeNode(node);
-        var el = document.createElement('div');
-        el.className = 'st-node ' + (owned ? 'unlocked' : (unlockable ? 'unlockable' : 'locked'));
-        el.style.cssText = 'width:66px;padding:4px 3px;left:' + (node.x - 33) + 'px;top:' + (node.y - 24) + 'px;' + (selectedSkillTreeId === node.id ? 'outline:2px solid #fff;' : '');
-        el.innerHTML = '<div style="font-size:16px;line-height:1.1;">' + node.icon + '</div><div style="font-size:9px;font-weight:700;line-height:1.15;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">' + node.name.split(' ')[0] + '</div><div style="font-size:9px;color:' + (owned ? '#4ade80' : '#fde047') + '">' + (owned ? 'OWN' : (node.cost + ' TP')) + '</div>';
-        el.onclick = function () {
-          if (selectedSkillTreeId === node.id && unlockable && state.tp >= node.cost) {
-            unlockTreeNode(node);
-          } else {
-            selectedSkillTreeId = node.id;
+        // Pointer drag-pan & tap-to-select/unlock on the 1,201-node canvas
+        var dragging = false, movedDist = 0, lastX = 0, lastY = 0;
+        canvas.addEventListener('pointerdown', function (e) {
+          dragging = true; movedDist = 0; lastX = e.clientX; lastY = e.clientY;
+          if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
+        });
+        canvas.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          var dx = e.clientX - lastX, dy = e.clientY - lastY;
+          lastX = e.clientX; lastY = e.clientY;
+          movedDist += Math.hypot(dx, dy);
+          talentUiState.panX += dx / talentUiState.zoom;
+          talentUiState.panY += dy / talentUiState.zoom;
+          drawConstellation();
+        });
+        canvas.addEventListener('pointerup', function (e) {
+          if (!dragging) return;
+          dragging = false;
+          if (movedDist < 8) {
+            var rect = canvas.getBoundingClientRect();
+            var sx = e.clientX - rect.left;
+            var sy = e.clientY - rect.top;
+            var wx = (sx - rect.width * 0.5) / talentUiState.zoom - talentUiState.panX;
+            var wy = (sy - rect.height * 0.5) / talentUiState.zoom - talentUiState.panY;
+            var bestN = null, bestD = 36 / Math.max(0.45, talentUiState.zoom);
+            var curTree = getSkillTreeNodes();
+            for (var k = 0; k < curTree.length; k++) {
+              var d = Math.hypot(curTree[k].x - wx, curTree[k].y - wy);
+              if (d < bestD) { bestD = d; bestN = curTree[k]; }
+            }
+            if (bestN) {
+              if (selectedSkillTreeId === bestN.id && canUnlockTreeNode(bestN) && state.tp >= bestN.cost) {
+                unlockTreeNode(bestN);
+              } else {
+                selectedSkillTreeId = bestN.id;
+              }
+              renderTalentList();
+              updateHUD();
+            }
           }
-          document.getElementById('modal-title').textContent = 'Connected Skill Tree · ' + state.tp + ' TP Available';
-          renderTalentList(); updateHUD();
-        };
-        inner.appendChild(el);
-      });
-      wrap.appendChild(inner);
+        });
+        canvas.addEventListener('wheel', function (e) {
+          e.preventDefault();
+          var factor = e.deltaY < 0 ? 1.15 : 0.87;
+          talentUiState.zoom = clamp(talentUiState.zoom * factor, 0.24, 2.2);
+          drawConstellation();
+        }, { passive: false });
+      }
+
+      function drawConstellation() {
+        var cWrapEl = document.getElementById('st-canvas-wrap');
+        if (!cWrapEl || !canvas) return;
+        var w = Math.max(260, cWrapEl.clientWidth || 340);
+        var h = Math.max(260, cWrapEl.clientHeight || 360);
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        var ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        var zm = talentUiState.zoom || 0.72;
+        var px = talentUiState.panX || 0;
+        var py = talentUiState.panY || 0;
+        var cx = w * 0.5, cy = h * 0.5;
+        function toSX(wx) { return cx + (wx + px) * zm; }
+        function toSY(wy) { return cy + (wy + py) * zm; }
+
+        // Draw Constellation Domain Radial Labels
+        ctx.save();
+        ctx.font = '700 ' + Math.max(10, Math.round(13 * zm)) + 'px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        (RS && RS.SKILL_DOMAINS ? RS.SKILL_DOMAINS : []).forEach(function (dom) {
+          var rad = (dom.angleDeg * Math.PI) / 180;
+          var lx = toSX(Math.cos(rad) * 1165);
+          var ly = toSY(Math.sin(rad) * 1165);
+          ctx.fillStyle = dom.color;
+          ctx.fillText(dom.icon + ' ' + dom.label.toUpperCase(), lx, ly);
+        });
+        ctx.restore();
+
+        // Draw Connection Lines
+        ctx.lineCap = 'round';
+        for (var ei = 0; ei < tree.length; ei++) {
+          var n = tree[ei];
+          var x2 = toSX(n.x), y2 = toSY(n.y);
+          var reqs = n.req || [];
+          for (var ri = 0; ri < reqs.length; ri++) {
+            var par = nodeById[reqs[ri]];
+            if (!par) continue;
+            var x1 = toSX(par.x), y1 = toSY(par.y);
+            if ((x1 < -40 && x2 < -40) || (x1 > w + 40 && x2 > w + 40) || (y1 < -40 && y2 < -40) || (y1 > h + 40 && y2 > h + 40)) continue;
+            var bothOwned = state.talents[n.id] && state.talents[par.id];
+            var ready = state.talents[par.id] && !state.talents[n.id];
+            ctx.strokeStyle = bothOwned ? '#fbbf24' : (ready ? '#38bdf8' : 'rgba(100,116,139,0.38)');
+            ctx.lineWidth = bothOwned ? Math.max(1.8, 3.0 * zm) : (ready ? Math.max(1.4, 2.2 * zm) : Math.max(0.8, 1.2 * zm));
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          }
+        }
+
+        // Draw all 1,201 Nodes (culling off-screen cleanly)
+        var hasHighlight = !!(q || fMode !== 'all');
+        for (var i2 = 0; i2 < tree.length; i2++) {
+          var nd = tree[i2];
+          var sx = toSX(nd.x), sy = toSY(nd.y);
+          if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) continue;
+          var owned = !!state.talents[nd.id];
+          var avail = canUnlockTreeNode(nd);
+          var isSel = selectedSkillTreeId === nd.id;
+          var isMatch = hasHighlight ? !!matchSet[nd.id] : true;
+          var baseR = nd.tier === 'root' ? 21 : (nd.tier === 'keystone' ? 18 : (nd.tier === 'notable' ? 14 : 9));
+          var r = Math.max(3.5, baseR * zm);
+
+          ctx.globalAlpha = isMatch || owned || isSel ? 1.0 : 0.24;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fillStyle = owned ? '#b45309' : (avail ? '#1d4ed8' : '#161b2a');
+          ctx.fill();
+          ctx.lineWidth = isSel ? 2.6 : (owned || avail ? 1.8 : 1.1);
+          ctx.strokeStyle = isSel ? '#ffffff' : (owned ? '#fbbf24' : (avail ? '#38bdf8' : (domColors[nd.branch] || '#475569')));
+          ctx.stroke();
+
+          if (zm >= 0.45 && (nd.tier !== 'minor' || zm >= 0.72 || isSel || owned || avail)) {
+            ctx.font = Math.max(8, Math.round(r * 1.05)) + 'px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#fff';
+            ctx.fillText(nd.icon, sx, sy + 0.5);
+          }
+          if (zm >= 0.85 && (nd.tier !== 'minor' || isSel)) {
+            ctx.font = '700 ' + Math.max(8, Math.round(9.5 * zm)) + 'px system-ui, sans-serif';
+            ctx.fillStyle = owned ? '#fde68a' : '#e2e8f0';
+            ctx.fillText(nd.name.slice(0, 18), sx, sy + r + 8 * zm);
+          }
+        }
+        ctx.globalAlpha = 1.0;
+
+        // Subtle drag/zoom hint footer inside canvas
+        ctx.fillStyle = 'rgba(203,213,225,0.75)';
+        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('Drag to pan · Tap node to inspect · Tap again to unlock (' + tree.length + ' total nodes)', 8, h - 8);
+      }
+
+      drawConstellation();
+
+      // When searching or filtering, show quick-jump clickable cards right below the Constellation!
+      if (hitsWrap) {
+        hitsWrap.textContent = '';
+        if (q || fMode !== 'all') {
+          var hInfo = document.createElement('div');
+          hInfo.style.cssText = 'font-size:11px;color:#94a3b8;margin-bottom:5px;';
+          hInfo.textContent = 'Matching talents: ' + matchedNodes.length + ' (showing up to 24 — tap any to jump & unlock)';
+          hitsWrap.appendChild(hInfo);
+          var hGrid = document.createElement('div'); hGrid.className = 'grid-cards';
+          matchedNodes.slice(0, 24).forEach(function (mn) {
+            var own = !!state.talents[mn.id];
+            var av = canUnlockTreeNode(mn);
+            var c = document.createElement('div'); c.className = 'card' + (own ? ' equipped' : '');
+            c.innerHTML =
+              '<strong style="color:' + (domColors[mn.branch] || '#fde68a') + '">' + mn.icon + ' ' + mn.name + '</strong>' +
+              '<span style="font-size:10.5px;color:#cbd5e1">' + mn.branch + ' · ' + mn.summary + '</span>';
+            var jBtn = document.createElement('button'); jBtn.type = 'button';
+            jBtn.textContent = own ? '✅ Owned (View)' : (av ? ('Jump & Unlock (' + mn.cost + ' TP)') : '🎯 Locate on Web');
+            jBtn.onclick = function () {
+              selectedSkillTreeId = mn.id;
+              talentUiState.panX = -mn.x;
+              talentUiState.panY = -mn.y;
+              talentUiState.zoom = 0.92;
+              if (av && state.tp >= mn.cost) unlockTreeNode(mn);
+              renderTalentList(); updateHUD();
+            };
+            c.appendChild(jBtn);
+            hGrid.appendChild(c);
+          });
+          hitsWrap.appendChild(hGrid);
+        }
+      }
     }
 
     function closeModal() {
@@ -4890,17 +6034,18 @@
       if (dashBtn) dashBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performShadowDash(); });
       var ariseBtn = document.getElementById('btn-arise');
       if (ariseBtn) ariseBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performArise(); });
+      var buryBtn = document.getElementById('btn-bury');
+      if (buryBtn) buryBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); buryBestSoulRemains(); });
 
       document.querySelectorAll('.spell-btn').forEach(function (sb) {
         sb.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); castSpell(Number(sb.getAttribute('data-spell'))); });
       });
 
+      var eqBtnTop = document.getElementById('btn-equip'); if (eqBtnTop) eqBtnTop.onclick = function () { openModal('equip'); };
       document.getElementById('btn-bag').onclick = function () { openModal('bag'); };
       var skBtn = document.getElementById('btn-skills'); if (skBtn) skBtn.onclick = function () { openModal('skills'); };
       var qBtn = document.getElementById('btn-quests'); if (qBtn) qBtn.onclick = function () { openModal('quests'); };
       var qPillEl = document.getElementById('quest-pill'); if (qPillEl) qPillEl.onclick = function () { openModal('quests'); };
-      var fBtn = document.getElementById('btn-forge'); if (fBtn) fBtn.onclick = function () { openModal('forge'); };
-      var prBtn = document.getElementById('btn-prayers'); if (prBtn) prBtn.onclick = function () { openModal('prayers'); };
       var mBtn = document.getElementById('btn-map'); if (mBtn) mBtn.onclick = function () { openModal('map'); };
       document.getElementById('btn-talents').onclick = function () { openModal('talents'); };
       document.getElementById('btn-bestiary').onclick = function () { openModal('bestiary'); };
@@ -4914,11 +6059,13 @@
         keys[e.code] = true;
         if (activeModal && e.code === 'Escape') { closeModal(); return; }
         if (!state.running) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
         if (e.code === 'Space' && grounded) { playerVel.y = 10.2 * (1 + (buffs.jumpBoost || 0) / 100); grounded = false; }
         else if (e.code === 'KeyE') performGatherOrInteract();
         else if (e.code === 'KeyF' || e.code === 'KeyJ') performSlash();
         else if (e.code === 'KeyR') performHeavyCleave();
         else if (e.code === 'KeyQ') performArise();
+        else if (e.code === 'KeyZ') buryBestSoulRemains();
         else if (e.code === 'KeyH') usePotion();
         else if (e.code === 'KeyY') eatBestCookedFish();
         else if (e.code === 'KeyX') { state.runningMode = !(state.runningMode !== false); saveGame(); updateHUD(); }
@@ -4932,12 +6079,16 @@
         else if (e.code === 'Digit2') castSpell(1);
         else if (e.code === 'Digit3') castSpell(2);
         else if (e.code === 'Digit4') castSpell(3);
+        else if (e.code === 'KeyO') openModal('equip');
         else if (e.code === 'KeyI') openModal('bag');
         else if (e.code === 'KeyL') openModal('skills');
-        else if (e.code === 'KeyP') openModal('prayers');
+        else if (e.code === 'KeyP') toggleCombatPrayer('p_steel');
         else if (e.code === 'KeyN') openModal('wiki');
         else if (e.code === 'KeyK') openModal('quests');
-        else if (e.code === 'KeyG') openModal('forge');
+        else if (e.code === 'KeyG') {
+          if (isPlayerInTown()) openModal('forge');
+          else showToast('Blacksmith Forge can only be used inside Towns & Castle Cities!', 2400);
+        }
         else if (e.code === 'KeyM') openModal('map');
         else if (e.code === 'KeyT') openModal('talents');
         else if (e.code === 'KeyB') openModal('bestiary');

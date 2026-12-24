@@ -1184,7 +1184,53 @@
     ctx.strokeStyle = 'rgba(10,12,16,0.9)';
     ctx.lineWidth = 2.5;
 
-    if (a === 'spider') {
+    if (a.indexOf('dragon') === 0 || a === 'wyvern' || a === 'chimera') {
+      // Unmistakable Dragon Wings, Horned Snout, Fangs & Elemental Throat Glow
+      for (var ws = -1; ws <= 1; ws += 2) {
+        ctx.beginPath();
+        ctx.moveTo(ws * 10, -4);
+        ctx.quadraticCurveTo(ws * 46, -48, ws * 58, -14);
+        ctx.lineTo(ws * 48, 8);
+        ctx.lineTo(ws * 34, 2);
+        ctx.lineTo(ws * 24, 16);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(' + dark + ',0.92)';
+        ctx.fill(); ctx.stroke();
+      }
+      // Muscular sinuous neck + armored belly plates
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-22, 42); ctx.quadraticCurveTo(-18, 2, -14, -18);
+      ctx.lineTo(14, -18); ctx.quadraticCurveTo(18, 2, 22, 42);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Swept draconic horns (4 horns for Elder Dragon)
+      var hCnt = (a === 'dragon_elder' || a === 'chimera') ? 2 : 1;
+      for (var hs = -1; hs <= 1; hs += 2) {
+        for (var hc = 0; hc < hCnt; hc++) {
+          ctx.beginPath();
+          ctx.moveTo(hs * (8 + hc * 6), -26 + hc * 4);
+          ctx.quadraticCurveTo(hs * (32 + hc * 10), -52 + hc * 6, hs * (22 + hc * 14), -58 + hc * 12);
+          ctx.lineTo(hs * (14 + hc * 5), -22 + hc * 4);
+          ctx.closePath();
+          ctx.fillStyle = a === 'dragon_frost' ? '#bae6fd' : (a === 'dragon_solar' ? '#fef08a' : '#e5dcc5');
+          ctx.fill(); ctx.stroke();
+        }
+      }
+      // Sculpted Dragon Cranium + Snout + Fangs
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-18, -26); ctx.lineTo(18, -26); ctx.lineTo(13, 4); ctx.lineTo(7, 16);
+      ctx.lineTo(-7, 16); ctx.lineTo(-13, 4); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Fangs & Nostrils
+      ctx.fillStyle = '#fff9eb';
+      ctx.beginPath();
+      ctx.moveTo(-8, 12); ctx.lineTo(-5, 22); ctx.lineTo(-2, 12);
+      ctx.moveTo(8, 12); ctx.lineTo(5, 22); ctx.lineTo(2, 12);
+      ctx.fill();
+      ctx.fillStyle = '#0c0a12';
+      ctx.beginPath(); ctx.arc(-4, 7, 1.8, 0, Math.PI * 2); ctx.arc(4, 7, 1.8, 0, Math.PI * 2); ctx.fill();
+    } else if (a === 'spider') {
       for (var s = -1; s <= 1; s += 2) {
         for (var k = 0; k < 4; k++) {
           ctx.beginPath();
@@ -1198,38 +1244,39 @@
       ctx.fillStyle = bodyGrad;
       ctx.beginPath(); ctx.ellipse(0, -14, 18, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(0, 10, 13, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else if (a === 'wyrm' || a === 'hydra' || a === 'demon') {
-      // Bat/dragon wings
-      for (var ws = -1; ws <= 1; ws += 2) {
-        ctx.beginPath();
-        ctx.moveTo(ws * 10, -6);
-        ctx.quadraticCurveTo(ws * 46, -44, ws * 52, -4);
-        ctx.lineTo(ws * 36, 10);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(' + dark + ',0.88)';
-        ctx.fill(); ctx.stroke();
+    } else if (a === 'minotaur' || a === 'abyssal' || a === 'gargoyle') {
+      if (a === 'gargoyle') {
+        for (var gs = -1; gs <= 1; gs += 2) {
+          ctx.beginPath();
+          ctx.moveTo(gs * 12, -2); ctx.lineTo(gs * 50, -34); ctx.lineTo(gs * 44, 10); ctx.lineTo(gs * 16, 12); ctx.closePath();
+          ctx.fillStyle = 'rgb(' + dark + ')'; ctx.fill(); ctx.stroke();
+        }
       }
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
-      ctx.moveTo(-24, 34); ctx.quadraticCurveTo(-22, -26, 0, -34); ctx.quadraticCurveTo(22, -26, 24, 34); ctx.closePath();
+      ctx.moveTo(-28, 36); ctx.quadraticCurveTo(-30, -18, -16, -26);
+      ctx.lineTo(16, -26); ctx.quadraticCurveTo(30, -18, 28, 36); ctx.closePath();
       ctx.fill(); ctx.stroke();
-      // Swept horns
-      for (var hs = -1; hs <= 1; hs += 2) {
+      // Curved bull/demon horns
+      for (var ms = -1; ms <= 1; ms += 2) {
         ctx.beginPath();
-        ctx.moveTo(hs * 10, -28);
-        ctx.quadraticCurveTo(hs * 28, -50, hs * 18, -56);
-        ctx.lineTo(hs * 16, -26);
-        ctx.fillStyle = '#ddd3bd'; ctx.fill(); ctx.stroke();
+        ctx.moveTo(ms * 12, -24);
+        ctx.quadraticCurveTo(ms * 38, -22, ms * 34, -48);
+        ctx.quadraticCurveTo(ms * 26, -34, ms * 14, -18);
+        ctx.closePath(); ctx.fillStyle = '#e6dcc5'; ctx.fill(); ctx.stroke();
       }
-    } else if (a === 'wolf' || a === 'boar' || a === 'slime') {
+    } else if (a === 'wolf' || a === 'werewolf' || a === 'boar') {
       ctx.beginPath();
-      ctx.moveTo(-28, 30);
-      ctx.quadraticCurveTo(-30, -20, -14, -36);
-      ctx.lineTo(-4, -18); ctx.lineTo(4, -18);
-      ctx.lineTo(14, -36);
-      ctx.quadraticCurveTo(30, -20, 28, 30);
+      ctx.moveTo(-26, 34);
+      ctx.quadraticCurveTo(-30, -14, -18, -38);
+      ctx.lineTo(-6, -20); ctx.lineTo(6, -20);
+      ctx.lineTo(18, -38);
+      ctx.quadraticCurveTo(30, -14, 26, 34);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
+      // Snout ridge
+      ctx.fillStyle = 'rgb(' + dark + ')';
+      ctx.beginPath(); ctx.ellipse(0, 4, 10, 8, 0, 0, Math.PI * 2); ctx.fill();
       if (a === 'boar') {
         ctx.fillStyle = '#efe2be';
         ctx.beginPath(); ctx.moveTo(-12, 8); ctx.quadraticCurveTo(-26, 4, -22, -10); ctx.lineTo(-8, 2); ctx.fill();
@@ -1242,13 +1289,13 @@
       ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(72,158,64,0.85)';
       ctx.beginPath(); ctx.arc(-26, -36, 13, 0, Math.PI * 2); ctx.arc(26, -38, 13, 0, Math.PI * 2); ctx.arc(0, -44, 15, 0, Math.PI * 2); ctx.fill();
-    } else if (a === 'skeleton' || a === 'wraith') {
+    } else if (a === 'skeleton') {
       ctx.beginPath(); ctx.arc(0, -16, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.lineTo(22, 34); ctx.lineTo(-22, 34); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#121318';
       ctx.fillRect(-10, -2, 20, 6);
     } else {
-      // Bipedal / heavy brute (golem, troll, orc, goblin)
+      // Bipedal / heavy brute (golem, orc, goblin)
       ctx.beginPath();
       ctx.moveTo(-30, 34); ctx.quadraticCurveTo(-34, -14, -18, -28);
       ctx.arc(0, -22, 16, Math.PI, 0);
@@ -1261,7 +1308,7 @@
     }
 
     // Glowing eyes
-    var eyeColor = isBoss ? '#ff3c2e' : (a === 'wraith' || a === 'skeleton' ? '#6be8ff' : (a === 'treant' || a === 'spider' ? '#92ff48' : '#ffd24a'));
+    var eyeColor = isBoss ? '#ff3c2e' : (a === 'dragon_frost' || a === 'dragon_undead' || a === 'skeleton' ? '#6be8ff' : (a === 'dragon_venom' || a === 'treant' || a === 'spider' ? '#92ff48' : (a === 'dragon_shadow' ? '#d946ef' : '#ffd24a')));
     ctx.fillStyle = eyeColor;
     ctx.shadowColor = eyeColor;
     ctx.shadowBlur = 9;
@@ -1270,8 +1317,8 @@
       ctx.arc(-6, 6, 3, 0, Math.PI * 2); ctx.arc(6, 6, 3, 0, Math.PI * 2);
       ctx.arc(-11, 1, 2, 0, Math.PI * 2); ctx.arc(11, 1, 2, 0, Math.PI * 2);
     } else {
-      ctx.ellipse(-7, -17, 4, 2.6, 0.25, 0, Math.PI * 2);
-      ctx.ellipse(7, -17, 4, 2.6, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(-7, -15, 4.2, 2.5, 0.28, 0, Math.PI * 2);
+      ctx.ellipse(7, -15, 4.2, 2.5, -0.28, 0, Math.PI * 2);
     }
     ctx.fill();
     ctx.shadowBlur = 0;
