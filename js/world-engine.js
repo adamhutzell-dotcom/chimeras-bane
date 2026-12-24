@@ -116,37 +116,153 @@
     return gates;
   }
 
+  var poiSpecCache = {};
+  var pondSpecCache = {};
+  var bridgeSpecCache = {};
+
   function getWaterLevel(realmIdx) {
     return realmIdx === 4 ? -0.45 : -0.35;
   }
 
-  function getBridgeSpecs(realmIdx) {
-    var cx0 = getCreekCenterX(-52, realmIdx);
-    var cxN = getCreekCenterX(-180, realmIdx);
-    var cxS = getCreekCenterX(180, realmIdx);
-    var czE = getCrossCreekZ(110, realmIdx);
-    var czW = getCrossCreekZ(-195, realmIdx);
-    var style = realmIdx === 4 ? 'obsidian' : realmIdx === 6 ? 'crystal' : realmIdx === 5 ? 'boardwalk' : (realmIdx === 1 || realmIdx === 3) ? 'timber' : 'stone';
-    var raw = [
-      { id: 'b0', x: cx0,  z: -52,  yaw: 0,           len: 26, wid: 5.6, style: style },
-      { id: 'b1', x: cxN,  z: -180, yaw: 0.06,        len: 26, wid: 5.4, style: style },
-      { id: 'b2', x: cxS,  z: 180,  yaw: -0.05,       len: 26, wid: 5.4, style: style },
-      { id: 'b3', x: 110,  z: czE,  yaw: Math.PI / 2, len: 26, wid: 5.6, style: style },
-      { id: 'b4', x: -195, z: czW,  yaw: Math.PI / 2, len: 26, wid: 5.4, style: style }
-    ];
-    // Anchor every bridge deck elevation cleanly above water level & matched to surrounding banks
-    var wl = getWaterLevel(realmIdx);
-    var pois = getPoiSpecs(realmIdx);
-    return raw.filter(function (b) {
-      for (var i = 0; i < pois.length; i++) {
-        if (Math.hypot(b.x - pois[i].x, b.z - pois[i].z) < pois[i].r + 16) return false;
+  /* Pure continental macro land elevation (before carving creeks, ponds, or settlements) */
+  function getMacroTerrainHeight(x, z, realmIdx) {
+    var r = realmIdx !== undefined ? realmIdx : 0;
+    var h = Math.sin(x * 0.018 + r) * Math.cos(z * 0.017 - r * 0.5) * 5.2
+          + Math.sin((x + z) * 0.0085 + r * 0.4) * 6.8
+          + Math.cos(x * 0.055) * Math.sin(z * 0.052) * 1.25;
+
+    if (r === 2) { // Wind-swept dry desert dunes with oases & canyon wadi
+      h = Math.sin(x * 0.03 + z * 0.012) * 3.8 + Math.cos(z * 0.04) * 2.1 + Math.sin(x * 0.009) * 5.5 + 3.8;
+    } else if (r === 3 || r === 7) { // Peaks & Stormspire cliffs
+      h = h * 1.55 + Math.max(0, Math.sin(x * 0.025) * Math.cos(z * 0.025)) * 12.0 + 3.4;
+    } else if (r === 5) { // Sunken Marshlands — still swampy (~31% water), reduced from flooding 53%+
+      h = h * 0.45 + 1.25;
+    } else if (r === 8 || r === 9) { // Voidrift terraces & Astral plateau
+      h = Math.round(((h + 3.3) * 0.8) / 2.2) * 2.2 + Math.sin(x * 0.05) * 0.35;
+    } else {
+      // Lift lush/caldera/cavern continents so rivers & lakes stand out instead of flooding ~50% of the map
+      var realmLift = (r === 6) ? 3.8 : (r === 4 ? 3.45 : 3.45);
+      h += realmLift;
+    }
+
+    // Volcanos in Ashen Caldera (Realm 4)
+    var vols = getVolcanoSpecs(r);
+    for (var vi = 0; vi < vols.length; vi++) {
+      var vol = vols[vi];
+      var vd = Math.hypot(x - vol.x, z - vol.z);
+      if (vd < vol.r) {
+        var slope = Math.pow(1 - vd / vol.r, 1.35) * vol.height;
+        if (vd < vol.craterR) {
+          var crT = smoothstep(0, vol.craterR, vd);
+          var craterFloor = vol.height * 0.32;
+          slope = craterFloor * (1 - crT) + slope * crT;
+        }
+        h = Math.max(h, slope);
       }
-      return true;
-    }).map(function (b) {
-      b.baseY = wl + 0.85;
-      b.archH = 1.18;
-      return b;
-    });
+    }
+    return h;
+  }
+
+  function getBridgeSpecs(realmIdx) {
+    var r = realmIdx !== undefined ? realmIdx : 0;
+    if (bridgeSpecCache[r]) return bridgeSpecCache[r];
+
+    var wl = getWaterLevel(r);
+    var pois = getPoiSpecs(r);
+    var ponds = getPondSpecs(r);
+    var style = r === 4 ? 'obsidian' : r === 6 ? 'crystal' : r === 5 ? 'boardwalk' : (r === 1 || r === 3) ? 'timber' : 'stone';
+    var targets = [
+      { id: 'b0', axis: 'ns', coord: -52,  wid: 5.6 },
+      { id: 'b1', axis: 'ns', coord: -185, wid: 5.4 },
+      { id: 'b2', axis: 'ns', coord: 185,  wid: 5.4 },
+      { id: 'b3', axis: 'ew', coord: 115,  wid: 5.6 },
+      { id: 'b4', axis: 'ew', coord: -195, wid: 5.4 }
+    ];
+
+    var placed = [];
+    function isCrossingValid(bx, bz, yaw, len, axis) {
+      // Must stay clear of settlements, ponds, the other river's confluence, and other bridges
+      for (var i = 0; i < pois.length; i++) {
+        if (Math.hypot(bx - pois[i].x, bz - pois[i].z) < pois[i].r + 24) return null;
+      }
+      for (var p = 0; p < ponds.length; p++) {
+        if (Math.hypot(bx - ponds[p].x, bz - ponds[p].z) < ponds[p].r + 24) return null;
+      }
+      if (axis === 'ns') {
+        if (Math.abs(bz - getCrossCreekZ(bx, r)) < 34) return null;
+      } else {
+        if (Math.abs(bx - getCreekCenterX(bz, r)) < 34) return null;
+      }
+      for (var k = 0; k < placed.length; k++) {
+        if (Math.hypot(bx - placed[k].x, bz - placed[k].z) < 62) return null;
+      }
+
+      // Verify BOTH banks beyond the bridge ends are solid dry land (never floating in a lake or pond!)
+      var cy = Math.cos(yaw), sy = Math.sin(yaw);
+      var halfL = len * 0.5;
+      var bankDists = [halfL + 4, halfL + 12, halfL + 22, halfL + 36];
+      var leftSum = 0, rightSum = 0;
+      for (var d = 0; d < bankDists.length; d++) {
+        var dist = bankDists[d];
+        var lx1 = bx - dist * cy, lz1 = bz + dist * sy;
+        var rx1 = bx + dist * cy, rz1 = bz - dist * sy;
+        // Make sure neither bank point hits either creek or any pond!
+        if (Math.abs(lx1 - getCreekCenterX(lz1, r)) < 11.5 || Math.abs(rx1 - getCreekCenterX(rz1, r)) < 11.5) return null;
+        if (Math.abs(lz1 - getCrossCreekZ(lx1, r)) < 10.5 || Math.abs(rz1 - getCrossCreekZ(rx1, r)) < 10.5) return null;
+        for (var pp = 0; pp < ponds.length; pp++) {
+          var pd = ponds[pp];
+          if (Math.hypot(lx1 - pd.x, lz1 - pd.z) < pd.r + 5 || Math.hypot(rx1 - pd.x, rz1 - pd.z) < pd.r + 5) return null;
+        }
+        var lh = getMacroTerrainHeight(lx1, lz1, r);
+        var rh = getMacroTerrainHeight(rx1, rz1, r);
+        if (lh < wl + 0.55 || rh < wl + 0.55) return null;
+        if (d < 2) { leftSum += lh; rightSum += rh; }
+      }
+      return { leftH: leftSum * 0.5, rightH: rightSum * 0.5 };
+    }
+
+    for (var ti = 0; ti < targets.length; ti++) {
+      var tg = targets[ti];
+      var found = null;
+      for (var step = 0; step <= 28 && !found; step++) {
+        var signs = step === 0 ? [0] : [1, -1];
+        for (var si = 0; si < signs.length && !found; si++) {
+          var c = tg.coord + signs[si] * step * 16;
+          if (Math.abs(c) > 540) continue;
+          var bx, bz, yaw;
+          if (tg.axis === 'ns') {
+            bz = c;
+            bx = getCreekCenterX(bz, r);
+            var dxDz = (getCreekCenterX(bz + 2, r) - getCreekCenterX(bz - 2, r)) / 4;
+            yaw = Math.atan2(dxDz, 1);
+          } else {
+            bx = c;
+            bz = getCrossCreekZ(bx, r);
+            var dzDx = (getCrossCreekZ(bx + 2, r) - getCrossCreekZ(bx - 2, r)) / 4;
+            yaw = Math.atan2(1, dzDx);
+          }
+          var banks = isCrossingValid(bx, bz, yaw, 26, tg.axis);
+          if (banks) {
+            var avgBank = (banks.leftH + banks.rightH) * 0.5;
+            found = {
+              id: tg.id,
+              x: +bx.toFixed(2),
+              z: +bz.toFixed(2),
+              yaw: yaw,
+              len: 26,
+              wid: tg.wid,
+              style: style,
+              baseY: clamp(Math.max(wl + 0.85, avgBank + 0.08), wl + 0.85, wl + 2.35),
+              archH: 1.15
+            };
+          }
+        }
+      }
+      if (found) placed.push(found);
+    }
+
+    bridgeSpecCache[r] = placed;
+    return placed;
   }
 
   /* Exact Three.js Y-rotation inverse: local (lx, lz) where planks span [-len/2..+len/2] along local X */
@@ -168,7 +284,7 @@
       var halfW = b.wid * 0.5;
       if (Math.abs(loc.lx) <= halfL + 1.4 && Math.abs(loc.lz) <= halfW + 0.35) {
         var spanT = clamp(1 - Math.abs(loc.lx) / halfL, 0, 1);
-        var arch = Math.sin(spanT * Math.PI * 0.5) * (b.archH || 1.18);
+        var arch = Math.sin(spanT * Math.PI * 0.5) * (b.archH || 1.15);
         var deckY = (b.baseY !== undefined ? b.baseY : 0.5) + arch;
         var blend = 1 - smoothstep(halfL - 0.8, halfL + 1.4, Math.abs(loc.lx));
         return { onBridge: true, y: deckY, blend: blend, bridge: b, lx: loc.lx, lz: loc.lz };
@@ -181,37 +297,7 @@
   function getGroundHeight(x, z, realmIdx) {
     var r = realmIdx !== undefined ? realmIdx : 0;
     var wl = getWaterLevel(r);
-
-    // Macro rolling landscape + high ridges far out
-    var h = Math.sin(x * 0.018 + r) * Math.cos(z * 0.017 - r * 0.5) * 5.2
-          + Math.sin((x + z) * 0.0085 + r * 0.4) * 6.8
-          + Math.cos(x * 0.055) * Math.sin(z * 0.052) * 1.25;
-
-    if (r === 2) { // Wind-swept dunes
-      h = Math.sin(x * 0.03 + z * 0.012) * 3.8 + Math.cos(z * 0.04) * 2.1 + Math.sin(x * 0.009) * 5.5;
-    } else if (r === 3 || r === 7) { // Peaks & Stormspire cliffs
-      h = h * 1.55 + Math.max(0, Math.sin(x * 0.025) * Math.cos(z * 0.025)) * 12.0;
-    } else if (r === 5) { // Low marshlands
-      h = h * 0.45 + 0.15;
-    } else if (r === 8 || r === 9) { // Voidrift terraces & Astral plateau
-      h = Math.round((h * 0.8) / 2.2) * 2.2 + Math.sin(x * 0.05) * 0.35;
-    }
-
-    // Volcanos in Ashen Caldera (Realm 4)
-    var vols = getVolcanoSpecs(r);
-    for (var vi = 0; vi < vols.length; vi++) {
-      var vol = vols[vi];
-      var vd = Math.hypot(x - vol.x, z - vol.z);
-      if (vd < vol.r) {
-        var slope = Math.pow(1 - vd / vol.r, 1.35) * vol.height;
-        if (vd < vol.craterR) {
-          var crT = smoothstep(0, vol.craterR, vd);
-          var craterFloor = vol.height * 0.32;
-          slope = craterFloor * (1 - crT) + slope * crT;
-        }
-        h = Math.max(h, slope);
-      }
-    }
+    var h = getMacroTerrainHeight(x, z, r);
 
     // Compute village/town/castle water-exclusion factor (0 inside every settlement -> 1 far away)
     var pois = getPoiSpecs(r);
@@ -230,15 +316,15 @@
     if (waterAllowed > 0.01) {
       var cX = getCreekCenterX(z, r);
       var cdx = Math.abs(x - cX);
-      if (cdx < 11.0) {
-        var cf = (1 - smoothstep(3.8, 11.0, cdx)) * waterAllowed;
+      if (cdx < 10.5) {
+        var cf = (1 - smoothstep(3.5, 10.5, cdx)) * waterAllowed;
         var bed = wl - 1.45;
         h = h * (1 - cf) + Math.min(h, bed) * cf;
       }
       var cZ = getCrossCreekZ(x, r);
       var cdz = Math.abs(z - cZ);
-      if (cdz < 10.0) {
-        var cf2 = (1 - smoothstep(3.4, 10.0, cdz)) * waterAllowed;
+      if (cdz < 9.5) {
+        var cf2 = (1 - smoothstep(3.2, 9.5, cdz)) * waterAllowed;
         h = h * (1 - cf2) + Math.min(h, wl - 1.35) * cf2;
       }
     }
@@ -248,8 +334,8 @@
     for (var pi = 0; pi < ponds.length; pi++) {
       var pd = ponds[pi];
       var dPond = Math.hypot(x - pd.x, z - pd.z);
-      if (dPond < pd.r + 3.5) {
-        var pf = (1 - smoothstep(pd.r * 0.52, pd.r + 3.5, dPond)) * waterAllowed;
+      if (dPond < pd.r + 3.2) {
+        var pf = (1 - smoothstep(pd.r * 0.52, pd.r + 3.2, dPond)) * waterAllowed;
         h = h * (1 - pf) + (wl - 1.25) * pf;
       }
     }
@@ -263,15 +349,15 @@
       var halfW = b.wid * 0.5;
       var absX = Math.abs(loc.lx);
       var absZ = Math.abs(loc.lz);
-      if (absZ < halfW + 5.5) {
-        var latF = 1 - smoothstep(halfW + 0.5, halfW + 5.5, absZ);
-        if (absX < halfL - 2.4) {
+      if (absZ < halfW + 6.5) {
+        var latF = 1 - smoothstep(halfW + 0.6, halfW + 6.5, absZ);
+        if (absX < halfL - 2.6) {
           // Ensure clean open waterway right beneath the bridge arch
-          var chF = (1 - smoothstep(halfL - 5.0, halfL - 2.4, absX)) * latF;
+          var chF = (1 - smoothstep(halfL - 5.2, halfL - 2.6, absX)) * latF;
           h = h * (1 - chF) + Math.min(h, wl - 1.35) * chF;
-        } else if (absX >= halfL - 1.2 && absX <= halfL + 9.0) {
+        } else if (absX >= halfL - 1.5 && absX <= halfL + 11.0) {
           // Smooth solid approach ramp meeting bridge end at b.baseY
-          var rampF = (1 - smoothstep(halfL + 1.2, halfL + 9.0, absX)) * smoothstep(halfL - 1.2, halfL + 0.4, absX) * latF;
+          var rampF = (1 - smoothstep(halfL + 1.5, halfL + 11.0, absX)) * smoothstep(halfL - 1.5, halfL + 0.4, absX) * latF;
           h = h * (1 - rampF) + (b.baseY - 0.04) * rampF;
         }
       }
@@ -283,8 +369,8 @@
       var dist = Math.hypot(x - poi.x, z - poi.z);
       if (dist < poi.r + 20) {
         var flatTarget = (poi.id === 'haven' || p === 0)
-          ? Math.max(0.05, wl + 0.52)
-          : Math.max(wl + 2.1, 1.9 + Math.abs(Math.sin(poi.x * 0.017 + poi.z * 0.013)) * 2.1);
+          ? Math.max(0.45, wl + 0.95)
+          : Math.max(wl + 2.3, 2.2 + Math.abs(Math.sin(poi.x * 0.017 + poi.z * 0.013)) * 2.1);
         var flatInner = poi.kind === 'castle_city' ? poi.r + 2.5 : poi.r + 1.5;
         var f = 1 - smoothstep(flatInner, poi.r + 20, dist);
         h = h * (1 - f) + flatTarget * f;

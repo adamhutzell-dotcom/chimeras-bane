@@ -1896,14 +1896,67 @@
       return g;
     }
 
+    function getRealmWaterLevel() {
+      return (window.WorldEngine && window.WorldEngine.getWaterLevel) ? window.WorldEngine.getWaterLevel(state.realm) : -0.35;
+    }
+
+    function isDryMonsterPos(x, z) {
+      return getTerrainHeight(x, z) >= getRealmWaterLevel() + 0.25;
+    }
+
+    function findNearestDryMonsterPos(x, z, maxR) {
+      var wl = getRealmWaterLevel();
+      var pois = (window.WorldEngine && window.WorldEngine.getPoiSpecs) ? window.WorldEngine.getPoiSpecs(state.realm) : [];
+      function isValidDrySpawn(cx, cz) {
+        if (Math.abs(cx) > WORLD_HALF - 16 || Math.abs(cz) > WORLD_HALF - 16) return false;
+        if (getTerrainHeight(cx, cz) < wl + 0.45) return false;
+        // Also ensure it is not perched on a bridge deck (spawn on solid earth)
+        var gh = (window.WorldEngine && window.WorldEngine.getGroundHeight) ? window.WorldEngine.getGroundHeight(cx, cz, state.realm) : getTerrainHeight(cx, cz);
+        if (gh < wl + 0.45) return false;
+        for (var i = 0; i < pois.length; i++) {
+          if (Math.hypot(cx - pois[i].x, cz - pois[i].z) < pois[i].r + 14) return false;
+        }
+        return true;
+      }
+      if (isValidDrySpawn(x, z)) return { x: x, z: z };
+      var limit = maxR || 120;
+      for (var r = 6; r <= limit; r += 8) {
+        for (var a = 0; a < 16; a++) {
+          var ang = (a / 16) * Math.PI * 2;
+          var cx = x + Math.cos(ang) * r;
+          var cz = z + Math.sin(ang) * r;
+          if (isValidDrySpawn(cx, cz)) return { x: cx, z: cz };
+        }
+      }
+      return { x: x, z: z };
+    }
+
+    function tryMoveMonsterTo(m, nextX, nextZ) {
+      var cx = clamp(nextX, -WORLD_HALF + 6, WORLD_HALF - 6);
+      var cz = clamp(nextZ, -WORLD_HALF + 6, WORLD_HALF - 6);
+      if (isDryMonsterPos(cx, cz)) {
+        m.group.position.x = cx;
+        m.group.position.z = cz;
+        return true;
+      }
+      // Smooth shoreline sliding: try moving along X or Z independently if dry
+      var curX = m.group.position.x, curZ = m.group.position.z;
+      if (Math.abs(cx - curX) > 1e-4 && isDryMonsterPos(cx, curZ)) {
+        m.group.position.x = cx;
+        return true;
+      }
+      if (Math.abs(cz - curZ) > 1e-4 && isDryMonsterPos(curX, cz)) {
+        m.group.position.z = cz;
+        return true;
+      }
+      return false;
+    }
+
     function spawnMonsterInstance(def, mx, mz, opts) {
       opts = opts || {};
-      var waterLv = (window.WorldEngine && window.WorldEngine.getWaterLevel) ? window.WorldEngine.getWaterLevel(state.realm) : -0.3;
+      var dry = findNearestDryMonsterPos(mx, mz, 140);
+      mx = dry.x; mz = dry.z;
       var my = getTerrainHeight(mx, mz);
-      if (my < waterLv + 0.35) {
-        mx += 14; mz += 12;
-        my = getTerrainHeight(mx, mz);
-      }
       var hpMult = opts.hpMult || 1;
       var atkMult = opts.atkMult || 1;
       var scaledDef = (hpMult === 1 && atkMult === 1 && !opts.scaleMult && !opts.boss)
@@ -2590,8 +2643,7 @@
           m.slowTimer = Math.max(m.slowTimer, 2.0);
           m.stunTimer = Math.max(m.stunTimer || 0, 0.65);
           if (d > 0.2) {
-            m.group.position.x += (dx / d) * 2.4;
-            m.group.position.z += (dz / d) * 2.4;
+            tryMoveMonsterTo(m, m.group.position.x + (dx / d) * 2.4, m.group.position.z + (dz / d) * 2.4);
           }
           dealDamageToMonster(m, dmgBase, false);
           hitCount++;
@@ -3990,6 +4042,7 @@
         if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
         if (m.specialTimer > 0) m.specialTimer = Math.max(0, m.specialTimer - dt);
 
+        var prevMX = m.group.position.x, prevMZ = m.group.position.z;
         var bodySep = m.def.isDragon
           ? Math.max(2.65, 1.85 * (m.def.scale || 1))
           : Math.max(1.90, 1.35 * (m.def.scale || 1));
@@ -4050,11 +4103,19 @@
                   if (mon.dead) return;
                   if (mon.group.userData.anim && mon.group.userData.anim.ctrl) mon.group.userData.anim.ctrl.setState('Attack', 1.45);
                   var sxL = Math.sin(yawL), szL = Math.cos(yawL);
-                  // Stop charge cleanly IN FRONT of player rather than landing on top of the character!
+                  // Stop charge cleanly IN FRONT of player AND strictly at the water's edge!
                   var curToP = Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z);
                   var stepDist = Math.min(7.0, Math.max(0, curToP - minS));
-                  mon.group.position.x = clamp(mon.group.position.x + sxL * stepDist, -WORLD_HALF + 8, WORLD_HALF - 8);
-                  mon.group.position.z = clamp(mon.group.position.z + szL * stepDist, -WORLD_HALF + 8, WORLD_HALF - 8);
+                  var segsC = Math.max(1, Math.ceil(stepDist / 0.75));
+                  var segStep = stepDist / segsC;
+                  for (var cs = 0; cs < segsC; cs++) {
+                    var nxC = clamp(mon.group.position.x + sxL * segStep, -WORLD_HALF + 8, WORLD_HALF - 8);
+                    var nzC = clamp(mon.group.position.z + szL * segStep, -WORLD_HALF + 8, WORLD_HALF - 8);
+                    if (!isDryMonsterPos(nxC, nzC)) break;
+                    mon.group.position.x = nxC;
+                    mon.group.position.z = nzC;
+                  }
+                  mon.group.position.y = getTerrainHeight(mon.group.position.x, mon.group.position.z);
                   if (Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z) <= minS + 1.15) {
                     applyPlayerIncomingHit(mon.def.atk * 1.4 * dm, mon, true, mon.def.boss ? 'boss' : 'melee');
                   }
@@ -4083,9 +4144,9 @@
           if (mDist > meleeReach) {
             var moveStep = Math.min(spd * dt, mDist - bodySep);
             if (moveStep > 0) {
-              m.group.position.x += (mdx / mDist) * moveStep;
-              m.group.position.z += (mdz / mDist) * moveStep;
-              m.moving = true;
+              var nextCX = m.group.position.x + (mdx / mDist) * moveStep;
+              var nextCZ = m.group.position.z + (mdz / mDist) * moveStep;
+              if (tryMoveMonsterTo(m, nextCX, nextCZ)) m.moving = true;
             }
           } else {
             m.attackTimer -= dt;
@@ -4097,38 +4158,65 @@
           }
           m.group.rotation.y = Math.atan2(mdx, mdz);
         } else if (shouldFlee) {
-          m.group.position.x = clamp(m.group.position.x - (mdx / Math.max(0.1, mDist)) * spd * 0.9 * dt, -WORLD_HALF + 6, WORLD_HALF - 6);
-          m.group.position.z = clamp(m.group.position.z - (mdz / Math.max(0.1, mDist)) * spd * 0.9 * dt, -WORLD_HALF + 6, WORLD_HALF - 6);
-          m.group.rotation.y = Math.atan2(-mdx, -mdz);
-          m.moving = true;
+          var flX = m.group.position.x - (mdx / Math.max(0.1, mDist)) * spd * 0.9 * dt;
+          var flZ = m.group.position.z - (mdz / Math.max(0.1, mDist)) * spd * 0.9 * dt;
+          if (tryMoveMonsterTo(m, flX, flZ)) {
+            m.group.rotation.y = Math.atan2(-mdx, -mdz);
+            m.moving = true;
+          }
         } else {
           m.wanderTimer -= dt;
           if (m.wanderTimer <= 0) {
             m.wanderTimer = 2.5 + Math.random() * 4;
-            var wa = Math.random() * Math.PI * 2, wr = Math.random() * 8;
-            m.wanderX = clamp(m.homeX + Math.cos(wa) * wr, -WORLD_HALF + 8, WORLD_HALF - 8);
-            m.wanderZ = clamp(m.homeZ + Math.sin(wa) * wr, -WORLD_HALF + 8, WORLD_HALF - 8);
+            for (var wt = 0; wt < 6; wt++) {
+              var wa = Math.random() * Math.PI * 2, wr = Math.random() * 8;
+              var candWX = clamp(m.homeX + Math.cos(wa) * wr, -WORLD_HALF + 8, WORLD_HALF - 8);
+              var candWZ = clamp(m.homeZ + Math.sin(wa) * wr, -WORLD_HALF + 8, WORLD_HALF - 8);
+              if (isDryMonsterPos(candWX, candWZ)) {
+                m.wanderX = candWX;
+                m.wanderZ = candWZ;
+                break;
+              }
+            }
           }
           var wx = m.wanderX - m.group.position.x, wz = m.wanderZ - m.group.position.z;
           var wd = Math.hypot(wx, wz);
           if (wd > 0.6) {
-            m.group.position.x += (wx / wd) * spd * 0.35 * dt;
-            m.group.position.z += (wz / wd) * spd * 0.35 * dt;
-            m.group.rotation.y = Math.atan2(wx, wz);
-            m.moving = true;
+            var nextWX = m.group.position.x + (wx / wd) * spd * 0.35 * dt;
+            var nextWZ = m.group.position.z + (wz / wd) * spd * 0.35 * dt;
+            if (tryMoveMonsterTo(m, nextWX, nextWZ)) {
+              m.group.rotation.y = Math.atan2(wx, wz);
+              m.moving = true;
+            } else {
+              m.wanderTimer = 0;
+            }
           }
         }
 
-        // HARD BODY SEPARATION: Monsters NEVER walk on top of the player character!
+        // HARD BODY SEPARATION: Monsters NEVER walk on top of the player character AND never get pushed into water!
         var sepDx = m.group.position.x - playerPos.x;
         var sepDz = m.group.position.z - playerPos.z;
         var sepD = Math.hypot(sepDx, sepDz);
         if (sepD < bodySep) {
           var sAng = sepD > 0.001 ? Math.atan2(sepDz, sepDx) : (i * 1.37);
-          m.group.position.x = clamp(playerPos.x + Math.cos(sAng) * bodySep, -WORLD_HALF + 6, WORLD_HALF - 6);
-          m.group.position.z = clamp(playerPos.z + Math.sin(sAng) * bodySep, -WORLD_HALF + 6, WORLD_HALF - 6);
+          var sepOk = false;
+          var angleOffsets = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, Math.PI];
+          for (var ao = 0; ao < angleOffsets.length; ao++) {
+            var candSX = clamp(playerPos.x + Math.cos(sAng + angleOffsets[ao]) * bodySep, -WORLD_HALF + 6, WORLD_HALF - 6);
+            var candSZ = clamp(playerPos.z + Math.sin(sAng + angleOffsets[ao]) * bodySep, -WORLD_HALF + 6, WORLD_HALF - 6);
+            if (isDryMonsterPos(candSX, candSZ)) {
+              m.group.position.x = candSX;
+              m.group.position.z = candSZ;
+              sepOk = true;
+              break;
+            }
+          }
+          if (!sepOk && isDryMonsterPos(prevMX, prevMZ)) {
+            m.group.position.x = prevMX;
+            m.group.position.z = prevMZ;
+          }
         }
-        // Soft separation from nearby monsters so packs fan out cleanly around the player
+        // Soft separation from nearby monsters so packs fan out cleanly without pushing any foe into water
         for (var j = i + 1; j < monsters.length; j++) {
           var om = monsters[j];
           if (om.dead) continue;
@@ -4139,10 +4227,18 @@
           if (mmD > 0.001 && mmD < mmMin) {
             var push = (mmMin - mmD) * 0.35;
             var nxM = mmDx / mmD, nzM = mmDz / mmD;
-            m.group.position.x += nxM * push;
-            m.group.position.z += nzM * push;
-            om.group.position.x -= nxM * push;
-            om.group.position.z -= nzM * push;
+            tryMoveMonsterTo(m, m.group.position.x + nxM * push, m.group.position.z + nzM * push);
+            tryMoveMonsterTo(om, om.group.position.x - nxM * push, om.group.position.z - nzM * push);
+          }
+        }
+        // Final airtight dry-ground fail-safe: monsters NEVER stand in water
+        if (!isDryMonsterPos(m.group.position.x, m.group.position.z)) {
+          if (isDryMonsterPos(prevMX, prevMZ)) {
+            m.group.position.x = prevMX;
+            m.group.position.z = prevMZ;
+          } else {
+            m.group.position.x = m.homeX;
+            m.group.position.z = m.homeZ;
           }
         }
         m.group.position.y = getTerrainHeight(m.group.position.x, m.group.position.z);
