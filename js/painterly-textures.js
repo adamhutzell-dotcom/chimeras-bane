@@ -68,6 +68,40 @@
     return tex;
   }
 
+  function attachPolyHavenImage(tex, url) {
+    if (!tex || !url || typeof THREE === 'undefined' || !THREE.ImageLoader) return tex;
+    try {
+      var il = new THREE.ImageLoader();
+      il.load(url, function (img) {
+        tex.image = img;
+        tex.needsUpdate = true;
+      });
+    } catch (_) {}
+    return tex;
+  }
+
+  function attachPolyHavenTiledMask(tex, targetCanvas, url, tilesX, tilesY, maskFn) {
+    if (!tex || !targetCanvas || !url || typeof THREE === 'undefined' || !THREE.ImageLoader) return tex;
+    try {
+      var il = new THREE.ImageLoader();
+      il.load(url, function (img) {
+        var w = targetCanvas.width, h = targetCanvas.height;
+        var tctx = targetCanvas.getContext('2d');
+        tctx.clearRect(0, 0, w, h);
+        var tw = w / (tilesX || 1), th = h / (tilesY || 1);
+        for (var iy = 0; iy < (tilesY || 1); iy++) {
+          for (var ix = 0; ix < (tilesX || 1); ix++) {
+            tctx.drawImage(img, ix * tw, iy * th, tw, th);
+          }
+        }
+        if (maskFn) maskFn(tctx, w, h);
+        tex.image = targetCanvas;
+        tex.needsUpdate = true;
+      });
+    } catch (_) {}
+    return tex;
+  }
+
   /* Synthesize seamless Sobel tangent-space normalMap + PBR roughnessMap from a height canvas */
   function buildPBRMapsFromHeight(heightCanvas, strength, roughMin, roughMax, repeatX, repeatY) {
     var w = heightCanvas.width, h = heightCanvas.height;
@@ -237,13 +271,24 @@
     ctx.putImageData(img, 0, 0);
     bctx.putImageData(bImg, 0, 0);
 
-    var pbr = buildPBRMapsFromHeight(bc, 2.8, 0.78, 0.96, 36, 36);
+    var rep = 24;
+    var pbr = buildPBRMapsFromHeight(bc, 2.8, 0.78, 0.96, rep, rep);
     var out = {
-      map: finalizeTex(c, 36, 36, true),
-      bumpMap: finalizeTex(bc, 36, 36, false),
+      map: finalizeTex(c, rep, rep, true),
+      bumpMap: finalizeTex(bc, rep, rep, false),
       normalMap: pbr.normalMap,
       roughnessMap: pbr.roughnessMap
     };
+    if (realm.id === 0) {
+      attachPolyHavenImage(out.map, 'assets/ph/tex/grass/diff.jpg');
+    }
+    if (realm.id === 0 || realm.id === 1 || realm.id === 5) {
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex/grass/nor.jpg');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex/grass/rough.jpg');
+    } else if (realm.id === 2 || realm.id === 4) {
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex/dirt/nor.jpg');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex/dirt/rough.jpg');
+    }
     texCache.set(key, out);
     return out;
   }
@@ -320,6 +365,19 @@
       normalMap: pbr.normalMap,
       roughnessMap: pbr.roughnessMap
     };
+    attachPolyHavenTiledMask(out.map, c, 'assets/ph/tex/cobble/diff.jpg', 5, 5, function (tctx, w, h) {
+      tctx.save();
+      tctx.globalCompositeOperation = 'destination-in';
+      var rg = tctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.36, w * 0.5, h * 0.5, w * 0.5);
+      rg.addColorStop(0, 'rgba(255,255,255,1)');
+      rg.addColorStop(0.75, 'rgba(255,255,255,0.92)');
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      tctx.fillStyle = rg;
+      tctx.fillRect(0, 0, w, h);
+      tctx.restore();
+    });
+    attachPolyHavenTiledMask(out.normalMap, makeCanvas(512, 512), 'assets/ph/tex/cobble/nor.jpg', 5, 5);
+    attachPolyHavenTiledMask(out.roughnessMap, makeCanvas(512, 512), 'assets/ph/tex/cobble/rough.jpg', 5, 5);
     texCache.set(key, out);
     return out;
   }
@@ -367,6 +425,11 @@
       normalMap: pbr.normalMap,
       roughnessMap: pbr.roughnessMap
     };
+    attachPolyHavenImage(out.normalMap, 'assets/ph/tex/bark/nor.jpg');
+    attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex/bark/rough.jpg');
+    if (base.r >= base.b) {
+      attachPolyHavenImage(out.map, 'assets/ph/tex/bark/diff.jpg');
+    }
     texCache.set(key, out);
     return out;
   }
@@ -586,13 +649,72 @@
     var rPbr = buildPBRMapsFromHeight(rbc, 3.0, 0.7, 0.94, 2, 2);
 
     var out = {
-      wallMap: finalizeTex(wc, 1, 1, true),
+      wallMap: finalizeTex(wc, 2, 2, true),
       wallNormal: wPbr.normalMap,
       wallRough: wPbr.roughnessMap,
       roofMap: finalizeTex(rc, 2, 2, true),
       roofBump: finalizeTex(rbc, 2, 2, false),
       roofNormal: rPbr.normalMap,
       roofRough: rPbr.roughnessMap
+    };
+    attachPolyHavenImage(out.wallMap, 'assets/ph/tex/plaster/diff.jpg');
+    attachPolyHavenImage(out.wallNormal, 'assets/ph/tex/plaster/nor.jpg');
+    attachPolyHavenImage(out.wallRough, 'assets/ph/tex/plaster/rough.jpg');
+    attachPolyHavenImage(out.roofMap, 'assets/ph/tex/roof/diff.jpg');
+    attachPolyHavenImage(out.roofNormal, 'assets/ph/tex/roof/nor.jpg');
+    attachPolyHavenImage(out.roofRough, 'assets/ph/tex/roof/rough.jpg');
+    texCache.set(key, out);
+    return out;
+  }
+
+  function makeStoneWallTextures(rx, ry) {
+    var repX = rx || 2, repY = ry || 2;
+    var key = 'stone_wall_' + repX + '_' + repY;
+    if (texCache.has(key)) return texCache.get(key);
+    var sc = makeCanvas(128, 128), sctx = sc.getContext('2d');
+    var sbc = makeCanvas(128, 128), sbctx = sbc.getContext('2d');
+    sctx.fillStyle = '#7b766c'; sctx.fillRect(0, 0, 128, 128);
+    sbctx.fillStyle = '#787878'; sbctx.fillRect(0, 0, 128, 128);
+    var rand = seededRand(901);
+    for (var i = 0; i < 65; i++) {
+      var bx = rand() * 128, by = rand() * 128, bw = 18 + rand() * 20, bh = 10 + rand() * 12;
+      var t = 0.72 + rand() * 0.36;
+      sctx.fillStyle = rgbStr({ r: 125 * t, g: 120 * t, b: 110 * t }, 0.85);
+      sctx.fillRect(bx, by, bw, bh);
+      sbctx.fillStyle = rand() > 0.5 ? 'rgba(200,200,200,0.45)' : 'rgba(65,65,65,0.45)';
+      sbctx.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+    }
+    var pbr = buildPBRMapsFromHeight(sbc, 2.8, 0.7, 0.96, repX, repY);
+    var out = {
+      map: attachPolyHavenImage(finalizeTex(sc, repX, repY, true), 'assets/ph/tex/stone/diff.jpg'),
+      normalMap: attachPolyHavenImage(pbr.normalMap, 'assets/ph/tex/stone/nor.jpg'),
+      roughnessMap: attachPolyHavenImage(pbr.roughnessMap, 'assets/ph/tex/stone/rough.jpg')
+    };
+    texCache.set(key, out);
+    return out;
+  }
+
+  function makeTimberTextures(rx, ry) {
+    var repX = rx || 1, repY = ry || 2;
+    var key = 'timber_' + repX + '_' + repY;
+    if (texCache.has(key)) return texCache.get(key);
+    var tc = makeCanvas(128, 128), tctx = tc.getContext('2d');
+    var tbc = makeCanvas(128, 128), tbctx = tbc.getContext('2d');
+    tctx.fillStyle = '#5c4129'; tctx.fillRect(0, 0, 128, 128);
+    tbctx.fillStyle = '#787878'; tbctx.fillRect(0, 0, 128, 128);
+    var rand = seededRand(902);
+    for (var i = 0; i < 60; i++) {
+      var x = rand() * 128;
+      tctx.fillStyle = rand() > 0.5 ? 'rgba(42,26,12,0.45)' : 'rgba(130,92,58,0.3)';
+      tctx.fillRect(x, 0, 2 + rand() * 4, 128);
+      tbctx.fillStyle = rand() > 0.5 ? '#555555' : '#9c9c9c';
+      tbctx.fillRect(x, 0, 2 + rand() * 3, 128);
+    }
+    var pbr = buildPBRMapsFromHeight(tbc, 2.5, 0.72, 0.94, repX, repY);
+    var out = {
+      map: attachPolyHavenImage(finalizeTex(tc, repX, repY, true), 'assets/ph/tex/timber/diff.jpg'),
+      normalMap: attachPolyHavenImage(pbr.normalMap, 'assets/ph/tex/timber/nor.jpg'),
+      roughnessMap: attachPolyHavenImage(pbr.roughnessMap, 'assets/ph/tex/timber/rough.jpg')
     };
     texCache.set(key, out);
     return out;
@@ -617,22 +739,22 @@
     sbctx.fillStyle = '#b4b4b4';
     sbctx.fillRect(0, 0, 128, 256);
     for (var i = 0; i < 75; i++) {
-      sctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(72,88,112,0.22)';
-      sctx.lineWidth = 1.8;
+      sctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(92,108,132,0.09)';
+      sctx.lineWidth = 1.4;
       sctx.beginPath();
       var y = (i / 75) * 256;
       sctx.moveTo(0, y);
-      sctx.bezierCurveTo(42, y - 12, 86, y + 12, 128, y);
+      sctx.bezierCurveTo(42, y - 10, 86, y + 10, 128, y);
       sctx.stroke();
 
-      sbctx.strokeStyle = i % 2 === 0 ? 'rgba(235,235,235,0.35)' : 'rgba(90,90,90,0.35)';
-      sbctx.lineWidth = 1.5;
+      sbctx.strokeStyle = i % 2 === 0 ? 'rgba(210,210,210,0.18)' : 'rgba(130,130,130,0.18)';
+      sbctx.lineWidth = 1.2;
       sbctx.beginPath();
       sbctx.moveTo(0, y);
-      sbctx.bezierCurveTo(42, y - 12, 86, y + 12, 128, y);
+      sbctx.bezierCurveTo(42, y - 10, 86, y + 10, 128, y);
       sbctx.stroke();
     }
-    var bPbr = buildPBRMapsFromHeight(sbc, 1.8, 0.22, 0.45, 1, 1);
+    var bPbr = buildPBRMapsFromHeight(sbc, 0.85, 0.22, 0.42, 1, 1);
 
     // Wood-grain heraldic shield face + height
     var shc = makeCanvas(256, 256), shctx = shc.getContext('2d');
@@ -758,6 +880,9 @@
     }
 
     var skyTex = finalizeTex(c, 0, 0, true);
+    if (realm.id <= 3) {
+      attachPolyHavenImage(skyTex, realm.id === 2 ? 'assets/ph/sky/sunset.jpg' : 'assets/ph/sky/day.jpg');
+    }
     var dome = new THREE.Mesh(
       new THREE.SphereGeometry(230, 28, 18),
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
@@ -774,7 +899,13 @@
     og.addColorStop(1, 'rgba(0,0,0,0)');
     octx.fillStyle = og;
     octx.fillRect(0, 0, 128, 128);
-    var orbMat = new THREE.SpriteMaterial({ map: finalizeTex(orbC, 0, 0, true), transparent: true, fog: false, depthWrite: false });
+    var orbMat = new THREE.SpriteMaterial({
+      map: finalizeTex(orbC, 0, 0, true),
+      transparent: true,
+      opacity: realm.id <= 3 ? 0.35 : 0.92,
+      fog: false,
+      depthWrite: false
+    });
     var sunSprite = new THREE.Sprite(orbMat);
     sunSprite.position.set(110, 92, -135);
     sunSprite.scale.set(42, 42, 1);
@@ -970,6 +1101,22 @@
       normalMap: pbr.normalMap,
       roughnessMap: pbr.roughnessMap
     };
+    attachPolyHavenTiledMask(out.map, c, 'assets/ph/tex/dirt/diff.jpg', 1, 1, function (tctx, w, h) {
+      tctx.save();
+      tctx.globalCompositeOperation = 'destination-in';
+      var fg = tctx.createLinearGradient(0, 0, w, 0);
+      fg.addColorStop(0.00, 'rgba(255,255,255,0)');
+      fg.addColorStop(0.16, 'rgba(255,255,255,0.82)');
+      fg.addColorStop(0.30, 'rgba(255,255,255,1)');
+      fg.addColorStop(0.70, 'rgba(255,255,255,1)');
+      fg.addColorStop(0.84, 'rgba(255,255,255,0.82)');
+      fg.addColorStop(1.00, 'rgba(255,255,255,0)');
+      tctx.fillStyle = fg;
+      tctx.fillRect(0, 0, w, h);
+      tctx.restore();
+    });
+    attachPolyHavenImage(out.normalMap, 'assets/ph/tex/dirt/nor.jpg');
+    attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex/dirt/rough.jpg');
     texCache.set(key, out);
     return out;
   }
@@ -1009,6 +1156,8 @@
     makeLeafBranchAlphaTexture: makeLeafBranchAlphaTexture,
     makeDirtRoadTextures: makeDirtRoadTextures,
     makeWaterNormalMap: makeWaterNormalMap,
+    makeStoneWallTextures: makeStoneWallTextures,
+    makeTimberTextures: makeTimberTextures,
     makeCreatureTexture: makeCreatureTexture,
     makeCottageTextures: makeCottageTextures,
     makeGearTextures: makeGearTextures,

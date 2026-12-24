@@ -961,7 +961,7 @@
         worldGroup.add(mtnRing);
       }
 
-      // Procedural PBR Environment Map for realistic Elder Scrolls-style specular reflections
+      // Procedural PBR Environment Map + Poly Haven Equirectangular Sky/Meadow Bounce
       if (renderer && THREE.PMREMGenerator) {
         try {
           var pmrem = new THREE.PMREMGenerator(renderer);
@@ -972,6 +972,25 @@
           var envRT = pmrem.fromScene(envScene, 0.04);
           scene.environment = envRT.texture;
           pmrem.dispose();
+
+          if (realm.id <= 3 && THREE.ImageLoader && THREE.EquirectangularReflectionMapping) {
+            var activeWG = worldGroup;
+            var il = new THREE.ImageLoader();
+            il.load('assets/ph/sky/sunset.jpg', function (img) {
+              if (!scene || !renderer || activeWG.parent !== scene) return;
+              try {
+                var eqTex = new THREE.Texture(img);
+                eqTex.mapping = THREE.EquirectangularReflectionMapping;
+                if (THREE.sRGBEncoding) eqTex.encoding = THREE.sRGBEncoding;
+                eqTex.needsUpdate = true;
+                var pm = new THREE.PMREMGenerator(renderer);
+                pm.compileEquirectangularShader();
+                var rt = pm.fromEquirectangular(eqTex);
+                scene.environment = rt.texture;
+                pm.dispose();
+              } catch (_) {}
+            });
+          }
         } catch (_) {}
       }
 
@@ -989,6 +1008,7 @@
         var shade = clamp(0.84 + gy * 0.07, 0.68, 1.14);
         var cr = shade, cg = shade, cb = shade * 0.97;
         if (state.realm === 0) {
+          cr *= 0.88; cg *= 1.05; cb *= 0.82;
           if (gy < -0.15) {
             cr *= 0.78; cg *= 0.80; cb *= 0.76;
           }
@@ -1027,6 +1047,7 @@
       var millX = -34, millZ = 24;
       var wtX = state.realm === 0 ? 38 : Math.cos(state.realm * 1.4) * 44;
       var wtZ = state.realm === 0 ? -38 : Math.sin(state.realm * 1.4) * 44;
+      var lanternPosts = [];
 
       // Safe Village Plaza in Realm 0
       if (state.realm === 0) {
@@ -1059,7 +1080,9 @@
         // Warm glowing village lantern posts
         if (OM && OM.buildLanternPost) {
           [[-4.8, -8.5], [4.8, -8.5], [-7.5, 4.5], [7.5, 4.5]].forEach(function (lp) {
-            worldGroup.add(OM.buildLanternPost(lp[0], lp[1]));
+            var lpost = OM.buildLanternPost(lp[0], lp[1]);
+            worldGroup.add(lpost);
+            lanternPosts.push(lpost);
           });
         }
 
@@ -1219,11 +1242,12 @@
         worldGroup.add(tuftMesh);
       }
 
-      // 32 Sculpted Mossy Fieldstone Boulders
+      // Sculpted Fieldstone Perimeter Boulders + Poly Haven 3D Photogrammetry Props
       if (OM && OM.buildOrganicBoulder) {
-        for (var bi = 0; bi < 32; bi++) {
+        var bCount = (THREE.GLTFLoader && state.realm <= 5) ? 12 : 32;
+        for (var bi = 0; bi < bCount; bi++) {
           var ba = bi * 2.71 + state.realm * 0.9;
-          var br = 20 + ((bi * 29) % 86);
+          var br = 24 + ((bi * 29) % 82);
           var bx = Math.cos(ba) * br, bz = Math.sin(ba) * br;
           if (state.realm === 0 && Math.hypot(bx - 24, bz - 26) < 10.5) continue;
           var boulder = OM.buildOrganicBoulder(realm.groundAlt, 0.75 + (bi % 4) * 0.38, bi + state.realm * 7);
@@ -1231,6 +1255,9 @@
           boulder.rotation.y = ba;
           worldGroup.add(boulder);
         }
+      }
+      if (OM && OM.populatePolyHavenProps) {
+        OM.populatePolyHavenProps(worldGroup, realm, getTerrainHeight, lanternPosts);
       }
 
       // Sync pooled dynamic PointLights without shader recompilation

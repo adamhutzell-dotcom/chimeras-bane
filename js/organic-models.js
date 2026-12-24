@@ -614,13 +614,21 @@
   function buildOrganicCottage(x, z, rotY) {
     var PA = global.PainterlyArt;
     var cTex = PA ? PA.makeCottageTextures() : {};
-    var bTex = PA ? PA.makeBarkTexture('#4d321c') : {};
+    var sTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(3, 1) : {};
+    var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 2) : (PA ? PA.makeBarkTexture('#4d321c') : {});
 
     var hg = new THREE.Group();
     hg.position.set(x, 0, z);
     hg.rotation.y = rotY;
 
-    var stoneMat = makePainterlyMat({ color: 0x7c786e, roughness: 0.94, vertexColors: true });
+    var stoneMat = makePainterlyMat({
+      color: 0xffffff,
+      map: sTex.map || null,
+      normalMap: sTex.normalMap || null,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      roughnessMap: sTex.roughnessMap || null,
+      roughness: sTex.roughnessMap ? 1.0 : 0.94
+    });
     var wallMat = makePainterlyMat({
       color: 0xffffff,
       map: cTex.wallMap || null,
@@ -638,11 +646,11 @@
       roughness: cTex.roofRough ? 1.0 : 0.86
     });
     var timberMat = makePainterlyMat({
-      color: 0x6b4528,
-      map: bTex.map || null,
-      normalMap: bTex.normalMap || null,
-      roughnessMap: bTex.roughnessMap || null,
-      roughness: bTex.roughnessMap ? 1.0 : 0.9
+      color: 0xffffff,
+      map: tTex.map || null,
+      normalMap: tTex.normalMap || null,
+      roughnessMap: tTex.roughnessMap || null,
+      roughness: tTex.roughnessMap ? 1.0 : 0.9
     });
     var glowWinMat = makePainterlyMat({ color: 0xffe094, emissive: 0xffa73b, emissiveIntensity: 0.95, roughness: 0.3 });
 
@@ -735,9 +743,21 @@
     var npc = new THREE.Group();
     npc.position.set(6, 0, -4);
 
-    var tunicMat = makePainterlyMat({ color: 0x8f5b2c, roughness: 0.88 });
-    var cloakMat = makePainterlyMat({ color: 0xffffff, map: cloth.map || null, roughness: 0.86 });
-    var skinMat = makePainterlyMat({ color: 0xffffff, map: skin.map || null, roughness: 0.8 });
+    var tunicMat = makePainterlyMat({ color: 0x6f4524, roughness: 0.88, vertexColors: true });
+    var cloakMat = makePainterlyMat({
+      color: 0xffffff,
+      map: cloth.map || null,
+      normalMap: cloth.normalMap || null,
+      roughnessMap: cloth.roughnessMap || null,
+      roughness: cloth.roughnessMap ? 1.0 : 0.86,
+      vertexColors: true
+    });
+    var skinMat = makePainterlyMat({
+      color: 0xffffff,
+      map: skin.map || null,
+      normalMap: skin.normalMap || null,
+      roughness: 0.8
+    });
     var woodMat = makePainterlyMat({ color: 0xffffff, map: bark.map || null, roughness: 0.92 });
 
     // Layered woodland forester robe & tunic
@@ -746,11 +766,12 @@
     addSoftContour(robe, 1.04);
     npc.add(robe);
 
-    // Draped forest cloak over shoulders
-    var cloakGeo = buildOrganicLathe([[0.64, 0.45], [0.54, 1.15], [0.46, 1.56], [0.25, 1.68]], 12, 0.03, 7.7);
-    cloakGeo.scale(1.05, 1, 0.92);
+    // Draped forest cloak over shoulders (cleanly outside chest tunic)
+    var cloakGeo = buildOrganicLathe([[0.66, 0.45], [0.58, 1.15], [0.51, 1.56], [0.28, 1.68]], 12, 0.03, 7.7);
+    cloakGeo.scale(1.12, 1, 1.04);
     var cloak = new THREE.Mesh(cloakGeo, cloakMat);
-    cloak.position.z = -0.08;
+    cloak.position.z = -0.04;
+    cloak.castShadow = true; cloak.receiveShadow = true;
     npc.add(cloak);
 
     // Sculpted head + beard
@@ -790,7 +811,7 @@
   function buildOrganicPortal(realm) {
     var PA = global.PainterlyArt;
     var vTex = PA ? PA.makePortalVortexTexture(realm.accent) : null;
-    var stoneTex = PA ? PA.makeCreatureTexture('#556070', 'stone') : {};
+    var stoneTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(2, 2) : (PA ? PA.makeCreatureTexture('#556070', 'stone') : {});
 
     var portal = new THREE.Group();
     var stoneMat = makePainterlyMat({
@@ -904,20 +925,29 @@
 
   function buildLanternPost(x, z) {
     var PA = global.PainterlyArt;
-    var bTex = PA ? PA.makeBarkTexture('#5b3a22') : {};
+    var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 2) : (PA ? PA.makeBarkTexture('#5b3a22') : {});
     var g = new THREE.Group();
     g.position.set(x, 0, z);
-    var woodMat = makePainterlyMat({ color: 0xffffff, map: bTex.map || null, roughness: 0.92 });
+    var woodMat = makePainterlyMat({
+      color: 0xffffff,
+      map: tTex.map || null,
+      normalMap: tTex.normalMap || null,
+      roughnessMap: tTex.roughnessMap || null,
+      roughness: tTex.roughnessMap ? 1.0 : 0.92
+    });
     var postPts = [
       new THREE.Vector3(0, 0, 0),
       new THREE.Vector3(0.06, 1.3, 0.03),
       new THREE.Vector3(0.02, 2.55, -0.02),
       new THREE.Vector3(0.45, 2.75, 0)
     ];
-    g.add(new THREE.Mesh(buildVariableTube(postPts, function (u) { return 0.13 - u * 0.05; }, 10, 6), woodMat));
+    var postM = new THREE.Mesh(buildVariableTube(postPts, function (u) { return 0.13 - u * 0.05; }, 10, 6), woodMat);
+    postM.castShadow = true;
+    g.add(postM);
 
     var orbMat = makePainterlyMat({ color: 0xffe9a3, emissive: 0xff9f1c, emissiveIntensity: 1.25, roughness: 0.3 });
     var bulb = new THREE.Mesh(sculptOrganicGeo(new THREE.SphereGeometry(0.18, 10, 8), 0.02, 4, 2.1), orbMat);
+    bulb.name = 'fallbackBulb';
     bulb.position.set(0.45, 2.45, 0);
     g.add(bulb);
 
@@ -960,8 +990,8 @@
   function buildWindmill(x, z, rotY) {
     var PA = global.PainterlyArt;
     var cTex = PA ? PA.makeCottageTextures() : {};
-    var sTex = PA ? PA.makeCreatureTexture('#747066', 'stone') : {};
-    var bTex = PA ? PA.makeBarkTexture('#4a321d') : {};
+    var sTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(3, 1) : (PA ? PA.makeCreatureTexture('#747066', 'stone') : {});
+    var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 2) : (PA ? PA.makeBarkTexture('#4a321d') : {});
 
     var g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -992,11 +1022,11 @@
       roughness: cTex.roofRough ? 1.0 : 0.86
     });
     var timberMat = makePainterlyMat({
-      color: 0x624024,
-      map: bTex.map || null,
-      normalMap: bTex.normalMap || null,
-      roughnessMap: bTex.roughnessMap || null,
-      roughness: bTex.roughnessMap ? 1.0 : 0.9
+      color: 0xffffff,
+      map: tTex.map || null,
+      normalMap: tTex.normalMap || null,
+      roughnessMap: tTex.roughnessMap || null,
+      roughness: tTex.roughnessMap ? 1.0 : 0.9
     });
     var sailMat = makePainterlyMat({
       color: 0xd4cbb4,
@@ -1079,8 +1109,8 @@
 
   function buildStoneWatchtower(x, z, rotY) {
     var PA = global.PainterlyArt;
-    var sTex = PA ? PA.makeCreatureTexture('#6f6c64', 'stone') : {};
-    var bTex = PA ? PA.makeBarkTexture('#49311e') : {};
+    var sTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(3, 3) : (PA ? PA.makeCreatureTexture('#6f6c64', 'stone') : {});
+    var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 2) : (PA ? PA.makeBarkTexture('#49311e') : {});
 
     var g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -1095,10 +1125,11 @@
       roughness: sTex.roughnessMap ? 1.0 : 0.94
     });
     var timberMat = makePainterlyMat({
-      color: 0x5c3c22,
-      map: bTex.map || null,
-      normalMap: bTex.normalMap || null,
-      roughness: 0.9
+      color: 0xffffff,
+      map: tTex.map || null,
+      normalMap: tTex.normalMap || null,
+      roughnessMap: tTex.roughnessMap || null,
+      roughness: tTex.roughnessMap ? 1.0 : 0.9
     });
 
     // Plinth + tapered keep shaft + corbelled battlement deck
@@ -1221,15 +1252,15 @@
 
   function buildWoodenFence(pts, getHeightFn) {
     var PA = global.PainterlyArt;
-    var bTex = PA ? PA.makeBarkTexture('#4d3521') : {};
     var woodMat = omMatCache.get('fence_wood');
     if (!woodMat) {
+      var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 2) : (PA ? PA.makeBarkTexture('#4d3521') : {});
       woodMat = makePainterlyMat({
         color: 0xffffff,
-        map: bTex.map || null,
-        normalMap: bTex.normalMap || null,
-        roughnessMap: bTex.roughnessMap || null,
-        roughness: bTex.roughnessMap ? 1.0 : 0.94
+        map: tTex.map || null,
+        normalMap: tTex.normalMap || null,
+        roughnessMap: tTex.roughnessMap || null,
+        roughness: tTex.roughnessMap ? 1.0 : 0.94
       });
       omMatCache.set('fence_wood', woodMat);
     }
@@ -1758,6 +1789,137 @@
     return av;
   }
 
+  var omGltfCache = {};
+  var omGltfLoading = {};
+
+  function loadCachedGltf(url, cb) {
+    if (omGltfCache[url]) { cb(omGltfCache[url]); return; }
+    if (!THREE.GLTFLoader) return;
+    if (omGltfLoading[url]) { omGltfLoading[url].push(cb); return; }
+    omGltfLoading[url] = [cb];
+    try {
+      var loader = new THREE.GLTFLoader();
+      loader.load(url, function (gltf) {
+        omGltfCache[url] = gltf;
+        var list = omGltfLoading[url] || [];
+        delete omGltfLoading[url];
+        for (var i = 0; i < list.length; i++) list[i](gltf);
+      }, undefined, function () {
+        delete omGltfLoading[url];
+      });
+    } catch (_) {
+      delete omGltfLoading[url];
+    }
+  }
+
+  function populatePolyHavenProps(worldGroup, realm, getHeightFn, lanternPosts) {
+    if (!worldGroup || !THREE.GLTFLoader) return;
+
+    // 1. Real photogrammetry mossy granite boulders (rock_moss_set_01)
+    if (realm.id <= 5) {
+      loadCachedGltf('assets/ph/models/rocks/rock_moss_set_01.gltf', function (gltf) {
+        if (!worldGroup.parent || !gltf || !gltf.scene) return;
+        var pool = [];
+        gltf.scene.children.forEach(function (ch) {
+          if (ch.isMesh || (ch.children && ch.children.length)) pool.push(ch);
+        });
+        if (!pool.length) pool = [gltf.scene];
+
+        function spawnRock(rx, rz, sc, rotY, seedIdx) {
+          var src = pool[seedIdx % pool.length];
+          var rock = src.clone();
+          var ry = getHeightFn(rx, rz) + 0.28 * sc;
+          rock.position.set(rx, ry, rz);
+          rock.rotation.set(((seedIdx % 3) - 1) * 0.08, rotY, 0);
+          rock.scale.setScalar(sc);
+          rock.traverse(function (n) {
+            if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+          });
+          worldGroup.add(rock);
+        }
+
+        if (realm.id === 0) {
+          // 6 mossy rocks framing the valley pond shoreline (24, 26)
+          for (var pb = 0; pb < 6; pb++) {
+            var pba = pb * 1.05 + 0.35;
+            spawnRock(24 + Math.cos(pba) * 9.3, 26 + Math.sin(pba) * 9.3, 0.95 + (pb % 3) * 0.25, pba + 0.8, pb);
+          }
+          // Road & village border clusters
+          [[7.5, 16.5, 1.05], [-6.5, 18.2, 1.2], [-27.5, 19.5, 1.3], [32.5, -31.0, 1.45]].forEach(function (rp, ri) {
+            spawnRock(rp[0], rp[1], rp[2], ri * 1.4, ri + 1);
+          });
+        }
+
+        // 10 scattered natural woodland / ridge boulders
+        for (var wi = 0; wi < 10; wi++) {
+          var wa = wi * 2.48 + realm.id * 1.1;
+          var wr = 24 + ((wi * 29) % 72);
+          var wx = Math.cos(wa) * wr, wz = Math.sin(wa) * wr;
+          if (realm.id === 0 && Math.hypot(wx - 24, wz - 26) < 11.5) continue;
+          spawnRock(wx, wz, 1.0 + (wi % 4) * 0.35, wa, wi);
+        }
+      });
+    }
+
+    // 2. Real medieval oak barrels & brass lanterns in Realm 0
+    if (realm.id === 0) {
+      loadCachedGltf('assets/ph/models/barrel/Barrel_01.gltf', function (gltf) {
+        if (!worldGroup.parent || !gltf || !gltf.scene) return;
+        gltf.scene.traverse(function (n) {
+          if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+        });
+        [
+          [-8.1, -6.3, 0.4, 1.32], [-7.4, -5.7, 1.2, 1.18],
+          [8.3, -7.1, -0.5, 1.3], [7.8, -6.3, 0.9, 1.16],
+          [-31.4, 22.8, 0.8, 1.35], [-32.2, 21.8, 2.1, 1.22],
+          [35.4, -36.4, 0.3, 1.34]
+        ].forEach(function (bp) {
+          var b = gltf.scene.clone();
+          b.position.set(bp[0], getHeightFn(bp[0], bp[1]) - 0.01, bp[1]);
+          b.rotation.y = bp[2];
+          b.scale.setScalar(bp[3]);
+          worldGroup.add(b);
+        });
+      });
+
+      if (lanternPosts && lanternPosts.length) {
+        loadCachedGltf('assets/ph/models/lantern/Lantern_01.gltf', function (gltf) {
+          if (!worldGroup.parent || !gltf || !gltf.scene) return;
+          gltf.scene.traverse(function (n) {
+            if (n.isMesh && n.material) {
+              n.castShadow = true;
+              var mats = Array.isArray(n.material) ? n.material : [n.material];
+              mats.forEach(function (m) {
+                var mName = (m.name || '').toLowerCase();
+                if (mName.indexOf('glass') !== -1) {
+                  m.color.setHex(0xffe49c);
+                  m.emissive.setHex(0xffa73b);
+                  m.emissiveIntensity = 1.45;
+                  m.roughness = 0.2;
+                } else {
+                  m.transmission = 0;
+                  m.transparent = false;
+                  m.opacity = 1;
+                  m.metalness = 0.85;
+                  m.roughness = 0.35;
+                }
+              });
+            }
+          });
+          for (var i = 0; i < lanternPosts.length; i++) {
+            var post = lanternPosts[i];
+            var fb = post.getObjectByName('fallbackBulb');
+            if (fb) fb.visible = false;
+            var lantern = gltf.scene.clone();
+            lantern.position.set(0.45, 2.22, 0);
+            lantern.scale.setScalar(1.9);
+            post.add(lantern);
+          }
+        });
+      }
+    }
+  }
+
   global.OrganicModels = {
     sculptOrganicGeo: sculptOrganicGeo,
     buildVariableTube: buildVariableTube,
@@ -1777,6 +1939,7 @@
     buildStoneWatchtower: buildStoneWatchtower,
     buildDirtRoadRibbon: buildDirtRoadRibbon,
     buildWoodenFence: buildWoodenFence,
+    populatePolyHavenProps: populatePolyHavenProps,
     buildOrganicMonsterMesh: buildOrganicMonsterMesh,
     buildRemotePlayerAvatar: buildRemotePlayerAvatar
   };
