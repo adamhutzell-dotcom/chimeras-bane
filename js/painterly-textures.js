@@ -1147,6 +1147,153 @@
     return pbr.normalMap;
   }
 
+  var portraitCache = new Map();
+  function makeMonsterPortraitDataUrl(archId, colorHex, isBoss) {
+    var key = String(archId || 'beast') + '|' + String(colorHex || '#7a8a78') + '|' + (isBoss ? '1' : '0');
+    if (portraitCache.has(key)) return portraitCache.get(key);
+    var c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    var ctx = c.getContext('2d');
+    var col = new THREE.Color(colorHex || '#7a8a78');
+    var rgb = Math.round(col.r * 255) + ',' + Math.round(col.g * 255) + ',' + Math.round(col.b * 255);
+    var dark = Math.round(col.r * 95) + ',' + Math.round(col.g * 95) + ',' + Math.round(col.b * 95);
+    var light = Math.min(255, Math.round(col.r * 255 + 68)) + ',' + Math.min(255, Math.round(col.g * 255 + 68)) + ',' + Math.min(255, Math.round(col.b * 255 + 68));
+
+    var bg = ctx.createRadialGradient(64, 54, 10, 64, 64, 74);
+    bg.addColorStop(0, isBoss ? 'rgba(218,74,42,0.52)' : 'rgba(' + rgb + ',0.38)');
+    bg.addColorStop(0.62, 'rgba(18,22,30,0.94)');
+    bg.addColorStop(1, '#090b10');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 128, 128);
+
+    // Painterly aura rings
+    ctx.strokeStyle = isBoss ? 'rgba(255,190,90,0.34)' : 'rgba(' + light + ',0.24)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(64, 64, 52, 0, Math.PI * 2); ctx.stroke();
+
+    var a = String(archId || '').toLowerCase();
+    ctx.save();
+    ctx.translate(64, 70);
+
+    // Body / shoulders base silhouette
+    var bodyGrad = ctx.createLinearGradient(-34, -46, 36, 44);
+    bodyGrad.addColorStop(0, 'rgb(' + light + ')');
+    bodyGrad.addColorStop(0.5, 'rgb(' + rgb + ')');
+    bodyGrad.addColorStop(1, 'rgb(' + dark + ')');
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = 'rgba(10,12,16,0.9)';
+    ctx.lineWidth = 2.5;
+
+    if (a === 'spider') {
+      for (var s = -1; s <= 1; s += 2) {
+        for (var k = 0; k < 4; k++) {
+          ctx.beginPath();
+          ctx.moveTo(s * 10, -4 + k * 5);
+          ctx.quadraticCurveTo(s * (32 + k * 5), -26 + k * 12, s * (46 - k * 3), 12 + k * 8);
+          ctx.strokeStyle = 'rgb(' + dark + ')';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath(); ctx.ellipse(0, -14, 18, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 10, 13, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (a === 'wyrm' || a === 'hydra' || a === 'demon') {
+      // Bat/dragon wings
+      for (var ws = -1; ws <= 1; ws += 2) {
+        ctx.beginPath();
+        ctx.moveTo(ws * 10, -6);
+        ctx.quadraticCurveTo(ws * 46, -44, ws * 52, -4);
+        ctx.lineTo(ws * 36, 10);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(' + dark + ',0.88)';
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-24, 34); ctx.quadraticCurveTo(-22, -26, 0, -34); ctx.quadraticCurveTo(22, -26, 24, 34); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Swept horns
+      for (var hs = -1; hs <= 1; hs += 2) {
+        ctx.beginPath();
+        ctx.moveTo(hs * 10, -28);
+        ctx.quadraticCurveTo(hs * 28, -50, hs * 18, -56);
+        ctx.lineTo(hs * 16, -26);
+        ctx.fillStyle = '#ddd3bd'; ctx.fill(); ctx.stroke();
+      }
+    } else if (a === 'wolf' || a === 'boar' || a === 'slime') {
+      ctx.beginPath();
+      ctx.moveTo(-28, 30);
+      ctx.quadraticCurveTo(-30, -20, -14, -36);
+      ctx.lineTo(-4, -18); ctx.lineTo(4, -18);
+      ctx.lineTo(14, -36);
+      ctx.quadraticCurveTo(30, -20, 28, 30);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      if (a === 'boar') {
+        ctx.fillStyle = '#efe2be';
+        ctx.beginPath(); ctx.moveTo(-12, 8); ctx.quadraticCurveTo(-26, 4, -22, -10); ctx.lineTo(-8, 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(12, 8); ctx.quadraticCurveTo(26, 4, 22, -10); ctx.lineTo(8, 2); ctx.fill();
+      }
+    } else if (a === 'treant') {
+      ctx.beginPath();
+      ctx.moveTo(-22, 34); ctx.lineTo(-16, -20); ctx.lineTo(-36, -42); ctx.lineTo(-14, -30);
+      ctx.lineTo(-4, -50); ctx.lineTo(6, -30); ctx.lineTo(34, -44); ctx.lineTo(16, -20); ctx.lineTo(22, 34);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(72,158,64,0.85)';
+      ctx.beginPath(); ctx.arc(-26, -36, 13, 0, Math.PI * 2); ctx.arc(26, -38, 13, 0, Math.PI * 2); ctx.arc(0, -44, 15, 0, Math.PI * 2); ctx.fill();
+    } else if (a === 'skeleton' || a === 'wraith') {
+      ctx.beginPath(); ctx.arc(0, -16, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.lineTo(22, 34); ctx.lineTo(-22, 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#121318';
+      ctx.fillRect(-10, -2, 20, 6);
+    } else {
+      // Bipedal / heavy brute (golem, troll, orc, goblin)
+      ctx.beginPath();
+      ctx.moveTo(-30, 34); ctx.quadraticCurveTo(-34, -14, -18, -28);
+      ctx.arc(0, -22, 16, Math.PI, 0);
+      ctx.quadraticCurveTo(34, -14, 30, 34);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (a === 'goblin') {
+        ctx.beginPath(); ctx.moveTo(-14, -22); ctx.lineTo(-36, -30); ctx.lineTo(-14, -14); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(14, -22); ctx.lineTo(36, -30); ctx.lineTo(14, -14); ctx.fill();
+      }
+    }
+
+    // Glowing eyes
+    var eyeColor = isBoss ? '#ff3c2e' : (a === 'wraith' || a === 'skeleton' ? '#6be8ff' : (a === 'treant' || a === 'spider' ? '#92ff48' : '#ffd24a'));
+    ctx.fillStyle = eyeColor;
+    ctx.shadowColor = eyeColor;
+    ctx.shadowBlur = 9;
+    ctx.beginPath();
+    if (a === 'spider') {
+      ctx.arc(-6, 6, 3, 0, Math.PI * 2); ctx.arc(6, 6, 3, 0, Math.PI * 2);
+      ctx.arc(-11, 1, 2, 0, Math.PI * 2); ctx.arc(11, 1, 2, 0, Math.PI * 2);
+    } else {
+      ctx.ellipse(-7, -17, 4, 2.6, 0.25, 0, Math.PI * 2);
+      ctx.ellipse(7, -17, 4, 2.6, -0.25, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    if (isBoss) {
+      ctx.fillStyle = '#f6c95b';
+      ctx.beginPath();
+      ctx.moveTo(-14, -36); ctx.lineTo(-18, -50); ctx.lineTo(-6, -42); ctx.lineTo(0, -54); ctx.lineTo(6, -42); ctx.lineTo(18, -50); ctx.lineTo(14, -36);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    // Frame border
+    ctx.strokeStyle = isBoss ? '#e59f3c' : '#63563c';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 124, 124);
+
+    var url = c.toDataURL('image/png');
+    portraitCache.set(key, url);
+    return url;
+  }
+
   global.PainterlyArt = {
     makePainterlyGradient: makePainterlyGradient,
     makeTerrainTextures: makeTerrainTextures,
@@ -1164,6 +1311,7 @@
     makeGrassTuftTexture: makeGrassTuftTexture,
     buildSkyDome: buildSkyDome,
     makeGlowSpriteTexture: makeGlowSpriteTexture,
-    makePortalVortexTexture: makePortalVortexTexture
+    makePortalVortexTexture: makePortalVortexTexture,
+    makeMonsterPortraitDataUrl: makeMonsterPortraitDataUrl
   };
 })(window);

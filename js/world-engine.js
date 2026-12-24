@@ -64,29 +64,31 @@
   function getPoiSpecs(realmIdx) {
     if (realmIdx === 0) {
       return [
-        { id: 'haven',       name: 'Sunlit Haven',      kind: 'village',   x: 0,    z: 0,    r: 22, waystone: true },
-        { id: 'millbrook',   name: 'Millbrook Hamlet',  kind: 'hamlet',    x: -260, z: 180,  r: 18, waystone: true },
-        { id: 'eastwatch',   name: 'Eastwatch Keep',    kind: 'keep',      x: 340,  z: -210, r: 20, waystone: true },
-        { id: 'briarwood',   name: 'Timber Camp',       kind: 'camp',      x: -360, z: -290, r: 16, waystone: true },
-        { id: 'stonebridge', name: 'Southbrook Inn',    kind: 'hamlet',    x: 110,  z: 330,  r: 16, waystone: true }
+        { id: 'haven',       name: 'Sunlit Haven',      kind: 'village',     x: 0,    z: 0,    r: 25, waystone: true },
+        { id: 'millbrook',   name: 'Millbrook Hamlet',  kind: 'hamlet',      x: -260, z: 180,  r: 20, waystone: true },
+        { id: 'eastwatch',   name: 'Eastwatch Citadel', kind: 'castle_city', x: 195,  z: -215, r: 34, waystone: true, tint: '#3b82f6' },
+        { id: 'briarwood',   name: 'Timber Camp',       kind: 'camp',        x: -360, z: -290, r: 18, waystone: true },
+        { id: 'stonebridge', name: 'Southbrook Inn',    kind: 'hamlet',      x: 110,  z: 330,  r: 18, waystone: true }
       ];
     }
     var rNames = [
       ['Meadow Outpost', 'Watchtower Keep', 'Ancient Grove'],
-      ['Pinewatch Lodge', 'Lumber Mill', 'Frosttimber Tower'],
+      ['Pinewatch Lodge', 'Silverpine Citadel', 'Frosttimber Tower'],
       ['Oasis Caravan', 'Sandstone Citadel', 'Sun Temple'],
-      ['Glacier Bastion', 'Icewind Spire', 'Frozen Watch'],
-      ['Emberhold Forge', 'Caldera Watch', 'Obsidian Altar'],
+      ['Glacier Bastion', 'Icewind Keep', 'Frozen Watch'],
+      ['Emberhold Plaza', 'Emberhold Fortress', 'Obsidian Altar'],
       ['Mirehaven Pier', 'Boardwalk Watch', 'Bog Shrine'],
-      ['Prism Sanctum', 'Amethyst Spire', 'Crystal Forge'],
-      ['Tempest Keep', 'Stormspire Peak', 'Thunder Shrine'],
+      ['Prism Sanctum', 'Amethyst Citadel', 'Crystal Forge'],
+      ['Tempest Keep', 'Stormspire Citadel', 'Thunder Shrine'],
       ['Voidwatch Bastion', 'Shadow Obelisk', 'Abyssal Gate'],
-      ['Starlight Atrium', 'Celestial Spire', 'Monarch Throne']
-    ][realmIdx] || ['Outpost', 'Watchtower', 'Shrine'];
+      ['Starlight Atrium', 'Astral Citadel', 'Monarch Throne']
+    ][realmIdx] || ['Outpost', 'Citadel', 'Shrine'];
+    var hasCastle = (realmIdx === 1 || realmIdx === 2 || realmIdx === 4 || realmIdx === 6 || realmIdx === 7 || realmIdx === 9);
+    var tintMap = ['#3b82f6', '#22c55e', '#f59e0b', '#38bdf8', '#ef4444', '#84cc16', '#c084fc', '#60a5fa', '#a855f7', '#ec4899'];
     return [
-      { id: 'r_camp_' + realmIdx,  name: rNames[0], kind: 'outpost', x: 0,    z: 0,    r: 19, waystone: true },
-      { id: 'r_tower_' + realmIdx, name: rNames[1], kind: 'keep',    x: 240,  z: -190, r: 18, waystone: true },
-      { id: 'r_shrine_' + realmIdx,name: rNames[2], kind: 'hamlet',  x: -270, z: 190,  r: 18, waystone: true }
+      { id: 'r_camp_' + realmIdx,  name: rNames[0], kind: 'outpost', x: 0,    z: 0,    r: 22, waystone: true },
+      { id: 'r_tower_' + realmIdx, name: rNames[1], kind: hasCastle ? 'castle_city' : 'keep', x: 240, z: -225, r: hasCastle ? 34 : 20, waystone: true, tint: tintMap[realmIdx] || '#3b82f6' },
+      { id: 'r_shrine_' + realmIdx,name: rNames[2], kind: 'hamlet',  x: -270, z: 190,  r: 20, waystone: true }
     ];
   }
 
@@ -206,7 +208,8 @@
       var dist = Math.hypot(x - poi.x, z - poi.z);
       if (dist < poi.r + 14) {
         var flatTarget = (poi.id === 'haven' || p === 0) ? 0.0 : (1.85 + Math.abs(Math.sin(poi.x * 0.017 + poi.z * 0.013)) * 2.1);
-        var f = 1 - smoothstep(poi.r * 0.78, poi.r + 14, dist);
+        var flatInner = poi.kind === 'castle_city' ? poi.r * 0.88 : poi.r * 0.78;
+        var f = 1 - smoothstep(flatInner, poi.r + 14, dist);
         h = h * (1 - f) + flatTarget * f;
       }
     }
@@ -445,6 +448,9 @@
     var activeChunkTrees = [];
     var activeChunkOres = [];
     var activeRaidGates = [];
+    var activeFishingSpots = [];
+    var activeStations = [];
+    var activeColliders = [];
 
     // Spawn Realm Raid Gates (visible far landmarks)
     var gateDefs = getRaidGateSpecs(rIdx);
@@ -452,7 +458,70 @@
       var gm = createRaidGateMesh(gateDefs[gi]);
       worldGroup.add(gm);
       activeRaidGates.push({ def: gateDefs[gi], group: gm, cleared: false });
+      activeColliders.push({ type: 'circle', x: gateDefs[gi].x - 2.15, z: gateDefs[gi].z, r: 0.7, chunkKey: '__static__' });
+      activeColliders.push({ type: 'circle', x: gateDefs[gi].x + 2.15, z: gateDefs[gi].z, r: 0.7, chunkKey: '__static__' });
     }
+
+    var treeTierNames = ['Oak', 'Silver Birch', 'Ironwood', 'Ashen Cedar', 'Astralwood'];
+
+    function addBoxCollider(cxB, czB, halfW, halfD, chunkKey) {
+      activeColliders.push({
+        type: 'box',
+        minX: cxB - halfW, maxX: cxB + halfW,
+        minZ: czB - halfD, maxZ: czB + halfD,
+        chunkKey: chunkKey
+      });
+    }
+
+    function addStallStation(cg, stallCfg, chunkKey) {
+      var sx = stallCfg.x, sz = stallCfg.z, sy = getTerrainHeight(sx, sz, rIdx);
+      if (OM.buildUsableStallMesh) {
+        var mesh = OM.buildUsableStallMesh({
+          x: sx, y: sy, z: sz, rotY: stallCfg.rotY || 0,
+          color: stallCfg.color, trim: stallCfg.trim
+        });
+        cg.add(mesh);
+      }
+      addBoxCollider(sx, sz, 1.55, 1.0, chunkKey);
+      activeStations.push({
+        id: stallCfg.id, kind: 'stall', subKind: stallCfg.stallKind,
+        name: stallCfg.name, x: sx, y: sy, z: sz, chunkKey: chunkKey
+      });
+    }
+
+    function addShrineStation(cg, id, x, z, color, chunkKey) {
+      var y = getTerrainHeight(x, z, rIdx);
+      var mesh = OM.buildPrayerShrine ? OM.buildPrayerShrine(x, y, z, color || '#73d4ff') : null;
+      if (mesh) cg.add(mesh);
+      activeColliders.push({ type: 'circle', x: x, z: z, r: 1.45, chunkKey: chunkKey });
+      activeStations.push({
+        id: id, kind: 'shrine', subKind: 'prayer', name: 'Prayer Shrine',
+        x: x, y: y, z: z, group: mesh, chunkKey: chunkKey
+      });
+    }
+
+    function addHearthStation(cg, id, x, z, chunkKey) {
+      var y = getTerrainHeight(x, z, rIdx);
+      var mesh = OM.buildCampfireHearth ? OM.buildCampfireHearth(x, y, z) : null;
+      if (mesh) cg.add(mesh);
+      activeColliders.push({ type: 'circle', x: x, z: z, r: 0.78, chunkKey: chunkKey });
+      activeStations.push({
+        id: id, kind: 'hearth', subKind: 'cook', name: 'Cooking Hearth',
+        x: x, y: y, z: z, group: mesh, chunkKey: chunkKey
+      });
+    }
+
+    function addFarmStation(cg, id, slotIdx, x, z, chunkKey) {
+      var y = getTerrainHeight(x, z, rIdx);
+      var mesh = OM.buildFarmSoilPlot ? OM.buildFarmSoilPlot(x, y, z) : null;
+      if (mesh) cg.add(mesh);
+      activeStations.push({
+        id: id, kind: 'farm', subKind: 'herb', slotIdx: slotIdx, name: 'Herb Soil Patch',
+        x: x, y: y, z: z, group: mesh, chunkKey: chunkKey
+      });
+    }
+
+    var nextFarmSlot = 0;
 
     function buildChunk(cx, cz) {
       var key = cx + ',' + cz;
@@ -480,8 +549,8 @@
         var shade = clamp(0.84 + wy * 0.035, 0.58, 1.18);
         var cr = shade, cgC = shade, cb = shade;
         if (rIdx === 0) { cr *= 0.88; cgC *= 1.05; cb *= 0.82; }
-        else if (rIdx === 4 && wy > 32) { cr = 0.85; cgC = 0.32; cb = 0.22; } // Glowing volcano caldera rim
-        else if (rIdx === 3 && wy > 7) { cr = 1.06; cgC = 1.10; cb = 1.16; }  // Snowy mountain caps
+        else if (rIdx === 4 && wy > 32) { cr = 0.85; cgC = 0.32; cb = 0.22; }
+        else if (rIdx === 3 && wy > 7) { cr = 1.06; cgC = 1.10; cb = 1.16; }
         if (wy < waterLv + 0.35) { cr *= 0.72; cgC *= 0.74; cb *= 0.70; }
         vCols[i * 3] = cr; vCols[i * 3 + 1] = cgC; vCols[i * 3 + 2] = cb;
       }
@@ -501,13 +570,12 @@
         cg.add(wPlane);
       }
 
-      // 3. Villages, Windmills & Watchtowers whose center lies inside this chunk
+      // 3. Villages, Castle Cities, Windmills, Stalls, Shrines & Farm Plots
       var pois = getPoiSpecs(rIdx);
       for (var p = 0; p < pois.length; p++) {
         var poi = pois[p];
         if (Math.abs(poi.x - x0) <= halfC && Math.abs(poi.z - z0) <= halfC) {
           var py = getTerrainHeight(poi.x, poi.z, rIdx);
-          // Waystone Rune Pillar in every settlement
           if (poi.waystone && OM.buildOrganicPortal) {
             var stoneP = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 3.4, 7), rockMat);
             stoneP.position.set(poi.x + 8.5, py + 1.6, poi.z + 5.5);
@@ -518,17 +586,53 @@
             );
             runeRing.position.set(poi.x + 8.5, py + 3.4, poi.z + 5.5);
             cg.add(stoneP, runeRing);
+            activeColliders.push({ type: 'circle', x: poi.x + 8.5, z: poi.z + 5.5, r: 0.72, chunkKey: key });
           }
-          // Skip central Haven cottages/windmill if handled by Realm 0 main plaza (p === 0 && rIdx === 0)
-          if (!(rIdx === 0 && p === 0)) {
+
+          if (rIdx === 0 && p === 0) {
+            // Central Sunlit Haven Stalls, Prayer Shrine, Hearth & Farm Beds (cleanly outside central walkways)
+            addStallStation(cg, { id: 'st_haven_angler', stallKind: 'angler', name: 'Haven Angler & Tackle Stall', x: -10.5, z: 9.5, rotY: 0.45, color: '#1d4ed8', trim: '#93c5fd' }, key);
+            addStallStation(cg, { id: 'st_haven_herb', stallKind: 'herbalist', name: 'Apothecary & Seed Stall', x: -14.5, z: 3.2, rotY: Math.PI / 2, color: '#15803d', trim: '#fde047' }, key);
+            addStallStation(cg, { id: 'st_haven_peddler', stallKind: 'peddler', name: 'Wandering Curio Stall', x: 13.8, z: 7.8, rotY: -0.75, color: '#7e22ce', trim: '#f5d0fe' }, key);
+            addShrineStation(cg, 'shrine_haven', 14.2, -5.8, '#67e8f9', key);
+            addHearthStation(cg, 'hearth_haven', 2.4, -8.5, key);
+            addFarmStation(cg, 'farm_haven_0', 0, -16.5, -2.5, key);
+            addFarmStation(cg, 'farm_haven_1', 1, -16.5, 1.0, key);
+          } else if (poi.kind === 'castle_city') {
+            if (OM.buildCastleCityGroup) {
+              var castleMesh = OM.buildCastleCityGroup({ x: poi.x, y: py, z: poi.z, tint: poi.tint || realm.accent });
+              cg.add(castleMesh);
+            }
+            // Perimeter curtain wall colliders leaving South Gate [-3.5..+3.5] cleanly passable!
+            addBoxCollider(poi.x, poi.z - 19.5, 20.5, 1.25, key);
+            addBoxCollider(poi.x - 19.5, poi.z, 1.25, 20.5, key);
+            addBoxCollider(poi.x + 19.5, poi.z, 1.25, 20.5, key);
+            addBoxCollider(poi.x - 11.55, poi.z + 19.5, 8.05, 1.25, key);
+            addBoxCollider(poi.x + 11.55, poi.z + 19.5, 8.05, 1.25, key);
+            activeColliders.push({ type: 'circle', x: poi.x - 4.75, z: poi.z + 19.65, r: 1.9, chunkKey: key });
+            activeColliders.push({ type: 'circle', x: poi.x + 4.75, z: poi.z + 19.65, r: 1.9, chunkKey: key });
+            addBoxCollider(poi.x, poi.z - 10.6, 5.5, 4.2, key); // Grand Keep
+
+            // Courtyard Stalls, Shrine, Cooking Hearth & Soil Plots
+            addStallStation(cg, { id: poi.id + '_wep', stallKind: 'weapons', name: 'Citadel Arms & Temper Stall', x: poi.x + 11.2, z: poi.z - 2.5, rotY: -Math.PI / 2, color: '#a82828', trim: '#cbd5e1' }, key);
+            addStallStation(cg, { id: poi.id + '_ang', stallKind: 'angler', name: 'Citadel Fishmonger Stall', x: poi.x + 11.2, z: poi.z + 5.5, rotY: -Math.PI / 2, color: '#1d4ed8', trim: '#93c5fd' }, key);
+            addStallStation(cg, { id: poi.id + '_hrb', stallKind: 'herbalist', name: 'Botanical & Seed Stall', x: poi.x - 11.2, z: poi.z - 2.5, rotY: Math.PI / 2, color: '#15803d', trim: '#fde047' }, key);
+            addStallStation(cg, { id: poi.id + '_ped', stallKind: 'peddler', name: 'Merchant Guild Peddler', x: poi.x - 11.2, z: poi.z + 5.5, rotY: Math.PI / 2, color: '#7e22ce', trim: '#f5d0fe' }, key);
+            addShrineStation(cg, poi.id + '_shrine', poi.x, poi.z + 4.8, poi.tint || '#73d4ff', key);
+            addHearthStation(cg, poi.id + '_hearth', poi.x - 5.4, poi.z + 9.2, key);
+            addFarmStation(cg, poi.id + '_f0', (nextFarmSlot++) % 8, poi.x - 13.5, poi.z + 11.5, key);
+            addFarmStation(cg, poi.id + '_f1', (nextFarmSlot++) % 8, poi.x - 13.5, poi.z + 14.5, key);
+          } else {
             if (poi.kind === 'hamlet' || poi.kind === 'village' || poi.kind === 'outpost') {
               var c1 = OM.buildOrganicCottage(poi.x - 9, poi.z - 6, 0.45);
               c1.position.y = py;
               cg.add(c1);
+              addBoxCollider(poi.x - 9, poi.z - 6, 3.2, 2.8, key);
               if (poi.kind === 'hamlet') {
                 var mill = OM.buildWindmill(poi.x + 12, poi.z - 9, -0.5);
                 mill.position.y = getTerrainHeight(poi.x + 12, poi.z - 9, rIdx) - 0.1;
                 cg.add(mill);
+                activeColliders.push({ type: 'circle', x: poi.x + 12, z: poi.z - 9, r: 2.35, chunkKey: key });
                 if (deps && deps.landmarks) deps.landmarks.push({ mesh: mill, kind: 'windmill', chunkKey: key });
               }
             }
@@ -536,12 +640,19 @@
               var wt = OM.buildStoneWatchtower(poi.x + 11, poi.z + 8, p * 0.7);
               wt.position.y = getTerrainHeight(poi.x + 11, poi.z + 8, rIdx) - 0.2;
               cg.add(wt);
+              activeColliders.push({ type: 'circle', x: poi.x + 11, z: poi.z + 8, r: 2.65, chunkKey: key });
             }
             if (poi.kind === 'camp') {
               var c2 = OM.buildOrganicCottage(poi.x - 6, poi.z - 6, 0.2);
               c2.position.y = py;
               cg.add(c2);
+              addBoxCollider(poi.x - 6, poi.z - 6, 3.0, 2.6, key);
             }
+            // Add village Stall, Shrine, Hearth & Farm Patch in every frontier hamlet/outpost
+            addStallStation(cg, { id: poi.id + '_stall', stallKind: p % 2 === 0 ? 'peddler' : 'weapons', name: poi.name + ' Supply Stall', x: poi.x - 3.5, z: poi.z + 7.5, rotY: 0.2, color: '#9a3412', trim: '#fde68a' }, key);
+            addShrineStation(cg, poi.id + '_shrine', poi.x + 4.5, poi.z - 6.5, '#73d4ff', key);
+            addHearthStation(cg, poi.id + '_hearth', poi.x + 1.5, poi.z + 4.5, key);
+            addFarmStation(cg, poi.id + '_farm', (nextFarmSlot++) % 8, poi.x - 8.5, poi.z + 4.5, key);
           }
         }
       }
@@ -555,18 +666,59 @@
         }
       }
 
+      // 4b. Shoreline Fishing Spots along creeks & ponds
+      var methodsOrder = ['net', 'fly', 'cage', 'harpoon', 'astral'];
+      if (minTerrainY < waterLv + 0.15) {
+        var spotPlaced = [];
+        for (var fi = 0; fi < 22 && spotPlaced.length < 3; fi++) {
+          var fx = x0 + (hash2(cx * 23 + fi, cz * 37, rIdx + 51) - 0.5) * (CHUNK_SIZE - 10);
+          var fz = z0 + (hash2(cz * 29 + fi, cx * 41, rIdx + 61) - 0.5) * (CHUNK_SIZE - 10);
+          var fwy = getTerrainHeight(fx, fz, rIdx);
+          if (fwy > waterLv - 0.08 || fwy < waterLv - 1.35) continue;
+          if (getBridgeDeckElevation(fx, fz, rIdx)) continue;
+          var hasDryShore = (
+            getTerrainHeight(fx + 3.4, fz, rIdx) > waterLv + 0.25 ||
+            getTerrainHeight(fx - 3.4, fz, rIdx) > waterLv + 0.25 ||
+            getTerrainHeight(fx, fz + 3.4, rIdx) > waterLv + 0.25 ||
+            getTerrainHeight(fx, fz - 3.4, rIdx) > waterLv + 0.25
+          );
+          if (!hasDryShore) continue;
+          var tooClose = false;
+          for (var sp = 0; sp < spotPlaced.length; sp++) {
+            if (Math.hypot(spotPlaced[sp].x - fx, spotPlaced[sp].z - fz) < 20) { tooClose = true; break; }
+          }
+          if (tooClose) continue;
+          var mIdx = Math.abs(cx * 3 + cz * 5 + fi + rIdx) % 5;
+          var mId = methodsOrder[mIdx];
+          var spotGrp = OM.buildFishingSpotGroup ? OM.buildFishingSpotGroup(mId, fi + cx) : new THREE.Group();
+          spotGrp.position.set(fx, waterLv + 0.04, fz);
+          cg.add(spotGrp);
+          var fObj = { id: 'fs_' + key + '_' + fi, methodId: mId, x: fx, y: waterLv, z: fz, group: spotGrp, chunkKey: key };
+          spotPlaced.push(fObj);
+          activeFishingSpots.push(fObj);
+        }
+      }
+      // Guarantee accessible fishing pier spot in center creek bank chunk
+      if (cx === Math.round(getCreekCenterX(-14, rIdx) / CHUNK_SIZE) && cz === 0) {
+        var pierX = getCreekCenterX(-16, rIdx) - 3.8, pierZ = -16;
+        var pSpot = OM.buildFishingSpotGroup ? OM.buildFishingSpotGroup('net', 77) : new THREE.Group();
+        pSpot.position.set(pierX, waterLv + 0.04, pierZ);
+        cg.add(pSpot);
+        activeFishingSpots.push({ id: 'fs_pier_net', methodId: 'net', x: pierX, y: waterLv, z: pierZ, group: pSpot, chunkKey: key });
+      }
+
       // Helper to check if point sits inside pond, creek, or village center
       function isClearTerrain(tx, tz) {
         var wy = getTerrainHeight(tx, tz, rIdx);
         if (wy < waterLv + 0.55) return false;
-        if (rIdx === 4 && wy > 28) return false; // Keep trees off upper lava volcano slopes
+        if (rIdx === 4 && wy > 28) return false;
         for (var pi = 0; pi < pois.length; pi++) {
-          if (Math.hypot(tx - pois[pi].x, tz - pois[pi].z) < pois[pi].r + 4) return false;
+          if (Math.hypot(tx - pois[pi].x, tz - pois[pi].z) < pois[pi].r + 5) return false;
         }
         return true;
       }
 
-      // 5. Trees (6-12 choppable trees per chunk + batched distant grove visual)
+      // 5. Trees (Choppable trees with woodTier progression)
       var treeEntries = [];
       var treeQuota = (rIdx === 2 || rIdx === 4) ? 4 : (rIdx === 1 || rIdx === 0) ? 10 : 7;
       for (var ti = 0; ti < treeQuota; ti++) {
@@ -579,9 +731,11 @@
         var treeBuilt = OM.buildOrganicTree(realm, Math.abs(cx * 13 + cz * 7 + ti));
         treeBuilt.group.position.set(tx, ty, tz);
         cg.add(treeBuilt.group);
+        var wTier = Math.min(4, Math.floor(rIdx * 0.45 + (h1 > 0.68 ? 1 : 0)));
         var tObj = {
           group: treeBuilt.group, pivot: treeBuilt.pivot,
-          x: tx, z: tz, y: ty, hp: 3, maxHp: 3,
+          x: tx, z: tz, y: ty, hp: 3 + wTier, maxHp: 3 + wTier,
+          woodTier: wTier, treeName: treeTierNames[wTier] || 'Oak',
           felled: false, fallAmt: 0, fallDir: h1 * Math.PI * 2, shake: 0, respawn: 0,
           chunkKey: key
         };
@@ -616,7 +770,7 @@
         activeChunkOres.push(oObj);
       }
 
-      // 7. Instanced Bushes, Rocks, Fallen Logs & Meadow Grass Tufts (1 draw call each!)
+      // 7. Instanced Bushes, Rocks (with Solid Colliders), Fallen Logs & Meadow Grass Tufts
       var dummy = new THREE.Object3D();
       var bushIM = new THREE.InstancedMesh(bushGeo, bushMat, 14);
       var rockIM = new THREE.InstancedMesh(rockGeo, rockMat, 12);
@@ -641,14 +795,17 @@
       for (var ri2 = 0; ri2 < 20 && rCnt < 12; ri2++) {
         var rx = x0 + (hash2(cx * 3 + ri2, cz, 11) - 0.5) * (CHUNK_SIZE - 8);
         var rz = z0 + (hash2(cz * 3, cx + ri2, 12) - 0.5) * (CHUNK_SIZE - 8);
+        if (!isClearTerrain(rx, rz)) continue;
         var ry = getTerrainHeight(rx, rz, rIdx);
-        if (ry < waterLv - 0.2) continue;
         dummy.position.set(rx, ry + 0.25, rz);
         dummy.rotation.set(ri2 * 0.2, ri2 * 1.7, 0);
         var rs = 0.6 + hash2(ri2, cz, 13) * 1.35;
         dummy.scale.set(rs, rs * 0.72, rs);
         dummy.updateMatrix();
         rockIM.setMatrixAt(rCnt++, dummy.matrix);
+        if (rs >= 0.78) {
+          activeColliders.push({ type: 'circle', x: rx, z: rz, r: rs * 0.85, chunkKey: key });
+        }
       }
       rockIM.count = rCnt; rockIM.instanceMatrix.needsUpdate = true;
       cg.add(rockIM);
@@ -695,6 +852,15 @@
       for (var j = activeChunkOres.length - 1; j >= 0; j--) {
         if (activeChunkOres[j].chunkKey === key) activeChunkOres.splice(j, 1);
       }
+      for (var fi = activeFishingSpots.length - 1; fi >= 0; fi--) {
+        if (activeFishingSpots[fi].chunkKey === key) activeFishingSpots.splice(fi, 1);
+      }
+      for (var si = activeStations.length - 1; si >= 0; si--) {
+        if (activeStations[si].chunkKey === key) activeStations.splice(si, 1);
+      }
+      for (var ci = activeColliders.length - 1; ci >= 0; ci--) {
+        if (activeColliders[ci].chunkKey === key) activeColliders.splice(ci, 1);
+      }
       if (deps && deps.landmarks) {
         for (var k = deps.landmarks.length - 1; k >= 0; k--) {
           if (deps.landmarks[k].chunkKey === key) deps.landmarks.splice(k, 1);
@@ -703,8 +869,77 @@
       chunks.delete(key);
     }
 
+    function resolveCollision(nx, nz, radius) {
+      var rad = radius || 0.55;
+      var rx = nx, rz = nz;
+      for (var pass = 0; pass < 2; pass++) {
+        // Static chunk colliders (Walls, Buildings, Stalls, Boulders)
+        for (var i = 0; i < activeColliders.length; i++) {
+          var c = activeColliders[i];
+          if (c.type === 'circle') {
+            var dx = rx - c.x, dz = rz - c.z;
+            var d2 = dx * dx + dz * dz;
+            var minR = c.r + rad;
+            if (d2 < minR * minR) {
+              var d = Math.sqrt(d2) || 0.001;
+              var push = (minR - d) / d;
+              rx += dx * push;
+              rz += dz * push;
+            }
+          } else {
+            var minX = c.minX - rad, maxX = c.maxX + rad;
+            var minZ = c.minZ - rad, maxZ = c.maxZ + rad;
+            if (rx > minX && rx < maxX && rz > minZ && rz < maxZ) {
+              var penL = rx - minX, penR = maxX - rx;
+              var penT = rz - minZ, penB = maxZ - rz;
+              var minP = Math.min(penL, penR, penT, penB);
+              if (minP === penL) rx = minX;
+              else if (minP === penR) rx = maxX;
+              else if (minP === penT) rz = minZ;
+              else rz = maxZ;
+            }
+          }
+        }
+        // Standing Trees
+        for (var ti = 0; ti < activeChunkTrees.length; ti++) {
+          var tr = activeChunkTrees[ti];
+          if (tr.felled) continue;
+          var tdx = rx - tr.x, tdz = rz - tr.z;
+          var td2 = tdx * tdx + tdz * tdz;
+          var minTR = 0.68 + rad;
+          if (td2 < minTR * minTR) {
+            var td = Math.sqrt(td2) || 0.001;
+            rx = tr.x + (tdx / td) * minTR;
+            rz = tr.z + (tdz / td) * minTR;
+          }
+        }
+        // Active Ore Veins
+        for (var oi = 0; oi < activeChunkOres.length; oi++) {
+          var ov = activeChunkOres[oi];
+          if (!ov.active) continue;
+          var odx = rx - ov.x, odz = rz - ov.z;
+          var od2 = odx * odx + odz * odz;
+          var minOR = 0.92 + rad;
+          if (od2 < minOR * minOR) {
+            var od = Math.sqrt(od2) || 0.001;
+            rx = ov.x + (odx / od) * minOR;
+            rz = ov.z + (odz / od) * minOR;
+          }
+        }
+      }
+      return {
+        x: clamp(rx, -WORLD_HALF + 6, WORLD_HALF - 6),
+        z: clamp(rz, -WORLD_HALF + 6, WORLD_HALF - 6)
+      };
+    }
+
+    function addStaticCollider(col) {
+      col.chunkKey = '__static__';
+      activeColliders.push(col);
+    }
+
     var lastCx = 99999, lastCz = 99999;
-    function updateStreaming(px, pz, dt) {
+    function updateStreaming(px, pz, dt, animClock) {
       if (waterMat && waterMat.normalMap) {
         waterMat.normalMap.offset.x = (waterMat.normalMap.offset.x + dt * 0.03) % 1;
         waterMat.normalMap.offset.y = (waterMat.normalMap.offset.y + dt * 0.02) % 1;
@@ -714,6 +949,35 @@
           activeRaidGates[g].group.userData.vortex.rotation.z += dt * 1.4;
         }
       }
+      var clk = animClock || 0;
+      for (var f = 0; f < activeFishingSpots.length; f++) {
+        var fs = activeFishingSpots[f];
+        if (!fs.group || !fs.group.userData) continue;
+        var ud = fs.group.userData;
+        var pWave = (clk * 1.6 + (ud.seed || 0)) % (Math.PI * 2);
+        if (ud.ring1) {
+          var s1 = 0.85 + Math.sin(pWave) * 0.25;
+          ud.ring1.scale.set(s1, s1, 1);
+        }
+        if (ud.ring2) {
+          var s2 = 0.9 + Math.cos(pWave * 0.8) * 0.22;
+          ud.ring2.scale.set(s2, s2, 1);
+        }
+        if (ud.bobber) ud.bobber.position.y = 0.1 + Math.sin(clk * 3.8 + f) * 0.06;
+      }
+      for (var s = 0; s < activeStations.length; s++) {
+        var st = activeStations[s];
+        if (!st.group || !st.group.userData) continue;
+        if (st.group.userData.orb) {
+          st.group.userData.orb.rotation.y += dt * 1.4;
+          st.group.userData.orb.position.y = 2.38 + Math.sin(clk * 2.4 + s) * 0.09;
+        }
+        if (st.group.userData.flame) {
+          var sc = 0.9 + Math.sin(clk * 11 + s * 2) * 0.18;
+          st.group.userData.flame.scale.set(1, sc, 1);
+        }
+      }
+
       var cx = Math.round(px / CHUNK_SIZE);
       var cz = Math.round(pz / CHUNK_SIZE);
       if (cx === lastCx && cz === lastCz) return;
@@ -733,13 +997,18 @@
       });
     }
 
-    updateStreaming(0, 0, 0.016);
+    updateStreaming(0, 0, 0.016, 0);
 
     return {
       updateStreaming: updateStreaming,
       activeChunkTrees: activeChunkTrees,
       activeChunkOres: activeChunkOres,
       activeRaidGates: activeRaidGates,
+      activeFishingSpots: activeFishingSpots,
+      activeStations: activeStations,
+      activeColliders: activeColliders,
+      resolveCollision: resolveCollision,
+      addStaticCollider: addStaticCollider,
       pois: getPoiSpecs(rIdx),
       bridges: getBridgeSpecs(rIdx)
     };
@@ -806,7 +1075,7 @@
     }
   }
 
-  /* ==================== RUNESCAPE-STYLE OVERHEAD WORLD MAP RENDERER ==================== */
+  /* ==================== PAINTERLY OVERHEAD WORLD MAP RENDERER ==================== */
   function renderWorldMapCanvas(canvas, realmIdx, px, pz, pyaw, activeQuests) {
     if (!canvas) return;
     var ctx = canvas.getContext('2d');
@@ -847,18 +1116,28 @@
       ctx.strokeRect(bp[0] - 4, bp[1] - 4, 8, 8);
     }
 
-    // Draw Villages / POIs
+    // Draw Villages / Castle Cities / POIs
     var pois = getPoiSpecs(realmIdx);
     ctx.font = 'bold 9px sans-serif';
     ctx.textAlign = 'center';
     for (var p = 0; p < pois.length; p++) {
       var poi = pois[p];
       var mp = toMap(poi.x, poi.z);
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath(); ctx.arc(mp[0], mp[1], 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.stroke();
+      if (poi.kind === 'castle_city') {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(mp[0] - 6, mp[1] - 5, 12, 10);
+        ctx.fillRect(mp[0] - 7, mp[1] - 8, 3, 4);
+        ctx.fillRect(mp[0] - 1.5, mp[1] - 8, 3, 4);
+        ctx.fillRect(mp[0] + 4, mp[1] - 8, 3, 4);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(mp[0] - 6, mp[1] - 5, 12, 10);
+      } else {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(mp[0], mp[1], 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.stroke();
+      }
       ctx.fillStyle = '#fff';
-      ctx.fillText(poi.name, mp[0], mp[1] + (p === 0 ? 15 : (p % 2 === 1 ? -9 : 13)));
+      ctx.fillText(poi.name, mp[0], mp[1] + (p === 0 ? 15 : (p % 2 === 1 ? -10 : 14)));
     }
 
     // Draw Dungeon Raid Gates

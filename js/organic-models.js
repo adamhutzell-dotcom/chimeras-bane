@@ -290,6 +290,9 @@
   function selectWeaponAssetUrl(item) {
     var name = item && item.name ? item.name.toLowerCase() : '';
     var rar = item && item.rarity ? item.rarity : 'common';
+    if (name.indexOf('pickaxe') !== -1 || name.indexOf('pick ') !== -1) {
+      return '__pickaxe__';
+    }
     if (name.indexOf('wand') !== -1 || name.indexOf('scepter') !== -1 || name.indexOf('rod') !== -1) {
       return 'assets/cc0/weapons/wand.glb';
     }
@@ -340,6 +343,34 @@
     if (slot === 'boots') return 'assets/cc0/equip/spellbook.glb';
     if (slot === 'ring') return 'assets/cc0/equip/ring.glb';
     return 'assets/cc0/equip/amulet.glb';
+  }
+
+  function buildProceduralPickaxeGroup(item) {
+    var g = new THREE.Group();
+    var rar = (item && item.rarity) || 'common';
+    var headCol = rar === 'cosmic' ? 0x38bdf8 : rar === 'mythic' ? 0xf97316 : rar === 'legendary' ? 0xfbbf24 : rar === 'epic' ? 0xa855f7 : rar === 'rare' ? 0x3b82f6 : 0x94a3b8;
+    var haft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.024, 0.032, 0.85, 8),
+      makePainterlyMat({ color: 0x6b4423, roughness: 0.85 })
+    );
+    haft.position.y = 0.425;
+    var collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.048, 0.048, 0.09, 8),
+      makePainterlyMat({ color: headCol, metalness: 0.82, roughness: 0.3 })
+    );
+    collar.position.y = 0.78;
+    var headMat = makePainterlyMat({ color: headCol, metalness: 0.88, roughness: 0.25, emissive: rar === 'cosmic' || rar === 'legendary' ? headCol : 0x000000, emissiveIntensity: 0.35 });
+    var bladeCurve = [
+      new THREE.Vector3(0, 0.69, -0.34),
+      new THREE.Vector3(0, 0.78, -0.14),
+      new THREE.Vector3(0, 0.80, 0),
+      new THREE.Vector3(0, 0.78, 0.14),
+      new THREE.Vector3(0, 0.69, 0.34)
+    ];
+    var pickHead = new THREE.Mesh(buildVariableTube(bladeCurve, function (u) { return Math.sin(u * Math.PI) * 0.042 + 0.008; }, 16, 6, false), headMat);
+    haft.castShadow = true; collar.castShadow = true; pickHead.castShadow = true;
+    g.add(haft, collar, pickHead);
+    return g;
   }
 
   function buildOrganicWeaponRig(camera, scene) {
@@ -430,51 +461,53 @@
     function setEquippedVisuals(weaponItem, shieldItem) {
       var wUrl = selectWeaponAssetUrl(weaponItem);
       var sUrl = selectShieldAssetUrl(shieldItem);
+      var wKey = wUrl + (wUrl === '__pickaxe__' && weaponItem ? ('_' + weaponItem.rarity) : '');
 
-      if (wUrl !== stateVis.weaponUrl) {
-        stateVis.weaponUrl = wUrl;
-        loadCachedGltf(wUrl, function (gltf) {
-          if (stateVis.weaponUrl !== wUrl || !gltf || !gltf.scene) return;
+      if (wKey !== stateVis.weaponUrl) {
+        stateVis.weaponUrl = wKey;
+        if (wUrl === '__pickaxe__') {
           while (swGlbHolder.children.length) swGlbHolder.remove(swGlbHolder.children[0]);
           stateVis.weaponMats.length = 0;
+          var pk = buildProceduralPickaxeGroup(weaponItem);
+          pk.scale.setScalar(0.88);
+          pk.rotation.y = 0.25;
+          swGlbHolder.add(pk);
+          swFallback.visible = false;
+        } else {
+          loadCachedGltf(wUrl, function (gltf) {
+            if (stateVis.weaponUrl !== wKey || !gltf || !gltf.scene) return;
+            while (swGlbHolder.children.length) swGlbHolder.remove(swGlbHolder.children[0]);
+            stateVis.weaponMats.length = 0;
 
-          var model = gltf.scene.clone();
-          var box0 = new THREE.Box3().setFromObject(model);
-          var sz0 = new THREE.Vector3(); box0.getSize(sz0);
-          var isSaber = wUrl.indexOf('.gltf') !== -1;
-          var targetLen = (wUrl.indexOf('staff') !== -1) ? 0.92 : (wUrl.indexOf('wand') !== -1) ? 0.56 : 0.78;
-          var span = isSaber ? Math.max(sz0.x, sz0.y, sz0.z, 0.05) : Math.max(sz0.y, 0.05);
-          var sc = targetLen / span;
-          model.scale.setScalar(sc);
-          var box = new THREE.Box3().setFromObject(model);
-          var ctr = new THREE.Vector3(); box.getCenter(ctr);
-          var sz = new THREE.Vector3(); box.getSize(sz);
+            var model = gltf.scene.clone();
+            var box0 = new THREE.Box3().setFromObject(model);
+            var sz0 = new THREE.Vector3(); box0.getSize(sz0);
+            var targetLen = (wUrl.indexOf('staff') !== -1) ? 0.92 : (wUrl.indexOf('wand') !== -1) ? 0.56 : 0.78;
+            var sc = targetLen / Math.max(sz0.y, 0.05);
+            model.scale.setScalar(sc);
+            var box = new THREE.Box3().setFromObject(model);
+            var ctr = new THREE.Vector3(); box.getCenter(ctr);
+            var sz = new THREE.Vector3(); box.getSize(sz);
 
-          var wrap = new THREE.Group();
-          if (isSaber) {
-            model.position.set(-ctr.x, -ctr.y, -ctr.z);
-            wrap.add(model);
-            wrap.rotation.set(0, Math.PI / 2, -Math.PI / 2);
-            wrap.position.y = 0.28;
-          } else {
+            var wrap = new THREE.Group();
             model.position.set(-ctr.x, -box.min.y, -ctr.z);
             wrap.add(model);
             if (sz.x < sz.z * 0.45) wrap.rotation.y = Math.PI / 2 + 0.35;
             else wrap.rotation.y = 0.35;
-          }
 
-          model.traverse(function (n) {
-            if (n.isMesh && n.material) {
-              n.castShadow = false;
-              var cm = n.material.clone();
-              cm.envMapIntensity = 1.25;
-              stateVis.weaponMats.push(cm);
-              n.material = cm;
-            }
+            model.traverse(function (n) {
+              if (n.isMesh && n.material) {
+                n.castShadow = false;
+                var cm = n.material.clone();
+                cm.envMapIntensity = 1.25;
+                stateVis.weaponMats.push(cm);
+                n.material = cm;
+              }
+            });
+            swGlbHolder.add(wrap);
+            swFallback.visible = false;
           });
-          swGlbHolder.add(wrap);
-          swFallback.visible = false;
-        });
+        }
       }
 
       if (sUrl !== stateVis.shieldUrl) {
@@ -536,32 +569,40 @@
     g.add(core);
 
     var url = selectLootAssetUrl(item);
-    loadCachedGltf(url, function (gltf) {
-      if (!gltf || !gltf.scene) return;
-      var model = gltf.scene.clone();
-      var box0 = new THREE.Box3().setFromObject(model);
-      var sz0 = new THREE.Vector3(); box0.getSize(sz0);
-      var maxD = Math.max(sz0.x, sz0.y, sz0.z, 0.05);
-      var target = item && item.kind === 'potion' ? 0.52 : (item && item.slot === 'weapon') ? 0.85 : 0.62;
-      var sc = target / maxD;
-      model.scale.setScalar(sc);
-      var box = new THREE.Box3().setFromObject(model);
-      var ctr = new THREE.Vector3(); box.getCenter(ctr);
-      model.position.set(-ctr.x, 0.38 - ctr.y, -ctr.z);
-      model.traverse(function (n) {
-        if (n.isMesh && n.material) {
-          n.castShadow = true;
-          var cm = n.material.clone();
-          if (r === 'legendary' || r === 'mythic' || r === 'cosmic') {
-            cm.emissive = new THREE.Color(hexColor);
-            cm.emissiveIntensity = 0.25;
-          }
-          n.material = cm;
-        }
-      });
+    if (url === '__pickaxe__') {
+      var pkM = buildProceduralPickaxeGroup(item);
+      pkM.scale.setScalar(0.85);
+      pkM.position.y = 0.1;
       core.visible = false;
-      g.add(model);
-    });
+      g.add(pkM);
+    } else {
+      loadCachedGltf(url, function (gltf) {
+        if (!gltf || !gltf.scene) return;
+        var model = gltf.scene.clone();
+        var box0 = new THREE.Box3().setFromObject(model);
+        var sz0 = new THREE.Vector3(); box0.getSize(sz0);
+        var maxD = Math.max(sz0.x, sz0.y, sz0.z, 0.05);
+        var target = item && item.kind === 'potion' ? 0.52 : (item && item.slot === 'weapon') ? 0.85 : 0.62;
+        var sc = target / maxD;
+        model.scale.setScalar(sc);
+        var box = new THREE.Box3().setFromObject(model);
+        var ctr = new THREE.Vector3(); box.getCenter(ctr);
+        model.position.set(-ctr.x, 0.38 - ctr.y, -ctr.z);
+        model.traverse(function (n) {
+          if (n.isMesh && n.material) {
+            n.castShadow = true;
+            var cm = n.material.clone();
+            if (r === 'legendary' || r === 'mythic' || r === 'cosmic') {
+              cm.emissive = new THREE.Color(hexColor);
+              cm.emissiveIntensity = 0.25;
+            }
+            n.material = cm;
+          }
+        });
+        core.visible = false;
+        g.add(model);
+      });
+    }
     return { group: g, mat: glowMat };
   }
 
@@ -1126,7 +1167,7 @@
     return m;
   }
 
-  /* ==================== WITCHER / ELDER SCROLLS LANDMARKS & ROADS ==================== */
+  /* ==================== REALMS & FRONTIER LANDMARKS & ROADS ==================== */
   function buildWindmill(x, z, rotY) {
     var PA = global.PainterlyArt;
     var cTex = PA ? PA.makeCottageTextures() : {};
@@ -1679,34 +1720,38 @@
       setEquipment: function (weaponItem, shieldItem) {
         var wUrl = selectWeaponAssetUrl(weaponItem);
         var sUrl = selectShieldAssetUrl(shieldItem);
-        if (wUrl !== ctrlHolder.weaponUrl) {
-          ctrlHolder.weaponUrl = wUrl;
-          loadCachedGltf(wUrl, function (gltf) {
-            if (ctrlHolder.weaponUrl !== wUrl || !gltf || !gltf.scene) return;
+        var wKey = wUrl + (wUrl === '__pickaxe__' && weaponItem ? ('_' + weaponItem.rarity) : '');
+        if (wKey !== ctrlHolder.weaponUrl) {
+          ctrlHolder.weaponUrl = wKey;
+          if (wUrl === '__pickaxe__') {
             while (ctrlHolder.rightHandSocket.children.length) ctrlHolder.rightHandSocket.remove(ctrlHolder.rightHandSocket.children[0]);
-            var m = gltf.scene.clone();
-            var b0 = new THREE.Box3().setFromObject(m);
-            var sz0 = new THREE.Vector3(); b0.getSize(sz0);
-            var isSaber = wUrl.indexOf('.gltf') !== -1;
-            var tLen = (wUrl.indexOf('staff') !== -1) ? 1.45 : (wUrl.indexOf('wand') !== -1) ? 0.72 : 1.05;
-            var sc = tLen / Math.max(0.05, isSaber ? Math.max(sz0.x, sz0.y, sz0.z) : sz0.y);
-            m.scale.setScalar(sc);
-            var box = new THREE.Box3().setFromObject(m);
-            var ctr = new THREE.Vector3(); box.getCenter(ctr);
-            var wrap = new THREE.Group();
-            if (isSaber) {
-              m.position.set(-ctr.x, -ctr.y, -ctr.z);
-              wrap.add(m);
-              wrap.rotation.set(0, Math.PI / 2, -Math.PI / 2);
-            } else {
+            var pk = buildProceduralPickaxeGroup(weaponItem);
+            pk.rotation.x = Math.PI * 0.44;
+            pk.position.set(-0.02, -0.34, 0.08);
+            ctrlHolder.rightHandSocket.add(pk);
+          } else {
+            loadCachedGltf(wUrl, function (gltf) {
+              if (ctrlHolder.weaponUrl !== wKey || !gltf || !gltf.scene) return;
+              while (ctrlHolder.rightHandSocket.children.length) ctrlHolder.rightHandSocket.remove(ctrlHolder.rightHandSocket.children[0]);
+              var m = gltf.scene.clone();
+              var b0 = new THREE.Box3().setFromObject(m);
+              var sz0 = new THREE.Vector3(); b0.getSize(sz0);
+              var tLen = (wUrl.indexOf('staff') !== -1) ? 1.45 : (wUrl.indexOf('wand') !== -1) ? 0.72 : 1.05;
+              var sc = tLen / Math.max(0.05, sz0.y);
+              m.scale.setScalar(sc);
+              var box = new THREE.Box3().setFromObject(m);
+              var ctr = new THREE.Vector3(); box.getCenter(ctr);
+              var sz = new THREE.Vector3(); box.getSize(sz);
+              var wrap = new THREE.Group();
               m.position.set(-ctr.x, -box.min.y, -ctr.z);
+              if (sz.x > sz.z * 1.4) m.rotation.y = Math.PI / 2;
               wrap.add(m);
-            }
-            wrap.rotation.x = Math.PI * 0.42;
-            wrap.position.set(0, -0.22, 0.14);
-            m.traverse(function (n) { if (n.isMesh) { n.castShadow = true; } });
-            ctrlHolder.rightHandSocket.add(wrap);
-          });
+              wrap.rotation.x = Math.PI * 0.44;
+              wrap.position.set(-0.02, -0.34, 0.08);
+              m.traverse(function (n) { if (n.isMesh) { n.castShadow = true; } });
+              ctrlHolder.rightHandSocket.add(wrap);
+            });
+          }
         }
         if (sUrl !== ctrlHolder.shieldUrl) {
           ctrlHolder.shieldUrl = sUrl;
@@ -1724,7 +1769,7 @@
             m.rotation.y = Math.PI / 2;
             var wrap = new THREE.Group();
             wrap.add(m);
-            wrap.position.set(0.10, -0.18, 0.08);
+            wrap.position.set(0.08, -0.30, 0.06);
             m.traverse(function (n) { if (n.isMesh) { n.castShadow = true; } });
             ctrlHolder.leftHandSocket.add(wrap);
           });
@@ -1999,6 +2044,414 @@
     }
   }
 
+  /* ==================== CASTLE CITIES, STALLS, FISHING, FARMING, SHRINES ==================== */
+  function buildCastleCityGroup(cfg) {
+    cfg = cfg || {};
+    var PA = global.PainterlyArt;
+    var sTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(4, 2) : (PA ? PA.makeCreatureTexture('#6c717a', 'stone') : {});
+    var cTex = PA ? PA.makeCottageTextures() : {};
+    var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 2) : (PA ? PA.makeBarkTexture('#49311e') : {});
+    var tint = cfg.tint || '#4d7cb8';
+
+    var stoneMat = makePainterlyMat({
+      color: cfg.stoneTint || 0xf3f0ea,
+      map: sTex.map || null,
+      normalMap: sTex.normalMap || null,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: sTex.roughnessMap || null,
+      roughness: sTex.roughnessMap ? 1.0 : 0.92
+    });
+    var roofMat = makePainterlyMat({
+      color: cfg.roofTint || 0xffffff,
+      map: cTex.roofMap || null,
+      normalMap: cTex.roofNormal || null,
+      roughnessMap: cTex.roofRough || null,
+      roughness: cTex.roofRough ? 1.0 : 0.85
+    });
+    var timberMat = makePainterlyMat({
+      color: 0xffffff,
+      map: tTex.map || null,
+      normalMap: tTex.normalMap || null,
+      roughnessMap: tTex.roughnessMap || null,
+      roughness: tTex.roughnessMap ? 1.0 : 0.9
+    });
+    var bannerMat = makePainterlyMat({ color: tint, roughness: 0.8, side: THREE.DoubleSide });
+    var winMat = makePainterlyMat({ color: 0xffe49c, emissive: 0xd9872b, emissiveIntensity: 0.8, roughness: 0.35 });
+
+    var g = new THREE.Group();
+    g.position.set(cfg.x || 0, cfg.y || 0, cfg.z || 0);
+    g.rotation.y = cfg.rotY || 0;
+
+    function addCurtainWall(wx, wz, len, rotY) {
+      var wg = new THREE.Group();
+      wg.position.set(wx, 0, wz);
+      wg.rotation.y = rotY || 0;
+      var body = new THREE.Mesh(new THREE.BoxGeometry(len, 6.2, 2.3), stoneMat);
+      body.position.y = 3.1;
+      body.castShadow = true; body.receiveShadow = true;
+      wg.add(body);
+      var walkway = new THREE.Mesh(new THREE.BoxGeometry(len, 0.3, 2.55), stoneMat);
+      walkway.position.y = 6.2;
+      wg.add(walkway);
+      var count = Math.max(2, Math.floor(len / 2.2));
+      for (var m = 0; m < count; m++) {
+        var mx = -len * 0.5 + 1.1 + m * (len / count);
+        var merlonF = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.42), stoneMat);
+        merlonF.position.set(mx, 6.8, 1.05);
+        merlonF.castShadow = true;
+        wg.add(merlonF);
+      }
+      g.add(wg);
+    }
+
+    function addBastionTower(tx, tz, rad, h, addSpire) {
+      var tg = new THREE.Group();
+      tg.position.set(tx, 0, tz);
+      var drum = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.96, rad * 1.06, h, 14), stoneMat);
+      drum.position.y = h * 0.5;
+      drum.castShadow = true; drum.receiveShadow = true;
+      tg.add(drum);
+      var collar = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.08, rad * 0.96, 0.85, 14), stoneMat);
+      collar.position.y = h + 0.35;
+      tg.add(collar);
+      var roof = new THREE.Mesh(new THREE.ConeGeometry(rad * 1.24, rad * 1.65, 14), roofMat);
+      roof.position.y = h + 0.8 + rad * 0.82;
+      roof.castShadow = true;
+      tg.add(roof);
+      if (addSpire) {
+        var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.3, 6), timberMat);
+        pole.position.y = h + 0.8 + rad * 1.65 + 1.0;
+        tg.add(pole);
+        var flag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.85), bannerMat);
+        flag.position.set(0.75, h + 0.8 + rad * 1.65 + 1.7, 0);
+        tg.add(flag);
+      }
+      for (var w = 0; w < 4; w++) {
+        var ang = (w * Math.PI) / 2;
+        var slit = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.72), winMat);
+        slit.position.set(Math.sin(ang) * (rad + 0.02), h * 0.62, Math.cos(ang) * (rad + 0.02));
+        slit.rotation.y = ang;
+        tg.add(slit);
+      }
+      g.add(tg);
+    }
+
+    // Perimeter Curtain Walls (South opens cleanly x in [-3.6, +3.6])
+    addCurtainWall(0, -19.5, 39.2, 0);
+    addCurtainWall(-19.5, 0, 39.2, Math.PI / 2);
+    addCurtainWall(19.5, 0, 39.2, Math.PI / 2);
+    addCurtainWall(-11.55, 19.5, 15.9, 0);
+    addCurtainWall(11.55, 19.5, 15.9, 0);
+
+    // Overhead Gatehouse Arch & Crest (Walkable cleanly underneath y < 4.7)
+    var gateLintel = new THREE.Mesh(new THREE.BoxGeometry(8.6, 3.2, 3.1), stoneMat);
+    gateLintel.position.set(0, 6.2, 19.5);
+    gateLintel.castShadow = true; gateLintel.receiveShadow = true;
+    g.add(gateLintel);
+    var gateTimber = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.35, 3.25), timberMat);
+    gateTimber.position.set(0, 4.65, 19.5);
+    g.add(gateTimber);
+    var gateBannerL = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.5), bannerMat);
+    gateBannerL.position.set(-4.35, 4.8, 21.3);
+    g.add(gateBannerL);
+    var gateBannerR = gateBannerL.clone();
+    gateBannerR.position.x = 4.35;
+    g.add(gateBannerR);
+
+    // 4 Corner Bastion Towers + 2 Gatehouse Towers
+    addBastionTower(-19.5, -19.5, 2.85, 10.6, true);
+    addBastionTower(19.5, -19.5, 2.85, 10.6, true);
+    addBastionTower(-19.5, 19.5, 2.85, 10.2, false);
+    addBastionTower(19.5, 19.5, 2.85, 10.2, false);
+    addBastionTower(-4.75, 19.65, 1.85, 8.9, true);
+    addBastionTower(4.75, 19.65, 1.85, 8.9, true);
+
+    // Central Grand Citadel Keep
+    var keep = new THREE.Group();
+    keep.position.set(0, 0, -10.6);
+    var keepBody = new THREE.Mesh(new THREE.BoxGeometry(10.8, 9.6, 8.2), stoneMat);
+    keepBody.position.y = 4.8;
+    keepBody.castShadow = true; keepBody.receiveShadow = true;
+    keep.add(keepBody);
+    var keepRoof = new THREE.Mesh(new THREE.ConeGeometry(7.9, 4.2, 4), roofMat);
+    keepRoof.position.y = 11.7;
+    keepRoof.rotation.y = Math.PI / 4;
+    keepRoof.castShadow = true;
+    keep.add(keepRoof);
+    var spire = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 2.1, 5.8, 10), stoneMat);
+    spire.position.y = 12.2;
+    keep.add(spire);
+    var spireCap = new THREE.Mesh(new THREE.ConeGeometry(2.15, 3.8, 10), roofMat);
+    spireCap.position.y = 16.9;
+    keep.add(spireCap);
+    var spireBanner = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.1), bannerMat);
+    spireBanner.position.set(1.05, 19.2, 0);
+    keep.add(spireBanner);
+    var keepDoor = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.8, 0.35), timberMat);
+    keepDoor.position.set(0, 1.9, 4.12);
+    keep.add(keepDoor);
+    [-3.4, 3.4].forEach(function (wx) {
+      var win = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.85), winMat);
+      win.position.set(wx, 5.8, 4.14);
+      keep.add(win);
+    });
+    g.add(keep);
+
+    // Cobblestone Courtyard Apron
+    var pTex = PA && PA.makePlazaTexture ? PA.makePlazaTexture() : {};
+    var court = new THREE.Mesh(
+      new THREE.PlaneGeometry(36.8, 36.8),
+      makePainterlyMat({
+        color: 0xffffff,
+        map: pTex.map || null,
+        normalMap: pTex.normalMap || null,
+        normalScale: new THREE.Vector2(1.0, 1.0),
+        roughnessMap: pTex.roughnessMap || null,
+        roughness: pTex.roughnessMap ? 1.0 : 0.92
+      })
+    );
+    court.rotation.x = -Math.PI / 2;
+    court.position.y = 0.04;
+    court.receiveShadow = true;
+    g.add(court);
+
+    return g;
+  }
+
+  function buildUsableStallMesh(cfg) {
+    cfg = cfg || {};
+    var PA = global.PainterlyArt;
+    var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 1) : (PA ? PA.makeBarkTexture('#4d341f') : {});
+    var timberMat = makePainterlyMat({
+      color: 0xffffff,
+      map: tTex.map || null,
+      normalMap: tTex.normalMap || null,
+      roughness: 0.88
+    });
+    var clothColor = cfg.color || '#b83c36';
+    var trimColor = cfg.trim || '#e5c16a';
+    var clothMat = makePainterlyMat({ color: clothColor, roughness: 0.85, side: THREE.DoubleSide });
+    var trimMat = makePainterlyMat({ color: trimColor, roughness: 0.82, side: THREE.DoubleSide });
+    var crateMat = makePainterlyMat({ color: '#8f6942', roughness: 0.9 });
+
+    var g = new THREE.Group();
+    g.position.set(cfg.x || 0, cfg.y || 0, cfg.z || 0);
+    g.rotation.y = cfg.rotY || 0;
+
+    // 4 Corner Posts
+    [[-1.35, -0.8], [1.35, -0.8], [-1.35, 0.8], [1.35, 0.8]].forEach(function (p) {
+      var h = p[1] < 0 ? 2.45 : 2.15;
+      var post = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.14), timberMat);
+      post.position.set(p[0], h * 0.5, p[1]);
+      post.castShadow = true;
+      g.add(post);
+    });
+    // Counter Bench
+    var counter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.95, 0.82), timberMat);
+    counter.position.set(0, 0.48, 0.55);
+    counter.castShadow = true; counter.receiveShadow = true;
+    g.add(counter);
+    // Display goods crates / bottles / baskets
+    var crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.48), crateMat);
+    crate.position.set(-0.75, 1.16, 0.55);
+    g.add(crate);
+    var bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.22, 10), trimMat);
+    bowl.position.set(0.15, 1.06, 0.58);
+    g.add(bowl);
+    var vial = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.34, 8), clothMat);
+    vial.position.set(0.75, 1.12, 0.54);
+    g.add(vial);
+
+    // Striped Slanted Canopy Roof
+    for (var s = 0; s < 5; s++) {
+      var seg = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 2.0), s % 2 === 0 ? clothMat : trimMat);
+      seg.position.set(-1.24 + s * 0.62, 2.32, 0);
+      seg.rotation.x = 0.16;
+      seg.castShadow = true;
+      g.add(seg);
+    }
+    return g;
+  }
+
+  function buildFishingSpotGroup(methodId, seed) {
+    var colMap = {
+      net: '#6fd6ff',
+      fly: '#8effb2',
+      harpoon: '#ffbe66',
+      cage: '#c5a1ff',
+      astral: '#9c78ff'
+    };
+    var col = colMap[methodId] || '#7ad4ff';
+    var g = new THREE.Group();
+    var ring1 = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.72, 22),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ring1.rotation.x = -Math.PI / 2;
+    ring1.position.y = 0.04;
+    g.add(ring1);
+
+    var ring2 = new THREE.Mesh(
+      new THREE.RingGeometry(0.92, 1.06, 22),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.44, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ring2.rotation.x = -Math.PI / 2;
+    ring2.position.y = 0.03;
+    g.add(ring2);
+
+    var bobber = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 10, 8),
+      makePainterlyMat({ color: col, emissive: col, emissiveIntensity: 0.85, roughness: 0.3 })
+    );
+    bobber.position.y = 0.12;
+    g.add(bobber);
+
+    var PA = global.PainterlyArt;
+    if (PA) {
+      var glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: PA.makeGlowSpriteTexture(col),
+        transparent: true,
+        opacity: 0.65,
+        depthWrite: false
+      }));
+      glow.position.y = 0.35;
+      glow.scale.set(1.6, 1.6, 1);
+      g.add(glow);
+    }
+    g.userData.ring1 = ring1;
+    g.userData.ring2 = ring2;
+    g.userData.bobber = bobber;
+    g.userData.seed = seed || 0;
+    return g;
+  }
+
+  function buildFarmSoilPlot(x, y, z) {
+    var PA = global.PainterlyArt;
+    var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 1) : {};
+    var frameMat = makePainterlyMat({ color: '#7a5938', map: tTex.map || null, roughness: 0.92 });
+    var soilMat = makePainterlyMat({ color: '#3b281a', roughness: 0.98 });
+
+    var g = new THREE.Group();
+    g.position.set(x || 0, y || 0, z || 0);
+
+    var border = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.28, 2.35), frameMat);
+    border.position.y = 0.14;
+    border.castShadow = true; border.receiveShadow = true;
+    g.add(border);
+
+    var loam = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.31, 2.02), soilMat);
+    loam.position.y = 0.15;
+    loam.receiveShadow = true;
+    g.add(loam);
+
+    var cropGroup = new THREE.Group();
+    cropGroup.position.y = 0.32;
+    g.add(cropGroup);
+
+    function setCropVisual(stage, tintHex) {
+      while (cropGroup.children.length) cropGroup.remove(cropGroup.children[0]);
+      if (!stage || stage <= 0) return;
+      var stemMat = makePainterlyMat({ color: stage >= 3 ? (tintHex || '#6fe388') : '#4fa856', emissive: stage >= 3 ? (tintHex || '#3da658') : '#000000', emissiveIntensity: stage >= 3 ? 0.45 : 0, roughness: 0.72 });
+      var bloomMat = makePainterlyMat({ color: tintHex || '#ffe078', emissive: tintHex || '#ffba42', emissiveIntensity: 0.55, roughness: 0.5 });
+      var positions = [[-0.52, -0.52], [0.52, -0.52], [-0.52, 0.52], [0.52, 0.52]];
+      positions.forEach(function (pos) {
+        var h = stage === 1 ? 0.24 : (stage === 2 ? 0.55 : 0.92);
+        var tuft = new THREE.Mesh(new THREE.ConeGeometry(stage === 1 ? 0.1 : 0.22, h, 6), stemMat);
+        tuft.position.set(pos[0], h * 0.5, pos[1]);
+        cropGroup.add(tuft);
+        if (stage >= 3) {
+          var bud = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), bloomMat);
+          bud.position.set(pos[0], h + 0.08, pos[1]);
+          cropGroup.add(bud);
+        }
+      });
+    }
+
+    g.userData.setCropVisual = setCropVisual;
+    return g;
+  }
+
+  function buildPrayerShrine(x, y, z, colorHex) {
+    var PA = global.PainterlyArt;
+    var sTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(2, 2) : {};
+    var col = colorHex || '#73d4ff';
+    var stoneMat = makePainterlyMat({ color: '#c8d2de', map: sTex.map || null, normalMap: sTex.normalMap || null, roughness: 0.8 });
+    var crystalMat = makePainterlyMat({ color: col, emissive: col, emissiveIntensity: 1.1, roughness: 0.2 });
+
+    var g = new THREE.Group();
+    g.position.set(x || 0, y || 0, z || 0);
+
+    var dais = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.85, 0.42, 8), stoneMat);
+    dais.position.y = 0.21;
+    dais.castShadow = true; dais.receiveShadow = true;
+    g.add(dais);
+
+    var pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 1.45, 8), stoneMat);
+    pedestal.position.y = 1.12;
+    pedestal.castShadow = true;
+    g.add(pedestal);
+
+    var orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), crystalMat);
+    orb.position.y = 2.38;
+    g.add(orb);
+
+    if (PA) {
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: PA.makeGlowSpriteTexture(col),
+        transparent: true,
+        opacity: 0.82,
+        depthWrite: false
+      }));
+      halo.position.y = 2.38;
+      halo.scale.set(2.4, 2.4, 1);
+      g.add(halo);
+    }
+    g.userData.orb = orb;
+    return g;
+  }
+
+  function buildCampfireHearth(x, y, z) {
+    var stoneMat = makePainterlyMat({ color: '#6b6d70', roughness: 0.94 });
+    var logMat = makePainterlyMat({ color: '#422c1b', roughness: 0.92 });
+    var flameMat = makePainterlyMat({ color: '#ff9c38', emissive: '#ff6414', emissiveIntensity: 1.3, roughness: 0.35, transparent: true, opacity: 0.9 });
+
+    var g = new THREE.Group();
+    g.position.set(x || 0, y || 0, z || 0);
+
+    for (var i = 0; i < 8; i++) {
+      var ang = (i / 8) * Math.PI * 2;
+      var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), stoneMat);
+      rock.position.set(Math.cos(ang) * 0.72, 0.14, Math.sin(ang) * 0.72);
+      rock.castShadow = true;
+      g.add(rock);
+    }
+    for (var l = 0; l < 4; l++) {
+      var lg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.05, 6), logMat);
+      lg.rotation.z = Math.PI / 2;
+      lg.rotation.y = (l * Math.PI) / 4;
+      lg.position.y = 0.16;
+      g.add(lg);
+    }
+    var flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 7), flameMat);
+    flame.position.y = 0.62;
+    g.add(flame);
+
+    var PA = global.PainterlyArt;
+    if (PA) {
+      var glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: PA.makeGlowSpriteTexture('#ff8b2b'),
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false
+      }));
+      glow.position.y = 0.75;
+      glow.scale.set(2.2, 2.2, 1);
+      g.add(glow);
+    }
+    g.userData.flame = flame;
+    return g;
+  }
+
   global.OrganicModels = {
     sculptOrganicGeo: sculptOrganicGeo,
     buildVariableTube: buildVariableTube,
@@ -2018,6 +2471,12 @@
     buildStoneWatchtower: buildStoneWatchtower,
     buildDirtRoadRibbon: buildDirtRoadRibbon,
     buildWoodenFence: buildWoodenFence,
+    buildCastleCityGroup: buildCastleCityGroup,
+    buildUsableStallMesh: buildUsableStallMesh,
+    buildFishingSpotGroup: buildFishingSpotGroup,
+    buildFarmSoilPlot: buildFarmSoilPlot,
+    buildPrayerShrine: buildPrayerShrine,
+    buildCampfireHearth: buildCampfireHearth,
     populatePolyHavenProps: populatePolyHavenProps,
     buildOrganicMonsterMesh: buildOrganicMonsterMesh,
     buildOrganicLootRelic: buildOrganicLootRelic,

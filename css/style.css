@@ -600,22 +600,22 @@
 
     /* Tight narrow phone layout (<= 420px) */
     @media (max-width: 420px) {
-      #bottom-hud { left: 4px; right: 4px; gap: 3px; bottom: calc(6px + var(--safe-bottom)); }
-      #joystick-zone { width: 92px; height: 92px; }
-      #joystick-knob { width: 38px; height: 38px; }
-      #spell-grid { grid-template-columns: repeat(2, 40px); grid-template-rows: repeat(2, 40px); gap: 3px; }
+      #bottom-hud { left: 6px; right: 10px; gap: 3px; bottom: calc(6px + var(--safe-bottom)); }
+      #joystick-zone { width: 84px; height: 84px; }
+      #joystick-knob { width: 35px; height: 35px; }
+      #spell-grid { grid-template-columns: repeat(2, 37px); grid-template-rows: repeat(2, 37px); gap: 3px; }
       .spell-btn { border-radius: 9px 4px 9px 4px; }
-      .spell-ico { width: 17px; height: 17px; }
+      .spell-ico { width: 16px; height: 16px; }
       .spell-btn span.lbl { font-size: 6.5px; }
-      #action-col { width: 108px; gap: 2.5px; }
-      .act-btn { height: 25px; font-size: 7.5px; border-radius: 7px 3px 7px 3px; }
-      .act-btn.span2 { height: 23px; }
-      #slash-btn { width: 72px; height: 72px; font-size: 10px; margin-bottom: 5px; }
-      .slash-ico { width: 19px; height: 19px; }
-      .stat-card { min-width: 146px; max-width: 205px; padding: 4px 6px; }
-      .hud-btn { padding: 3.5px 6px; font-size: 9.5px; }
+      #action-col { width: 102px; gap: 2.5px; }
+      .act-btn { height: 22px; font-size: 7.2px; border-radius: 7px 3px 7px 3px; padding: 0 2px; }
+      .act-btn.span2 { height: 21px; }
+      #slash-btn { width: 64px; height: 64px; font-size: 9.5px; margin-bottom: 4px; margin-right: 2px; }
+      .slash-ico { width: 18px; height: 18px; }
+      .stat-card { min-width: 146px; max-width: 210px; padding: 4px 6px; }
+      .hud-btn { padding: 3px 5.5px; font-size: 9px; }
       #top-hud { right: 62px; gap: 4px; }
-      #target-bar { top: calc(186px + var(--safe-top)); }
+      #target-bar { top: calc(204px + var(--safe-top)); }
     }
 
     /* Modal Panels */
@@ -631,7 +631,7 @@
       pointer-events: auto;
     }
     #modal-box {
-      width: min(96vw, 680px);
+      width: min(96vw, 720px);
       max-height: 86vh;
       background: var(--panel-strong);
       border: 2.5px solid var(--gold);
@@ -688,6 +688,7 @@
       gap: 4px;
     }
     .card.equipped { border-color: var(--gold); background: rgba(232, 198, 128, 0.11); }
+    .card.prayer-active { border-color: #38bdf8; background: rgba(56, 189, 248, 0.15); }
     .card button, .pill-btn {
       background: #2f5fb5;
       border: 1px solid rgba(255, 245, 225, 0.25);
@@ -699,6 +700,7 @@
       cursor: pointer;
       touch-action: manipulation;
     }
+    .card button:disabled { opacity: 0.52; cursor: not-allowed; }
     .pill-btn.active { background: var(--gold); color: #151117; border-color: #151117; }
     .pill-btn.danger { background: #a82222; }
     .pill-btn.danger.confirm { background: #e89f24; color: #151117; }
@@ -738,3 +740,123 @@
       border: 1px solid rgba(232, 198, 128, 0.32);
       font-weight: 700;
     }
+
+    /* Visual Branching Skill Tree */
+    .st-branch-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .st-branch {
+      background: rgba(16, 14, 22, 0.72);
+      border: 1.5px solid rgba(232, 198, 128, 0.24);
+      border-radius: 12px;
+      padding: 8px;
+      position: relative;
+    }
+    .st-branch-hdr {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--gold);
+      margin-bottom: 8px;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .st-canvas-box {
+      position: relative;
+      width: 100%;
+      height: 330px;
+    }
+    .st-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .st-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 78px;
+      padding: 4px 5px;
+      border-radius: 9px;
+      border: 2px solid #475569;
+      background: #171a26;
+      color: #cbd5e1;
+      text-align: center;
+      cursor: pointer;
+      font-size: 9.5px;
+      line-height: 1.15;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+      z-index: 2;
+    }
+    .st-node:hover { transform: translate(-50%, -50%) scale(1.05); }
+    .st-node.unlocked {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.28), rgba(120, 53, 15, 0.45));
+      color: #fffbeb;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+    }
+    .st-node.avail {
+      border-color: #38bdf8;
+      background: rgba(30, 58, 138, 0.45);
+      color: #e0f2fe;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+    }
+    .st-node.locked { opacity: 0.62; }
+    .st-node-ico { font-size: 14px; display: block; }
+    .st-node-nm { font-weight: 800; display: block; margin-top: 1px; }
+    .st-node-ef { font-size: 8.5px; color: #fde68a; display: block; margin-top: 1px; }
+
+    /* Bestiary Portraits & Drop Tables */
+    .bestiary-hdr {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .bestiary-img {
+      width: 56px;
+      height: 56px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(232, 198, 128, 0.4);
+      background: #10121c;
+      flex-shrink: 0;
+    }
+    .drop-pill {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 9.5px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      margin: 2px 3px 0 0;
+    }
+    .weak-pill {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 9.5px;
+      background: rgba(127, 29, 29, 0.55);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+
+    /* Wiki & NPC Dialogue */
+    .wiki-section {
+      background: rgba(255, 248, 232, 0.04);
+      border: 1px solid rgba(232, 198, 128, 0.22);
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+    }
+    .wiki-section h4 { margin: 0 0 5px; color: var(--gold); font-size: 13px; }
+    .wiki-section p, .wiki-section li { font-size: 12px; color: #e2e8f0; line-height: 1.42; margin: 3px 0; }
+    .npc-box {
+      background: rgba(20, 24, 38, 0.72);
+      border: 1.5px solid rgba(232, 198, 128, 0.35);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .npc-quote { font-style: italic; color: #fef3c7; margin: 6px 0; line-height: 1.45; }
