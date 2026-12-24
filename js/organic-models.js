@@ -1569,22 +1569,37 @@
     return ctrl;
   }
 
-  /* ==================== REAL 3D SKELETAL MONSTER LOADER (14 LEGGED ARCHETYPES) ==================== */
+  /* ==================== REAL 3D SKELETAL MONSTER & DRAGON LOADER (29 SCULPTED CC0 GLBs) ==================== */
   var MONSTER_GLB_SPECS = {
-    treant:   { url: 'assets/cc0/monsters/treant.glb',   height: 1.85, rotY: 0 },
-    wolf:     { url: 'assets/cc0/monsters/wolf.glb',     height: 1.25, rotY: 0 },
-    boar:     { url: 'assets/cc0/monsters/boar.glb',     height: 1.18, rotY: 0 },
-    goblin:   { url: 'assets/cc0/monsters/goblin.glb',   height: 1.52, rotY: 0 },
-    spider:   { url: 'assets/cc0/monsters/spider.glb',   height: 1.12, rotY: 0 },
-    skeleton: { url: 'assets/cc0/monsters/skeleton.glb', height: 2.02, rotY: 0 },
-    orc:      { url: 'assets/cc0/monsters/orc.glb',      height: 2.08, rotY: 0 },
-    gargoyle: { url: 'assets/cc0/monsters/gargoyle.glb', height: 2.02, rotY: 0 },
-    golem:    { url: 'assets/cc0/monsters/golem.glb',    height: 2.22, rotY: 0 },
-    abyssal:  { url: 'assets/cc0/monsters/abyssal.glb',  height: 2.15, rotY: 0 },
-    wyvern:   { url: 'assets/cc0/monsters/wyvern.glb',   height: 2.08, rotY: 0 },
-    minotaur: { url: 'assets/cc0/monsters/minotaur.glb', height: 2.20, rotY: 0 },
-    werewolf: { url: 'assets/cc0/monsters/werewolf.glb', height: 1.98, rotY: 0 },
-    chimera:  { url: 'assets/cc0/monsters/chimera.glb',  height: 2.25, rotY: 0 }
+    treant:         { url: 'assets/cc0/monsters/treant.glb?v=16',         height: 2.05, rotY: 0 },
+    wolf:           { url: 'assets/cc0/monsters/wolf.glb?v=16',           height: 1.28, rotY: 0 },
+    boar:           { url: 'assets/cc0/monsters/boar.glb?v=16',           height: 1.22, rotY: 0 },
+    goblin:         { url: 'assets/cc0/monsters/goblin.glb?v=16',         height: 1.56, rotY: 0 },
+    spider:         { url: 'assets/cc0/monsters/spider.glb?v=16',         height: 1.18, rotY: 0 },
+    skeleton:       { url: 'assets/cc0/monsters/skeleton.glb?v=16',       height: 2.05, rotY: 0 },
+    orc:            { url: 'assets/cc0/monsters/orc.glb?v=16',            height: 2.12, rotY: 0 },
+    gargoyle:       { url: 'assets/cc0/monsters/gargoyle.glb?v=16',       height: 2.08, rotY: 0 },
+    golem:          { url: 'assets/cc0/monsters/golem.glb?v=16',          height: 2.28, rotY: 0 },
+    abyssal:        { url: 'assets/cc0/monsters/abyssal.glb?v=16',        height: 2.18, rotY: 0 },
+    wyvern:         { url: 'assets/cc0/monsters/wyvern.glb?v=16',         height: 2.18, rotY: 0 },
+    minotaur:       { url: 'assets/cc0/monsters/minotaur.glb?v=16',       height: 2.26, rotY: 0 },
+    werewolf:       { url: 'assets/cc0/monsters/werewolf.glb?v=16',       height: 2.04, rotY: 0 },
+    chimera:        { url: 'assets/cc0/monsters/chimera.glb?v=16',        height: 2.35, rotY: 0 },
+    troll:          { url: 'assets/cc0/monsters/troll.glb?v=16',          height: 2.24, rotY: 0 },
+    ogre:           { url: 'assets/cc0/monsters/ogre.glb?v=16',           height: 2.32, rotY: 0 },
+    lich:           { url: 'assets/cc0/monsters/lich.glb?v=16',           height: 2.08, rotY: 0 },
+    griffin:        { url: 'assets/cc0/monsters/griffin.glb?v=16',        height: 2.15, rotY: 0 },
+    cerberus:       { url: 'assets/cc0/monsters/cerberus.glb?v=16',       height: 1.65, rotY: 0 },
+    manticore:      { url: 'assets/cc0/monsters/manticore.glb?v=16',      height: 2.18, rotY: 0 },
+    dragon_emerald: { url: 'assets/cc0/monsters/dragon_emerald.glb?v=16', height: 2.38, rotY: 0, isDragon: true },
+    dragon_crimson: { url: 'assets/cc0/monsters/dragon_crimson.glb?v=16', height: 2.52, rotY: 0, isDragon: true },
+    dragon_frost:   { url: 'assets/cc0/monsters/dragon_frost.glb?v=16',   height: 2.48, rotY: 0, isDragon: true },
+    dragon_storm:   { url: 'assets/cc0/monsters/dragon_storm.glb?v=16',   height: 2.48, rotY: 0, isDragon: true },
+    dragon_venom:   { url: 'assets/cc0/monsters/dragon_venom.glb?v=16',   height: 2.36, rotY: 0, isDragon: true },
+    dragon_solar:   { url: 'assets/cc0/monsters/dragon_solar.glb?v=16',   height: 2.58, rotY: 0, isDragon: true },
+    dragon_shadow:  { url: 'assets/cc0/monsters/dragon_shadow.glb?v=16',  height: 2.56, rotY: 0, isDragon: true },
+    dragon_undead:  { url: 'assets/cc0/monsters/dragon_undead.glb?v=16',  height: 2.60, rotY: 0, isDragon: true },
+    dragon_elder:   { url: 'assets/cc0/monsters/dragon_elder.glb?v=16',   height: 2.88, rotY: 0, isDragon: true }
   };
 
   function normalizeGlbToHeight(root, targetHeight, groundOnY0) {
@@ -2014,51 +2029,46 @@
       isShadowAlly: isShadowAlly
     };
 
-    if (DRAGON_SPECS[arch]) {
-      var drg = buildDragonVisual(arch, def.color, isShadowAlly, anim);
-      visualPivot.add(drg.group);
-      anim.ctrl = drg.ctrl;
-    } else {
-      var spec = MONSTER_GLB_SPECS[arch] || MONSTER_GLB_SPECS.goblin;
-      var tintCol = new THREE.Color(isShadowAlly ? '#38bdf8' : (def.color || '#ffffff'));
-      loadCachedGltf(spec.url, function (gltf) {
-        if (!gltf || !gltf.scene) return;
-        var holder = new THREE.Group();
-        var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
-        model.traverse(function (n) {
-          if (n.isMesh) {
-            n.castShadow = true;
-            n.receiveShadow = true;
-            if (n.material) {
-              var cloneMat = function (m) {
-                var cm = m.clone();
-                if (isShadowAlly) {
-                  if (cm.color) cm.color.setHex(0x161b33);
-                  cm.emissive = new THREE.Color(0x4f46e5);
-                  cm.emissiveIntensity = 0.72;
-                  cm.transparent = true;
-                  cm.opacity = 0.88;
-                } else if (cm.color) {
-                  cm.color.lerp(tintCol, 0.20);
-                }
-                cm.envMapIntensity = 1.08;
-                cm.userData = cm.userData || {};
-                cm.userData.baseEmissive = cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000);
-                cm.userData.baseEmissiveIntensity = cm.emissiveIntensity || 0;
-                anim.mats.push(cm);
-                return cm;
-              };
-              n.material = Array.isArray(n.material) ? n.material.map(cloneMat) : cloneMat(n.material);
-            }
+    var spec = MONSTER_GLB_SPECS[arch] || MONSTER_GLB_SPECS.goblin;
+    var tintCol = new THREE.Color(isShadowAlly ? '#38bdf8' : (def.color || '#ffffff'));
+    var tintAmt = spec.isDragon ? 0.10 : 0.18;
+    loadCachedGltf(spec.url, function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var holder = new THREE.Group();
+      var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
+      model.traverse(function (n) {
+        if (n.isMesh) {
+          n.castShadow = true;
+          n.receiveShadow = true;
+          if (n.material) {
+            var cloneMat = function (m) {
+              var cm = m.clone();
+              if (isShadowAlly) {
+                if (cm.color) cm.color.setHex(0x161b33);
+                cm.emissive = new THREE.Color(0x4f46e5);
+                cm.emissiveIntensity = 0.72;
+                cm.transparent = true;
+                cm.opacity = 0.88;
+              } else if (cm.color) {
+                cm.color.lerp(tintCol, tintAmt);
+              }
+              cm.envMapIntensity = 1.12;
+              cm.userData = cm.userData || {};
+              cm.userData.baseEmissive = cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000);
+              cm.userData.baseEmissiveIntensity = cm.emissiveIntensity || 0;
+              anim.mats.push(cm);
+              return cm;
+            };
+            n.material = Array.isArray(n.material) ? n.material.map(cloneMat) : cloneMat(n.material);
           }
-        });
-        normalizeGlbToHeight(model, spec.height, true);
-        holder.rotation.y = spec.rotY || 0;
-        holder.add(model);
-        visualPivot.add(holder);
-        anim.ctrl = createAnimController(model, gltf.animations);
+        }
       });
-    }
+      normalizeGlbToHeight(model, spec.height, true);
+      holder.rotation.y = spec.rotY || 0;
+      holder.add(model);
+      visualPivot.add(holder);
+      anim.ctrl = createAnimController(model, gltf.animations);
+    });
 
     if (def.boss && !isShadowAlly) {
       var aura = new THREE.Mesh(
@@ -3063,27 +3073,18 @@
     var key = String(archId || 'goblin') + '|' + String(colorHex || '') + '|' + (isBoss ? '1' : '0');
     if (omPortrait3DCache.has(key)) return omPortrait3DCache.get(key);
 
-    if (DRAGON_SPECS[archId]) {
-      var drg = buildDragonVisual(archId, colorHex, false, { mats: [] });
-      var url = renderObjectToPortraitUrl(renderer, drg.group, colorHex || DRAGON_SPECS[archId].scales, isBoss);
-      if (url) {
-        omPortrait3DCache.set(key, url);
-        return url;
-      }
-      return null;
-    }
-
     var spec = MONSTER_GLB_SPECS[archId];
     if (!spec) return null;
     if (omGltfCache[spec.url] && omGltfCache[spec.url].scene) {
       var gltf = omGltfCache[spec.url];
       var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
       var tintCol = new THREE.Color(colorHex || '#ffffff');
+      var tintAmt = spec.isDragon ? 0.10 : 0.18;
       model.traverse(function (n) {
         if (n.isMesh && n.material) {
           var cloneM = function (m) {
             var cm = m.clone();
-            if (cm.color) cm.color.lerp(tintCol, 0.20);
+            if (cm.color) cm.color.lerp(tintCol, tintAmt);
             return cm;
           };
           n.material = Array.isArray(n.material) ? n.material.map(cloneM) : cloneM(n.material);

@@ -16,16 +16,16 @@
     }
 
     var REALMS = [
-      { id: 0, name: 'Emerald Meadows',  minLv: 1,   sky: '#7aa9cf', fog: '#b5c8d1', ground: '#4e5f34', groundAlt: '#3f4e2a', tree: '#3b4d27', trunk: '#4b3726', accent: '#c9b468', archPool: ['treant','wolf','boar','goblin','spider','dragon_emerald'] },
-      { id: 1, name: 'Whispering Pines', minLv: 15,  sky: '#6ca6c1', fog: '#94bccf', ground: '#3e6e48', groundAlt: '#335c3b', tree: '#1d5336', trunk: '#533522', accent: '#80e5ff', archPool: ['wolf','boar','spider','goblin','treant','werewolf','dragon_emerald','dragon_venom'] },
-      { id: 2, name: 'Sunscorch Dunes',  minLv: 32,  sky: '#ffbe76', fog: '#f5cfa0', ground: '#d4a359', groundAlt: '#bc8d47', tree: '#7f8c39', trunk: '#7d5b34', accent: '#ff7b00', archPool: ['spider','skeleton','orc','boar','gargoyle','wyvern','dragon_solar','dragon_crimson'] },
-      { id: 3, name: 'Frostfang Peaks',  minLv: 52,  sky: '#9fc5e8', fog: '#c8dff2', ground: '#d7e6f5', groundAlt: '#b8cfe6', tree: '#3b6d7c', trunk: '#4f4038', accent: '#00f6ff', archPool: ['wolf','werewolf','golem','minotaur','gargoyle','wyvern','dragon_frost'] },
-      { id: 4, name: 'Ashen Caldera',    minLv: 74,  sky: '#593330', fog: '#7c453e', ground: '#4a3d3c', groundAlt: '#382d2d', tree: '#5e2f28', trunk: '#261e1d', accent: '#ff5226', archPool: ['orc','golem','wyvern','minotaur','abyssal','dragon_crimson','dragon_elder','chimera'] },
-      { id: 5, name: 'Sunken Marsh',     minLv: 96,  sky: '#4b6e68', fog: '#66887f', ground: '#465e46', groundAlt: '#354935', tree: '#2f5946', trunk: '#423828', accent: '#7cffb2', archPool: ['treant','spider','skeleton','werewolf','boar','dragon_venom','dragon_undead','chimera'] },
-      { id: 6, name: 'Crystal Caverns',  minLv: 120, sky: '#2f2957', fog: '#483e7a', ground: '#4f487a', groundAlt: '#3d3763', tree: '#69c2ff', trunk: '#3a345c', accent: '#ff66f0', archPool: ['gargoyle','golem','spider','skeleton','dragon_frost','dragon_storm','chimera'] },
-      { id: 7, name: 'Stormspire Ridge', minLv: 144, sky: '#34495e', fog: '#526c84', ground: '#5a6b7c', groundAlt: '#485766', tree: '#2d566d', trunk: '#3d3a3a', accent: '#6be7ff', archPool: ['gargoyle','golem','werewolf','abyssal','dragon_storm','dragon_elder','chimera'] },
-      { id: 8, name: 'Voidrift Wastes',  minLv: 168, sky: '#1e1033', fog: '#321a52', ground: '#38244f', groundAlt: '#2b1a3d', tree: '#9c27b0', trunk: '#20132e', accent: '#ff2bd6', archPool: ['abyssal','minotaur','orc','skeleton','dragon_shadow','dragon_undead','dragon_elder','chimera'] },
-      { id: 9, name: 'Astral Sanctum',   minLv: 186, sky: '#141338', fog: '#242263', ground: '#2c316e', groundAlt: '#212557', tree: '#56e2ff', trunk: '#4f3b8f', accent: '#ffe66d', archPool: ['abyssal','golem','gargoyle','dragon_solar','dragon_shadow','dragon_elder','chimera'] }
+      { id: 0, name: 'Emerald Meadows',  minLv: 1,   sky: '#7aa9cf', fog: '#b5c8d1', ground: '#4e5f34', groundAlt: '#3f4e2a', tree: '#3b4d27', trunk: '#4b3726', accent: '#c9b468', archPool: ['treant','wolf','boar','goblin','spider','troll','griffin','dragon_emerald'] },
+      { id: 1, name: 'Whispering Pines', minLv: 15,  sky: '#6ca6c1', fog: '#94bccf', ground: '#3e6e48', groundAlt: '#335c3b', tree: '#1d5336', trunk: '#533522', accent: '#80e5ff', archPool: ['wolf','boar','spider','goblin','treant','troll','ogre','werewolf','dragon_emerald','dragon_venom'] },
+      { id: 2, name: 'Sunscorch Dunes',  minLv: 32,  sky: '#ffbe76', fog: '#f5cfa0', ground: '#d4a359', groundAlt: '#bc8d47', tree: '#7f8c39', trunk: '#7d5b34', accent: '#ff7b00', archPool: ['spider','skeleton','orc','ogre','boar','gargoyle','manticore','wyvern','dragon_solar','dragon_crimson'] },
+      { id: 3, name: 'Frostfang Peaks',  minLv: 52,  sky: '#9fc5e8', fog: '#c8dff2', ground: '#d7e6f5', groundAlt: '#b8cfe6', tree: '#3b6d7c', trunk: '#4f4038', accent: '#00f6ff', archPool: ['wolf','werewolf','golem','minotaur','gargoyle','griffin','wyvern','dragon_frost'] },
+      { id: 4, name: 'Ashen Caldera',    minLv: 74,  sky: '#593330', fog: '#7c453e', ground: '#4a3d3c', groundAlt: '#382d2d', tree: '#5e2f28', trunk: '#261e1d', accent: '#ff5226', archPool: ['orc','ogre','golem','cerberus','manticore','wyvern','minotaur','abyssal','dragon_crimson','dragon_elder','chimera'] },
+      { id: 5, name: 'Sunken Marsh',     minLv: 96,  sky: '#4b6e68', fog: '#66887f', ground: '#465e46', groundAlt: '#354935', tree: '#2f5946', trunk: '#423828', accent: '#7cffb2', archPool: ['treant','troll','spider','skeleton','lich','werewolf','boar','dragon_venom','dragon_undead','chimera'] },
+      { id: 6, name: 'Crystal Caverns',  minLv: 120, sky: '#2f2957', fog: '#483e7a', ground: '#4f487a', groundAlt: '#3d3763', tree: '#69c2ff', trunk: '#3a345c', accent: '#ff66f0', archPool: ['gargoyle','golem','spider','skeleton','lich','manticore','dragon_frost','dragon_storm','chimera'] },
+      { id: 7, name: 'Stormspire Ridge', minLv: 144, sky: '#34495e', fog: '#526c84', ground: '#5a6b7c', groundAlt: '#485766', tree: '#2d566d', trunk: '#3d3a3a', accent: '#6be7ff', archPool: ['gargoyle','golem','griffin','cerberus','werewolf','abyssal','dragon_storm','dragon_elder','chimera'] },
+      { id: 8, name: 'Voidrift Wastes',  minLv: 168, sky: '#1e1033', fog: '#321a52', ground: '#38244f', groundAlt: '#2b1a3d', tree: '#9c27b0', trunk: '#20132e', accent: '#ff2bd6', archPool: ['abyssal','lich','cerberus','manticore','minotaur','orc','skeleton','dragon_shadow','dragon_undead','dragon_elder','chimera'] },
+      { id: 9, name: 'Astral Sanctum',   minLv: 186, sky: '#141338', fog: '#242263', ground: '#2c316e', groundAlt: '#212557', tree: '#56e2ff', trunk: '#4f3b8f', accent: '#ffe66d', archPool: ['abyssal','lich','griffin','cerberus','golem','gargoyle','dragon_solar','dragon_shadow','dragon_elder','chimera'] }
     ];
 
     var SLOT_DEFS = [
@@ -80,18 +80,24 @@
     var ARCHETYPES = [
       { id: 'treant',         label: 'Barkheart Treant',       baseHex: '#4b6b3a', hp: 1.15, atk: 0.8,  speed: 3.4, scale: 0.96, fightStyle: 'slam' },
       { id: 'wolf',           label: 'Dire Wolf',              baseHex: '#656a72', hp: 1.1,  atk: 1.15, speed: 5.8, scale: 1.0,  fightStyle: 'charge' },
-      { id: 'goblin',         label: 'Goblin Raider',          baseHex: '#546835', hp: 1.05, atk: 1.0,  speed: 4.8, scale: 0.95, fightStyle: 'skirmish' },
+      { id: 'goblin',         label: 'Goblin Shaman',          baseHex: '#546835', hp: 1.05, atk: 1.0,  speed: 4.8, scale: 0.95, fightStyle: 'skirmish' },
       { id: 'orc',            label: 'Orc Berserker',          baseHex: '#425729', hp: 1.55, atk: 1.35, speed: 4.1, scale: 1.25, fightStyle: 'slam' },
       { id: 'spider',         label: 'Dread Spider',           baseHex: '#3d3540', hp: 1.08, atk: 1.12, speed: 5.1, scale: 1.05, fightStyle: 'venom' },
       { id: 'skeleton',       label: 'Skeleton Knight',        baseHex: '#c8bfa8', hp: 1.15, atk: 1.15, speed: 4.3, scale: 1.05, fightStyle: 'duelist' },
       { id: 'gargoyle',       label: 'Stone Gargoyle',         baseHex: '#52657a', hp: 1.35, atk: 1.22, speed: 4.4, scale: 1.12, fightStyle: 'venom' },
       { id: 'boar',           label: 'Razorback Boar',         baseHex: '#664733', hp: 1.25, atk: 1.08, speed: 5.0, scale: 1.0,  fightStyle: 'charge' },
       { id: 'golem',          label: 'Runic Golem',            baseHex: '#645f59', hp: 2.1,  atk: 1.35, speed: 3.1, scale: 1.45, fightStyle: 'slam' },
-      { id: 'abyssal',        label: 'Abyssal Knight',         baseHex: '#4f243c', hp: 1.65, atk: 1.45, speed: 4.8, scale: 1.18, fightStyle: 'duelist' },
+      { id: 'abyssal',        label: 'Abyssal Demon Lord',     baseHex: '#4f243c', hp: 1.65, atk: 1.45, speed: 4.8, scale: 1.18, fightStyle: 'duelist' },
       { id: 'wyvern',         label: 'Crimson Wyvern',         baseHex: '#8c3b2b', hp: 1.85, atk: 1.55, speed: 5.0, scale: 1.35, fightStyle: 'dragon' },
       { id: 'minotaur',       label: 'Horned Minotaur',        baseHex: '#69391e', hp: 2.0,  atk: 1.5,  speed: 4.2, scale: 1.5,  fightStyle: 'charge' },
       { id: 'werewolf',       label: 'Shadow Werewolf',        baseHex: '#454857', hp: 1.45, atk: 1.38, speed: 5.6, scale: 1.15, fightStyle: 'skirmish' },
       { id: 'chimera',        label: 'Dread Chimera',          baseHex: '#6b3848', hp: 3.2,  atk: 1.85, speed: 4.6, scale: 1.7,  fightStyle: 'dragon' },
+      { id: 'troll',          label: 'Forest Troll',           baseHex: '#4a6b48', hp: 1.75, atk: 1.32, speed: 3.8, scale: 1.32, fightStyle: 'slam' },
+      { id: 'ogre',           label: 'Brute Ogre',             baseHex: '#7d6852', hp: 1.95, atk: 1.44, speed: 3.6, scale: 1.40, fightStyle: 'slam' },
+      { id: 'lich',           label: 'Undead Lich',            baseHex: '#634791', hp: 1.55, atk: 1.56, speed: 4.2, scale: 1.15, fightStyle: 'venom' },
+      { id: 'griffin',        label: 'Stormwing Griffin',      baseHex: '#a3824c', hp: 1.65, atk: 1.42, speed: 5.5, scale: 1.28, fightStyle: 'charge' },
+      { id: 'cerberus',       label: 'Three-Headed Cerberus',  baseHex: '#6e2824', hp: 2.10, atk: 1.62, speed: 5.4, scale: 1.34, fightStyle: 'charge' },
+      { id: 'manticore',      label: 'Venomtail Manticore',    baseHex: '#8a4c2a', hp: 1.90, atk: 1.54, speed: 5.0, scale: 1.32, fightStyle: 'venom' },
       { id: 'dragon_emerald', label: 'Emerald Meadow Drake',   baseHex: '#259656', hp: 1.75, atk: 1.35, speed: 4.7, scale: 1.25, fightStyle: 'dragon', breathHex: '#34d399' },
       { id: 'dragon_crimson', label: 'Crimson Ember Dragon',   baseHex: '#c02626', hp: 2.35, atk: 1.65, speed: 4.8, scale: 1.42, fightStyle: 'dragon', breathHex: '#ff4500' },
       { id: 'dragon_frost',   label: 'Glacial Frost Dragon',   baseHex: '#2482c2', hp: 2.30, atk: 1.60, speed: 4.7, scale: 1.40, fightStyle: 'dragon', breathHex: '#38bdf8' },
@@ -100,7 +106,7 @@
       { id: 'dragon_solar',   label: 'Golden Solar Dragon',    baseHex: '#d99b1e', hp: 2.55, atk: 1.72, speed: 5.0, scale: 1.46, fightStyle: 'dragon', breathHex: '#facc15' },
       { id: 'dragon_shadow',  label: 'Obsidian Shadow Dragon', baseHex: '#5b3999', hp: 2.65, atk: 1.80, speed: 5.2, scale: 1.48, fightStyle: 'dragon', breathHex: '#a855f7' },
       { id: 'dragon_undead',  label: 'Bonecrest Undead Wyrm',  baseHex: '#cfc7b4', hp: 2.75, atk: 1.76, speed: 4.5, scale: 1.50, fightStyle: 'dragon', breathHex: '#38bdf8' },
-      { id: 'dragon_elder',   label: 'Abyssal Elder Dragon',   baseHex: '#8f1d45', hp: 3.60, atk: 2.05, speed: 4.9, scale: 1.72, fightStyle: 'dragon', breathHex: '#ff2bd6' }
+      { id: 'dragon_elder',   label: 'Elder Three-Headed Hydra',baseHex: '#8f1d45', hp: 3.60, atk: 2.05, speed: 4.9, scale: 1.72, fightStyle: 'dragon', breathHex: '#ff2bd6' }
     ];
 
     var REALM_BESTIARY_PREFIXES = [
@@ -1269,9 +1275,10 @@
       if (cat.length) {
         // Guaranteed signature part/scale drop matching monster species!
         var sigMap = {
-          wolf: 'ml_wolf_pelt', werewolf: 'ml_wolf_pelt', boar: 'ml_boar_tusk',
+          wolf: 'ml_wolf_pelt', werewolf: 'ml_wolf_pelt', cerberus: 'ml_wolf_pelt', griffin: 'ml_wolf_pelt',
+          boar: 'ml_boar_tusk', troll: 'ml_boar_tusk', ogre: 'ml_iron_scrap', manticore: 'ml_spider_silk',
           spider: 'ml_spider_silk', golem: 'ml_iron_scrap', orc: 'ml_iron_scrap',
-          treant: 'ml_runic_dust', gargoyle: 'ml_runic_dust', abyssal: 'ml_runic_dust',
+          treant: 'ml_runic_dust', gargoyle: 'ml_runic_dust', abyssal: 'ml_runic_dust', lich: 'ml_runic_dust',
           dragon_emerald: 'ml_emerald_sc', dragon_venom: 'ml_emerald_sc',
           dragon_crimson: 'ml_crimson_sc', dragon_solar: 'ml_crimson_sc', dragon_frost: 'ml_crimson_sc',
           dragon_storm: 'ml_crimson_sc', dragon_shadow: 'ml_crimson_sc', dragon_undead: 'ml_crimson_sc',
