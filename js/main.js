@@ -156,6 +156,11 @@
           var tint = isDragon ? (0.86 + ((v * 13 + a * 19) % 28) / 100) : (0.72 + ((v * 17 + a * 31) % 52) / 100);
           var rPrefs = REALM_BESTIARY_PREFIXES[realmIdx] || REALM_BESTIARY_PREFIXES[0];
           var pref = rPrefs[(v + a) % rPrefs.length];
+          var isFinalRealm = (realmIdx === REALMS.length - 1);
+          var finalHpM = isFinalRealm ? 4.2 : 1.0;
+          var finalAtkM = isFinalRealm ? 2.8 : 1.0;
+          var finalSpdM = isFinalRealm ? 1.22 : 1.0;
+          var finalRewM = isFinalRealm ? 2.0 : 1.0;
           list.push({
             id: 'm_' + idx,
             name: (isBoss ? '👑 ' : '') + pref + ' ' + arch.label,
@@ -167,13 +172,13 @@
             level: lv,
             boss: isBoss,
             color: tintHexStr(arch.baseHex, tint),
-            temperament: pickMonsterTemperament(arch.id, isBoss, idx + 7),
-            maxHp: Math.round((95 + lv * 42 + Math.pow(lv, 1.32) * 4.5) * arch.hp * (isBoss ? 3.4 : 1)),
-            atk: Math.round((10 + lv * 3.8 + Math.pow(lv, 1.15) * 0.65) * arch.atk * (isBoss ? 1.85 : 1)),
-            speed: arch.speed * (isBoss ? 1.08 : 1),
+            temperament: isFinalRealm ? 'hostile' : pickMonsterTemperament(arch.id, isBoss, idx + 7),
+            maxHp: Math.round((95 + lv * 42 + Math.pow(lv, 1.32) * 4.5) * arch.hp * (isBoss ? 3.4 : 1) * finalHpM),
+            atk: Math.round((10 + lv * 3.8 + Math.pow(lv, 1.15) * 0.65) * arch.atk * (isBoss ? 1.85 : 1) * finalAtkM),
+            speed: arch.speed * (isBoss ? 1.08 : 1) * finalSpdM,
             scale: arch.scale * (isBoss ? 1.28 : 1),
-            xp: Math.round((28 + lv * 14 + Math.pow(lv, 1.2) * 2.2) * (isBoss ? 3.6 : (isDragon ? 1.95 : 1))),
-            gold: Math.round((12 + lv * 5) * (isBoss ? 4.0 : (isDragon ? 2.2 : 1)))
+            xp: Math.round((28 + lv * 14 + Math.pow(lv, 1.2) * 2.2) * (isBoss ? 3.6 : (isDragon ? 1.95 : 1)) * finalRewM),
+            gold: Math.round((12 + lv * 5) * (isBoss ? 4.0 : (isDragon ? 2.2 : 1)) * finalRewM)
           });
           idx++;
         }
@@ -185,6 +190,7 @@
         var nbArch = ARCHETYPES.find(function (ar) { return ar.id === nb.archetype; }) || ARCHETYPES[0];
         var nbIsDragon = nb.archetype.indexOf('dragon_') === 0 || nb.archetype === 'wyvern';
         var nLv = Math.min(MAX_HERO_LEVEL, nb.level);
+        var nbFinal = (nb.realm === REALMS.length - 1);
         list.push({
           id: nb.id,
           name: '👑 ' + nb.name,
@@ -201,12 +207,12 @@
           lairZ: nb.z,
           color: nb.color || nbArch.baseHex,
           temperament: 'hostile',
-          maxHp: Math.round((125 + nLv * 48 + Math.pow(nLv, 1.34) * 5.2) * nbArch.hp * (nb.hpMult || 4.2)),
-          atk: Math.round((12 + nLv * 4.2 + Math.pow(nLv, 1.16) * 0.72) * nbArch.atk * (nb.atkMult || 2.0)),
-          speed: nbArch.speed * 1.12,
+          maxHp: Math.round((125 + nLv * 48 + Math.pow(nLv, 1.34) * 5.2) * nbArch.hp * (nb.hpMult || 4.2) * (nbFinal ? 3.2 : 1.0)),
+          atk: Math.round((12 + nLv * 4.2 + Math.pow(nLv, 1.16) * 0.72) * nbArch.atk * (nb.atkMult || 2.0) * (nbFinal ? 2.2 : 1.0)),
+          speed: nbArch.speed * (nbFinal ? 1.24 : 1.12),
           scale: nb.scale || (nbArch.scale * 1.45),
-          xp: Math.round((85 + nLv * 38 + Math.pow(nLv, 1.35) * 6.5) * 2.2),
-          gold: Math.round((75 + nLv * 24) * 2.4)
+          xp: Math.round((85 + nLv * 38 + Math.pow(nLv, 1.35) * 6.5) * 2.2 * (nbFinal ? 1.8 : 1.0)),
+          gold: Math.round((75 + nLv * 24) * 2.4 * (nbFinal ? 1.8 : 1.0))
         });
       }
       return list;
@@ -380,7 +386,7 @@
     var slashArcMesh = null, slashArcMat = null;
     var heroCtrl = null, activeStreamedWorld = null;
     var trees = [], gatherNodes = [], monsters = [], guards = [], villagerNpcs = [], shadowAllies = [], telegraphs = [], activeRaid = null;
-    var pendingSystemGate = null, activeGateChallenge = null, nextSystemGateAt = 62;
+    var pendingSystemGate = null, activeGateChallenge = null, nextSystemGateAt = 420 + Math.random() * 120;
     var groundDrops = [], pendingSoulOrbs = [], projectiles = [], particles = [], vfxEffects = [], landmarks = [], campfires = [];
     var portalMesh = null, buyerNpc = null, blacksmithNpc = null, groundMesh = null, hemiLight = null, sunLight = null, rimLight = null;
     var waterMat = null, grassUniforms = { uTime: { value: 0 } };
@@ -2635,13 +2641,14 @@
       var my = getTerrainHeight(mx, mz);
       var hpMult = opts.hpMult || 1;
       var atkMult = opts.atkMult || 1;
-      var scaledDef = (hpMult === 1 && atkMult === 1 && !opts.scaleMult && !opts.boss)
+      var forceFinalHostile = (def.realm === REALMS.length - 1) || (state.realm === REALMS.length - 1);
+      var scaledDef = (hpMult === 1 && atkMult === 1 && !opts.scaleMult && !opts.boss && !forceFinalHostile)
         ? def
         : Object.assign({}, def, {
             maxHp: Math.round(def.maxHp * hpMult),
             atk: Math.round(def.atk * atkMult),
             boss: opts.boss || def.boss,
-            temperament: opts.provoked ? 'hostile' : def.temperament,
+            temperament: (opts.provoked || forceFinalHostile) ? 'hostile' : def.temperament,
             scale: def.scale * (opts.scaleMult || 1)
           });
       var mg = buildMonsterMesh(scaledDef);
@@ -2929,7 +2936,7 @@
 
     function declineSystemGateChallenge() {
       pendingSystemGate = null;
-      nextSystemGateAt = animTime + 115 + Math.random() * 55;
+      nextSystemGateAt = animTime + 480 + Math.random() * 240;
       closeModal(true);
       showToast('System Gate Challenge declined. Another Rift will stir later.', 2200);
     }
@@ -2942,8 +2949,25 @@
       }
       for (var mi = monsters.length - 1; mi >= 0; mi--) {
         if (monsters[mi].raidGateId === ch.id) {
+          if (monsters[mi].hpBarEl && monsters[mi].hpBarEl.parentNode) {
+            monsters[mi].hpBarEl.parentNode.removeChild(monsters[mi].hpBarEl);
+          }
+          monsters[mi].hpBarEl = null;
+          if (targetMonster === monsters[mi]) targetMonster = null;
           if (monsters[mi].group && worldGroup) worldGroup.remove(monsters[mi].group);
           monsters.splice(mi, 1);
+        }
+      }
+      for (var pi = projectiles.length - 1; pi >= 0; pi--) {
+        if (projectiles[pi] && projectiles[pi].attacker && projectiles[pi].attacker.raidGateId === ch.id) {
+          if (projectiles[pi].mesh && worldGroup) worldGroup.remove(projectiles[pi].mesh);
+          projectiles.splice(pi, 1);
+        }
+      }
+      for (var tgi = telegraphs.length - 1; tgi >= 0; tgi--) {
+        if (telegraphs[tgi] && telegraphs[tgi].raidGateId === ch.id) {
+          if (telegraphs[tgi].mesh && worldGroup) worldGroup.remove(telegraphs[tgi].mesh);
+          telegraphs.splice(tgi, 1);
         }
       }
       var gcb = document.getElementById('gate-challenge-banner');
@@ -2961,7 +2985,7 @@
       }
       cleanupSystemGateEntities(ch);
       activeGateChallenge = null;
-      nextSystemGateAt = animTime + 130 + Math.random() * 60;
+      nextSystemGateAt = animTime + 480 + Math.random() * 240;
 
       // High-Reward Payout!
       state.xp += ch.rewardXp;
@@ -3007,7 +3031,7 @@
       if (!ch) return;
       cleanupSystemGateEntities(ch);
       activeGateChallenge = null;
-      nextSystemGateAt = animTime + 125 + Math.random() * 55;
+      nextSystemGateAt = animTime + 480 + Math.random() * 240;
 
       state.hp = state.maxHp; state.mp = state.maxMp; state.prayer = state.maxPrayer;
       if (playerPos) {
@@ -3047,9 +3071,9 @@
         gcb.classList.remove('visible', 'red-gate');
         gcb.textContent = '';
       }
-      // Random Periodic System Gate Event while exploring
+      // Rare Periodic System Gate Event while exploring (every ~8-12 minutes)
       if (!pendingSystemGate && !activeModal && !(fishingMini && fishingMini.active) && animTime >= nextSystemGateAt) {
-        nextSystemGateAt = animTime + 130 + Math.random() * 60;
+        nextSystemGateAt = animTime + 480 + Math.random() * 240;
         triggerSystemGateAlert(null);
       }
     }
@@ -4008,6 +4032,25 @@
       if (isSpell) dmg *= 1 + (buffs.spellPower || 0) / 100;
       // Nightfall fortifies monsters — noticeably tougher to kill after dark!
       if (isNightTime()) dmg *= 0.72;
+
+      // Level-Gap Armor Suppression: under-leveled heroes & summons deal heavily resisted chip damage
+      var heroLv = state.level || 1;
+      var mobLv = (m.def && m.def.level) ? m.def.level : 1;
+      var lvGap = mobLv - heroLv;
+      var resisted = false;
+      if (lvGap > 8) {
+        var gapMult = 1 / (1 + Math.pow((lvGap - 8) / 10, 2.2));
+        dmg *= gapMult;
+        if (lvGap >= 25) {
+          resisted = true;
+          isCrit = false;
+        }
+      }
+      // Final Realm (Astral Sanctum) Apex Carapace: 45% innate endgame mitigation
+      if (m.def && (m.def.realm === REALMS.length - 1 || state.realm === REALMS.length - 1)) {
+        dmg *= 0.55;
+      }
+
       dmg = Math.max(1, Math.round(dmg));
       m.hp -= dmg;
       m.hitFlash = 0.14;
@@ -4029,12 +4072,12 @@
       if ((buffs.lifesteal || 0) > 0) {
         state.hp = Math.min(state.maxHp, state.hp + Math.round(dmg * buffs.lifesteal / 100));
       }
-      spawnPainterlyBurst(m.group.position.x, m.group.position.y + 1.1 * m.def.scale, m.group.position.z, isCrit ? '#ffe06b' : '#ff8a65', isCrit ? 12 : 6, isCrit ? 3.8 : 3.2);
+      spawnPainterlyBurst(m.group.position.x, m.group.position.y + 1.1 * m.def.scale, m.group.position.z, resisted ? '#94a3b8' : (isCrit ? '#ffe06b' : '#ff8a65'), isCrit ? 12 : 6, isCrit ? 3.8 : 3.2);
       if (window.SoundEngine) window.SoundEngine.swordHit(isCrit, rawBase > buffs.atk * 1.45);
       else playTone(isCrit ? 420 : 280, 0.1, 'square', 0.05);
       triggerHitStop(isCrit ? 0.044 : 0.018);
       triggerCameraShake(isCrit ? 0.22 : 0.08);
-      spawnFloatText((isCrit ? 'CRIT ' : '') + '-' + dmg, isCrit ? '#ffe06b' : '#fff', window.innerWidth * (0.44 + Math.random() * 0.12), window.innerHeight * 0.4);
+      spawnFloatText((resisted ? 'RESISTED ' : (isCrit ? 'CRIT ' : '')) + '-' + dmg, resisted ? '#94a3b8' : (isCrit ? '#ffe06b' : '#fff'), window.innerWidth * (0.44 + Math.random() * 0.12), window.innerHeight * 0.4);
 
       if (m.hp <= 0) killMonster(m);
       updateHUD();
@@ -4790,32 +4833,52 @@
       }
 
       function applyPlayerIncomingHit(rawAtk, attackerM, canParry, atkKind) {
-        if (state.dashTimer > 0 || Math.random() * 100 < (buffs.dodge || 0)) {
+        var heroLv = state.level || 1;
+        var attLv = (attackerM && attackerM.def && attackerM.def.level) ? attackerM.def.level : 1;
+        var aGap = attLv - heroLv;
+        var isApexAtt = !!(attackerM && attackerM.def && (attackerM.def.realm === REALMS.length - 1 || state.realm === REALMS.length - 1));
+        var effDodge = (buffs.dodge || 0) * (aGap >= 25 ? 0.2 : (isApexAtt ? 0.65 : 1.0));
+        if (state.dashTimer > 0 || Math.random() * 100 < effDodge) {
           spawnFloatText(state.dashTimer > 0 ? 'EVADE!' : 'DODGE', '#7ef7a5');
           return;
         }
         if (canParry && state.blocking && (animTime - (state.blockStartAt || 0)) <= 0.34) {
-          state.parryEmpowered = true;
-          if (attackerM) attackerM.stunTimer = Math.max(attackerM.stunTimer || 0, 1.65);
-          playTone(880, 0.14, 'triangle', 0.085);
-          spawnPainterlyBurst(playerPos.x, playerPos.y - 0.5, playerPos.z, '#38bdf8', 12, 2.2);
-          spawnFloatText('PARRY!', '#38bdf8');
-          return;
+          if (aGap >= 25) {
+            spawnFloatText('GUARD CRUSHED!', '#f97316');
+          } else {
+            state.parryEmpowered = true;
+            if (attackerM) attackerM.stunTimer = Math.max(attackerM.stunTimer || 0, isApexAtt ? 0.85 : 1.65);
+            playTone(880, 0.14, 'triangle', 0.085);
+            spawnPainterlyBurst(playerPos.x, playerPos.y - 0.5, playerPos.z, '#38bdf8', 12, 2.2);
+            spawnFloatText('PARRY!', '#38bdf8');
+            return;
+          }
         }
-        var incoming = Math.max(1, rawAtk - (buffs.armor || 0) * 0.55);
+        var incoming = Math.max(1, rawAtk - (buffs.armor || 0) * (aGap >= 25 ? 0.25 : 0.55));
+        if (aGap > 10) {
+          incoming *= 1 + Math.min(4.5, (aGap - 10) * 0.045);
+        }
         // Original Protection Prayers
         if (state.activePrayers && state.prayer > 0.5) {
-          if (atkKind === 'ranged' && state.activePrayers.p_wards) incoming *= 0.50;
-          else if (atkKind === 'boss' && state.activePrayers.p_bulwark) incoming *= 0.45;
-          else if (atkKind === 'melee' && state.activePrayers.p_steel) incoming *= 0.55;
+          var prayCap = aGap >= 25 ? 0.82 : 1.0;
+          if (atkKind === 'ranged' && state.activePrayers.p_wards) incoming *= (0.50 + (1 - prayCap) * 1.4);
+          else if (atkKind === 'boss' && state.activePrayers.p_bulwark) incoming *= (0.45 + (1 - prayCap) * 1.6);
+          else if (atkKind === 'melee' && state.activePrayers.p_steel) incoming *= (0.55 + (1 - prayCap) * 1.3);
         }
-        if (state.blocking) incoming *= 1 - (buffs.blockGuard || 45) / 100;
+        if (state.blocking) {
+          var effBlock = (buffs.blockGuard || 45) * (aGap >= 30 ? 0.35 : (aGap > 10 ? 0.7 : 1.0));
+          incoming *= Math.max(0.15, 1 - effBlock / 100);
+        }
         incoming = Math.max(1, Math.round(incoming));
         state.hp -= incoming;
         flashDamage();
         spawnFloatText('-' + incoming, '#ff6b6b');
         if (attackerM && !attackerM.dead && (buffs.thorns || 0) > 0) {
-          var refl = Math.max(1, Math.round(incoming * buffs.thorns / 100));
+          var reflRaw = incoming * buffs.thorns / 100;
+          if (aGap > 8) reflRaw *= 1 / (1 + Math.pow((aGap - 8) / 10, 2.2));
+          if (isApexAtt) reflRaw *= 0.55;
+          var reflCap = Math.max(1, Math.round((buffs.atk || 10) * 1.5));
+          var refl = Math.min(reflCap, Math.max(1, Math.round(reflRaw)));
           attackerM.hp -= refl;
           if (attackerM.hp <= 0) killMonster(attackerM);
         }
@@ -5464,7 +5527,7 @@
         var hit = false;
         if (pr.enemy) {
           if (Math.hypot(playerPos.x - pr.mesh.position.x, playerPos.z - pr.mesh.position.z) < 1.35) {
-            applyPlayerIncomingHit(pr.dmg, null, true, 'ranged');
+            applyPlayerIncomingHit(pr.dmg, pr.attacker || null, true, 'ranged');
             hit = true;
           }
         } else {
@@ -5631,19 +5694,28 @@
         if (mDist < closestTD) { closestTD = mDist; closestTarget = m; }
 
         var anim = m.group.userData && m.group.userData.anim;
+        var isApexRealm = (m.def.realm === REALMS.length - 1) || (state.realm === REALMS.length - 1);
+        var mobLvGap = ((m.def && m.def.level) ? m.def.level : 1) - (state.level || 1);
+        if (m.hp > 0 && m.hp < m.maxHp) {
+          var regenRate = 0;
+          if (mobLvGap >= 25) regenRate = 0.035;
+          else if (isApexRealm) regenRate = 0.014;
+          if (regenRate > 0) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * regenRate * dt);
+        }
         var enrageM = m.enraged ? 1.25 : 1.0;
         var dmgMult = nightAtkM * enrageM;
         var spd = m.def.speed * (m.slowTimer > 0 ? 0.5 : 1) * (m.enraged ? 1.18 : 1.0) * (nightOn ? 1.08 : 1.0);
         var shouldChase = false, shouldFlee = false;
         m.moving = false;
 
-        var hostileRange = (m.raidGateId ? 28 : (m.def.namedBoss ? 19 : 14)) + (nightOn ? 4 : 0);
-        if (m.def.temperament === 'hostile') {
+        var effTemp = isApexRealm ? 'hostile' : m.def.temperament;
+        var hostileRange = (m.raidGateId ? 28 : (isApexRealm ? 26 : (m.def.namedBoss ? 19 : 14))) + (nightOn ? 4 : 0);
+        if (effTemp === 'hostile') {
           if (!inVillage && mDist < hostileRange) shouldChase = true;
-        } else if (m.def.temperament === 'neutral') {
+        } else if (effTemp === 'neutral') {
           if (inVillage || mDist > 28) m.provoked = false;
           if (m.provoked && !inVillage) shouldChase = true;
-        } else if (m.def.temperament === 'passive') {
+        } else if (effTemp === 'passive') {
           if (m.hp < m.maxHp && mDist < 14) shouldFlee = true;
         }
 
@@ -5651,7 +5723,7 @@
           shouldChase = false; shouldFlee = false;
         } else if (shouldChase) {
           var style = m.def.fightStyle || 'skirmish';
-          var cdScale = (m.enraged ? 0.72 : 1.0) * (nightOn ? 0.88 : 1.0);
+          var cdScale = (m.enraged ? 0.72 : 1.0) * (nightOn ? 0.88 : 1.0) * (isApexRealm ? 0.72 : 1.0);
           if (RS && m.specialTimer <= 0) {
             if ((style === 'venom' || style === 'dragon' || style === 'ranged' || style === 'flyer') && mDist > bodySep + 2.2 && mDist < 16.5) {
               m.specialTimer = (3.6 + Math.random() * 2.2) * cdScale;
@@ -5666,7 +5738,7 @@
               worldGroup.add(orb);
               var lenR = Math.max(0.1, mDist);
               projectiles.push({
-                mesh: orb, enemy: true,
+                mesh: orb, enemy: true, attacker: m,
                 colorHex: bHex, colorNum: bNum,
                 vx: (mdx / lenR) * 17.5, vy: ((playerPos.y - 0.35 - orb.position.y) / lenR) * 17.5, vz: (mdz / lenR) * 17.5,
                 dmg: m.def.atk * (m.def.isDragon ? 1.28 : 1.18) * dmgMult, life: 1.75, trailT: 0
@@ -5675,10 +5747,11 @@
               m.specialTimer = (4.8 + Math.random() * 2.6) * cdScale;
               var cyaw = Math.atan2(mdx, mdz);
               var tgLane = RS.createTelegraphGround('lane', m.group.position.x, m.group.position.y, m.group.position.z, 9.0, cyaw, 0.8);
+              tgLane.raidGateId = m.raidGateId || null;
               worldGroup.add(tgLane.mesh);
               (function (mon, yawL, minS, dm) {
                 tgLane.onFire = function () {
-                  if (mon.dead) return;
+                  if (mon.dead || (mon.raidGateId && (!activeGateChallenge || activeGateChallenge.id !== mon.raidGateId))) return;
                   if (mon.group.userData.anim && mon.group.userData.anim.ctrl) mon.group.userData.anim.ctrl.setState('Attack', 1.45);
                   var sxL = Math.sin(yawL), szL = Math.cos(yawL);
                   // Stop charge cleanly IN FRONT of player, at water's edge, AND at solid obstacles!
@@ -5702,10 +5775,11 @@
               m.specialTimer = (5.4 + Math.random() * 2.6) * cdScale;
               var radS = m.def.namedBoss ? 5.4 : (m.def.boss ? 4.8 : 3.8);
               var tgRing = RS.createTelegraphGround('circle', m.group.position.x, m.group.position.y, m.group.position.z, radS, 0, 0.92);
+              tgRing.raidGateId = m.raidGateId || null;
               worldGroup.add(tgRing.mesh);
               (function (mon, radiusR, dm) {
                 tgRing.onFire = function () {
-                  if (mon.dead) return;
+                  if (mon.dead || (mon.raidGateId && (!activeGateChallenge || activeGateChallenge.id !== mon.raidGateId))) return;
                   if (mon.group.userData.anim && mon.group.userData.anim.ctrl) mon.group.userData.anim.ctrl.setState('Attack', 1.2);
                   spawnPainterlyBurst(mon.group.position.x, mon.group.position.y + 0.5, mon.group.position.z, '#ef4444', 12, 2.6);
                   if (Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z) <= radiusR) {
@@ -5728,7 +5802,7 @@
           } else {
             m.attackTimer -= dt;
             if (m.attackTimer <= 0) {
-              m.attackTimer = m.enraged ? 0.74 : (m.def.boss ? 0.92 : (m.def.fightStyle === 'duelist' ? 0.95 : 1.12));
+              m.attackTimer = (m.enraged ? 0.74 : (m.def.boss ? 0.92 : (m.def.fightStyle === 'duelist' ? 0.95 : 1.12))) * (isApexRealm ? 0.82 : 1.0);
               if (anim && anim.ctrl) anim.ctrl.setState('Attack', 1.28);
               applyPlayerIncomingHit(m.def.atk * dmgMult, m, true, m.def.boss ? 'boss' : 'melee');
             }
@@ -6033,9 +6107,12 @@
       if (!_projVec) _projVec = new THREE.Vector3();
       var v = _projVec;
 
+      var liveBarEls = new Set();
+
       for (var i = 0; i < monsters.length; i++) {
         var m = monsters[i];
         if (!m || !m.group) continue;
+        if (m.hpBarEl) liveBarEls.add(m.hpBarEl);
         if (m.dead || !m.group.visible) {
           if (m.hpBarEl) m.hpBarEl.style.display = 'none';
           continue;
@@ -6074,6 +6151,7 @@
           m.hpBarEl = box;
           m.hpNameEl = nmEl;
           m.hpFillEl = fl;
+          liveBarEls.add(box);
         }
 
         var sx = (v.x * 0.5 + 0.5) * w;
@@ -6092,6 +6170,14 @@
         m.hpFillEl.style.background = m.enraged
           ? 'linear-gradient(90deg,#dc2626,#f59e0b)'
           : (m.def.namedBoss ? 'linear-gradient(90deg,#b91c1c,#f59e0b)' : (m.def.temperament === 'hostile' ? '#ef4444' : (m.def.temperament === 'passive' ? '#4ade80' : '#f59e0b')));
+      }
+
+      // Sweep orphaned health bar DOM nodes from despawned Gate or realm monsters
+      var orphanNode = layer.firstChild;
+      while (orphanNode) {
+        var nextOrphan = orphanNode.nextSibling;
+        if (!liveBarEls.has(orphanNode)) layer.removeChild(orphanNode);
+        orphanNode = nextOrphan;
       }
     }
 
@@ -10548,6 +10634,7 @@
       recomputeBuffs();
       ensureDailyTrials();
       lastNightState = isNightTime();
+      nextSystemGateAt = animTime + 420 + Math.random() * 120;
       state.hp = state.maxHp; state.mp = state.maxMp; state.prayer = state.maxPrayer;
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
       updateHUD();
