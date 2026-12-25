@@ -1047,26 +1047,26 @@
         }
       }
 
-      // 4b. Shoreline Fishing Spots along creeks & ponds
+      // 4b. Abundant, easy-to-find Shoreline Fishing Spots along creeks & ponds
       var methodsOrder = ['net', 'fly', 'cage', 'harpoon', 'astral'];
-      if (minTerrainY < waterLv + 0.15) {
+      if (minTerrainY < waterLv + 0.25) {
         var spotPlaced = [];
-        for (var fi = 0; fi < 22 && spotPlaced.length < 3; fi++) {
-          var fx = x0 + (hash2(cx * 23 + fi, cz * 37, rIdx + 51) - 0.5) * (CHUNK_SIZE - 10);
-          var fz = z0 + (hash2(cz * 29 + fi, cx * 41, rIdx + 61) - 0.5) * (CHUNK_SIZE - 10);
+        for (var fi = 0; fi < 36 && spotPlaced.length < 5; fi++) {
+          var fx = x0 + (hash2(cx * 23 + fi, cz * 37, rIdx + 51) - 0.5) * (CHUNK_SIZE - 8);
+          var fz = z0 + (hash2(cz * 29 + fi, cx * 41, rIdx + 61) - 0.5) * (CHUNK_SIZE - 8);
           var fwy = getTerrainHeight(fx, fz, rIdx);
-          if (fwy > waterLv - 0.08 || fwy < waterLv - 1.35) continue;
+          if (fwy > waterLv - 0.05 || fwy < waterLv - 1.55) continue;
           if (getBridgeDeckElevation(fx, fz, rIdx)) continue;
           var hasDryShore = (
-            getTerrainHeight(fx + 3.4, fz, rIdx) > waterLv + 0.25 ||
-            getTerrainHeight(fx - 3.4, fz, rIdx) > waterLv + 0.25 ||
-            getTerrainHeight(fx, fz + 3.4, rIdx) > waterLv + 0.25 ||
-            getTerrainHeight(fx, fz - 3.4, rIdx) > waterLv + 0.25
+            getTerrainHeight(fx + 3.8, fz, rIdx) > waterLv + 0.22 ||
+            getTerrainHeight(fx - 3.8, fz, rIdx) > waterLv + 0.22 ||
+            getTerrainHeight(fx, fz + 3.8, rIdx) > waterLv + 0.22 ||
+            getTerrainHeight(fx, fz - 3.8, rIdx) > waterLv + 0.22
           );
           if (!hasDryShore) continue;
           var tooClose = false;
           for (var sp = 0; sp < spotPlaced.length; sp++) {
-            if (Math.hypot(spotPlaced[sp].x - fx, spotPlaced[sp].z - fz) < 20) { tooClose = true; break; }
+            if (Math.hypot(spotPlaced[sp].x - fx, spotPlaced[sp].z - fz) < 13.5) { tooClose = true; break; }
           }
           if (tooClose) continue;
           var mIdx = Math.abs(cx * 3 + cz * 5 + fi + rIdx) % 5;
@@ -1079,7 +1079,7 @@
           activeFishingSpots.push(fObj);
         }
       }
-      // Guarantee accessible fishing pier spot + 4K Poly Haven wooden pier in center creek bank chunk
+      // Guarantee accessible fishing pier spot + wooden pier in center creek bank chunk
       if (cx === Math.round(getCreekCenterX(-14, rIdx) / CHUNK_SIZE) && cz === 0) {
         var pierX = getCreekCenterX(-16, rIdx) - 3.8, pierZ = -16;
         var pSpot = OM.buildFishingSpotGroup ? OM.buildFishingSpotGroup('net', 77) : new THREE.Group();
@@ -1090,7 +1090,7 @@
         }
         activeFishingSpots.push({ id: 'fs_pier_net', methodId: 'net', x: pierX, y: waterLv, z: pierZ, group: pSpot, chunkKey: key });
       }
-      // Place 4K Poly Haven harbor ship & shoreline wooden pier on major ponds in non-volcanic realms
+      // Place harbor ship, shoreline wooden pier, AND guaranteed bright fishing spots on every pond!
       if (rIdx !== 4) {
         var rPonds = getPondSpecs(rIdx);
         for (var hpi = 0; hpi < rPonds.length; hpi++) {
@@ -1099,6 +1099,21 @@
           if (OM.buildWoodenPierGroup) {
             cg.add(OM.buildWoodenPierGroup(hpd.x - hpd.r * 0.78, waterLv, hpd.z, Math.PI * 0.5));
           }
+          // Guarantee 2 clear shoreline fishing spots at each pond so players always see beacons nearby
+          var pMeth1 = methodsOrder[hpi % 5];
+          var pf1x = hpd.x - hpd.r * 0.62, pf1z = hpd.z - hpd.r * 0.35;
+          var ps1 = OM.buildFishingSpotGroup ? OM.buildFishingSpotGroup(pMeth1, 200 + hpi) : new THREE.Group();
+          ps1.position.set(pf1x, waterLv + 0.04, pf1z);
+          cg.add(ps1);
+          activeFishingSpots.push({ id: 'fs_pond_' + hpi + '_a', methodId: pMeth1, x: pf1x, y: waterLv, z: pf1z, group: ps1, chunkKey: key });
+
+          var pMeth2 = methodsOrder[(hpi + 1) % 5];
+          var pf2x = hpd.x + hpd.r * 0.58, pf2z = hpd.z + hpd.r * 0.38;
+          var ps2 = OM.buildFishingSpotGroup ? OM.buildFishingSpotGroup(pMeth2, 240 + hpi) : new THREE.Group();
+          ps2.position.set(pf2x, waterLv + 0.04, pf2z);
+          cg.add(ps2);
+          activeFishingSpots.push({ id: 'fs_pond_' + hpi + '_b', methodId: pMeth2, x: pf2x, y: waterLv, z: pf2z, group: ps2, chunkKey: key });
+
           if (hpd.r >= 22 && OM.buildHarborShipGroup) {
             cg.add(OM.buildHarborShipGroup(hpd.x + hpd.r * 0.2, waterLv, hpd.z + hpd.r * 0.12, hpi * 1.4 + 0.6));
           }
@@ -1378,7 +1393,19 @@
           var s2 = 0.9 + Math.cos(pWave * 0.8) * 0.22;
           ud.ring2.scale.set(s2, s2, 1);
         }
-        if (ud.bobber) ud.bobber.position.y = 0.1 + Math.sin(clk * 3.8 + f) * 0.06;
+        if (ud.bobber) ud.bobber.position.y = 0.16 + Math.sin(clk * 3.8 + f) * 0.08;
+        if (ud.fish) {
+          var fAng = clk * 2.2 + (ud.seed || f) * 1.7;
+          var jump = Math.max(0, Math.sin(fAng));
+          ud.fish.position.x = Math.cos(fAng * 0.5) * 0.65;
+          ud.fish.position.z = Math.sin(fAng * 0.5) * 0.65;
+          ud.fish.position.y = 0.12 + jump * 0.92;
+          ud.fish.rotation.y = -fAng * 0.5 + Math.PI * 0.5;
+          ud.fish.rotation.x = -Math.cos(fAng) * 0.65;
+        }
+        if (ud.beacon && ud.beacon.material) {
+          ud.beacon.material.opacity = 0.18 + Math.sin(clk * 2.6 + f) * 0.09;
+        }
       }
       for (var s = 0; s < activeStations.length; s++) {
         var st = activeStations[s];
@@ -1748,6 +1775,23 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 6e. Highlighted Fishing Spots (bright aqua glowing beacons with gold centers)
+    if (viewOpts && viewOpts.fishingSpots && viewOpts.fishingSpots.length) {
+      ctx.save();
+      for (var fi2 = 0; fi2 < viewOpts.fishingSpots.length; fi2++) {
+        var fsp = viewOpts.fishingSpots[fi2];
+        if (!fsp) continue;
+        var fp = toMap(fsp.x, fsp.z);
+        if (fp[0] < -14 || fp[0] > w + 14 || fp[1] < -14 || fp[1] > h + 14) continue;
+        ctx.beginPath(); ctx.arc(fp[0], fp[1], 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.32)'; ctx.fill();
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.beginPath(); ctx.arc(fp[0], fp[1], 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fde047'; ctx.fill();
       }
       ctx.restore();
     }

@@ -293,7 +293,7 @@
       running: false,
       runningMode: true,
       realm: 0,
-      maxRealmUnlocked: 0,
+      maxRealmUnlocked: REALMS.length - 1,
       level: 1,
       xp: 0,
       xpToNext: getXpToNextLevel(1),
@@ -349,6 +349,7 @@
       clueScrolls: {},
       activeClue: null,
       cluesCompleted: 0,
+      deathVault: [],
       inventory: makeStarterItems(),
       equipped: { weapon: 'start_sword', shield: 'start_shield', helmet: 'start_helm', armor: 'start_armor', gloves: null, boots: 'start_boots', ring: null, amulet: null, pickaxe: 'start_pick', axe: 'start_hatchet', fishingRod: 'start_rod' },
       talents: {},
@@ -370,6 +371,7 @@
     var activeModal = null;
     var activeModalTab = null;
     var modalOpenedAt = 0;
+    var modalClosedAt = 0;
 
     /* Three.js globals initialized only inside initScene() */
     var scene = null, camera = null, renderer = null, toonGrad = null, inkMat = null;
@@ -378,6 +380,7 @@
     var slashArcMesh = null, slashArcMat = null;
     var heroCtrl = null, activeStreamedWorld = null;
     var trees = [], gatherNodes = [], monsters = [], guards = [], villagerNpcs = [], shadowAllies = [], telegraphs = [], activeRaid = null;
+    var pendingSystemGate = null, activeGateChallenge = null, nextSystemGateAt = 62;
     var groundDrops = [], pendingSoulOrbs = [], projectiles = [], particles = [], vfxEffects = [], landmarks = [], campfires = [];
     var portalMesh = null, buyerNpc = null, blacksmithNpc = null, groundMesh = null, hemiLight = null, sunLight = null, rimLight = null;
     var waterMat = null, grassUniforms = { uTime: { value: 0 } };
@@ -1108,6 +1111,7 @@
           cameraMode: state.cameraMode, discoveredWaystones: state.discoveredWaystones,
           worldTime: state.worldTime, daily: state.daily, namedBossKills: state.namedBossKills,
           clueScrolls: state.clueScrolls, activeClue: state.activeClue, cluesCompleted: state.cluesCompleted,
+          deathVault: state.deathVault || [],
           inventory: state.inventory, equipped: state.equipped,
           talents: state.talents, bestiaryKills: state.bestiaryKills,
           uidCounter: state.uidCounter
@@ -1125,6 +1129,7 @@
         ['realm','maxRealmUnlocked','level','xp','xpToNext','gold','wood','ore','potions','tp','uidCounter','questIdx','shadowCharges','prayer','worldTime','cluesCompleted'].forEach(function (k) {
           if (typeof d[k] === 'number' && isFinite(d[k])) state[k] = d[k];
         });
+        state.maxRealmUnlocked = REALMS.length - 1;
         state.level = clamp(Math.floor(state.level || 1), 1, MAX_HERO_LEVEL);
         state.xpToNext = state.level >= MAX_HERO_LEVEL ? 0 : getXpToNextLevel(state.level);
         if (state.level >= MAX_HERO_LEVEL) state.xp = 0;
@@ -1157,6 +1162,7 @@
         if (Array.isArray(d.unlockedPets)) state.unlockedPets = d.unlockedPets;
         if (typeof d.activePetId === 'string') state.activePetId = d.activePetId;
         if (d.discoveredWaystones && typeof d.discoveredWaystones === 'object') state.discoveredWaystones = d.discoveredWaystones;
+        if (Array.isArray(d.deathVault)) state.deathVault = d.deathVault;
         if (Array.isArray(d.inventory) && d.inventory.length) state.inventory = d.inventory;
         if (d.equipped && typeof d.equipped === 'object') state.equipped = Object.assign({}, state.equipped, d.equipped);
         if (d.bestiaryKills && typeof d.bestiaryKills === 'object') state.bestiaryKills = d.bestiaryKills;
@@ -1447,7 +1453,7 @@
       if (!isBoss && !forceGear && Math.random() < 0.20) {
         return { kind: 'potion', name: 'Health Potion', rarity: 'uncommon', count: 1 };
       }
-      var rarity = pickRarity(isBoss, maxRarity);
+      var rarity = (opts && opts.forceRarity) ? opts.forceRarity : pickRarity(isBoss, maxRarity);
       var slotDef;
       if (opts && opts.slotId) {
         slotDef = SLOT_DEFS.find(function (s) { return s.id === opts.slotId; }) || SLOT_DEFS[0];
@@ -1932,7 +1938,17 @@
       }
       spawnPostKillSoulOpportunity(m.def, m.group.position.x, m.group.position.z);
 
-      if (m.raidGateId && activeRaid && activeRaid.id === m.raidGateId) {
+      if (m.raidGateId && activeGateChallenge && activeGateChallenge.id === m.raidGateId) {
+        var gateRem = monsters.some(function (om) { return !om.dead && om.raidGateId === activeGateChallenge.id; });
+        if (!gateRem) {
+          if (activeGateChallenge.stage === 1) {
+            activeGateChallenge.stage = 2;
+            spawnSystemGateBossWave(activeGateChallenge);
+          } else {
+            completeSystemGateChallenge();
+          }
+        }
+      } else if (m.raidGateId && activeRaid && activeRaid.id === m.raidGateId) {
         var remaining = monsters.some(function (om) { return !om.dead && om.raidGateId === activeRaid.id; });
         if (!remaining) {
           if (activeRaid.stage === 1) {
@@ -2507,7 +2523,7 @@
         if (d.labelEl && d.labelEl.parentNode) d.labelEl.parentNode.removeChild(d.labelEl);
       });
       trees = []; gatherNodes = []; monsters = []; guards = []; villagerNpcs = []; shadowAllies = []; telegraphs = [];
-      activeRaid = null; activeStreamedWorld = null; skyDomeGroup = null; activePetVisual = null;
+      activeRaid = null; activeGateChallenge = null; pendingSystemGate = null; activeStreamedWorld = null; skyDomeGroup = null; activePetVisual = null;
       groundDrops = []; pendingSoulOrbs = []; projectiles = []; particles = []; vfxEffects = []; landmarks = []; campfires = [];
       portalMesh = null; buyerNpc = null; blacksmithNpc = null; waterMat = null;
       targetMonster = null; nearestLoot = null; nearestInteract = null;
@@ -2515,6 +2531,7 @@
       if (poolLights.flash) poolLights.flash.intensity = 0;
       var ll = document.getElementById('loot-labels'); if (ll) ll.textContent = '';
       var mhl = document.getElementById('monster-hp-layer'); if (mhl) mhl.textContent = '';
+      var gcb = document.getElementById('gate-challenge-banner'); if (gcb) { gcb.classList.remove('visible', 'red-gate'); gcb.textContent = ''; }
     }
 
     function buildGrassTuftClusterGeo() {
@@ -2643,6 +2660,400 @@
       return mObj;
     }
 
+    /* ==================== DEATH VAULT (LOSE 1 NON-PET ITEM ON DEFEAT & BUY BACK FROM DEATH) ==================== */
+    function getDeathBuybackPrice(item) {
+      if (!item) return 35;
+      var sellBase = getGearSellPrice(item);
+      return Math.max(25, Math.round(sellBase * 0.65));
+    }
+
+    function seizeRandomNonPetItemToDeath(reason) {
+      if (!Array.isArray(state.deathVault)) state.deathVault = [];
+      // Strictly exclude pets (state.unlockedPets / activePetId are untouched; filter any pet slot/kind too)
+      var eligibleGear = (state.inventory || []).filter(function (it) {
+        return it && it.uid && it.slot !== 'pet' && it.kind !== 'pet';
+      });
+      if (eligibleGear.length > 0) {
+        var pickIdx = Math.floor(Math.random() * eligibleGear.length);
+        var lost = eligibleGear[pickIdx];
+        state.inventory = state.inventory.filter(function (x) { return x.uid !== lost.uid; });
+        var wasEquipped = false;
+        if (state.equipped && lost.slot && state.equipped[lost.slot] === lost.uid) {
+          state.equipped[lost.slot] = null;
+          wasEquipped = true;
+        }
+        var buyback = getDeathBuybackPrice(lost);
+        var vEntry = {
+          vaultId: 'dv_' + (++state.uidCounter),
+          kind: 'equip',
+          item: JSON.parse(JSON.stringify(lost)),
+          name: lost.name + (lost.upgradeLv ? (' +' + lost.upgradeLv) : ''),
+          rarity: lost.rarity || 'common',
+          slot: lost.slot || 'gear',
+          wasEquipped: wasEquipped,
+          buybackGold: buyback,
+          lostAt: Date.now(),
+          reason: reason || 'Defeated'
+        };
+        state.deathVault.push(vEntry);
+        if (wasEquipped) { recomputeBuffs(); syncEquippedRigColors(); }
+        saveGame(); updateHUD();
+        showToast('💀 ' + (reason || 'Defeated') + '! Death claimed your ' + vEntry.name + ' — buy it back from 💀 Death in Safe Haven for ' + buyback + 'g!', 4600);
+        spawnFloatText('ITEM CLAIMED BY DEATH!', '#c084fc');
+        return vEntry;
+      }
+      // Fallback: if gear inventory is completely empty, claim 1 random non-pet bag material/item
+      var bagPool = [];
+      var RS = window.RpgSystems;
+      Object.keys(state.lootBag || {}).forEach(function (id) {
+        if ((state.lootBag[id] || 0) > 0) {
+          var meta = (RS && RS.MONSTER_LOOT) ? RS.MONSTER_LOOT.find(function (x) { return x.id === id; }) : null;
+          bagPool.push({ mapKey: 'lootBag', itemId: id, name: meta ? meta.name : id, gold: meta ? (meta.gold || 30) : 30, rarity: meta ? (meta.rarity || 'uncommon') : 'uncommon' });
+        }
+      });
+      Object.keys(state.upgradeMats || {}).forEach(function (id) {
+        if ((state.upgradeMats[id] || 0) > 0) {
+          var mm = (RS && RS.UPGRADE_MATS) ? RS.UPGRADE_MATS.find(function (x) { return x.id === id; }) : null;
+          bagPool.push({ mapKey: 'upgradeMats', itemId: id, name: mm ? mm.name : id, gold: mm ? (mm.gold || 40) : 40, rarity: 'rare' });
+        }
+      });
+      if (bagPool.length > 0) {
+        var bPick = bagPool[Math.floor(Math.random() * bagPool.length)];
+        state[bPick.mapKey][bPick.itemId] = Math.max(0, (state[bPick.mapKey][bPick.itemId] || 1) - 1);
+        if (state[bPick.mapKey][bPick.itemId] <= 0) delete state[bPick.mapKey][bPick.itemId];
+        var bPrice = Math.max(15, Math.round(bPick.gold * 0.75));
+        var bEntry = {
+          vaultId: 'dv_' + (++state.uidCounter),
+          kind: 'bag',
+          mapKey: bPick.mapKey,
+          itemId: bPick.itemId,
+          name: bPick.name,
+          rarity: bPick.rarity,
+          buybackGold: bPrice,
+          lostAt: Date.now(),
+          reason: reason || 'Defeated'
+        };
+        state.deathVault.push(bEntry);
+        saveGame(); updateHUD();
+        showToast('💀 ' + (reason || 'Defeated') + '! Death claimed 1x ' + bEntry.name + ' — buy it back from 💀 Death in Safe Haven for ' + bPrice + 'g!', 4400);
+        return bEntry;
+      }
+      showToast('💀 ' + (reason || 'Defeated') + '! Returned to Safe Haven.', 2600);
+      return null;
+    }
+
+    function buyBackItemFromDeath(vaultId) {
+      if (!Array.isArray(state.deathVault)) return false;
+      var idx = state.deathVault.findIndex(function (e) { return e.vaultId === vaultId; });
+      if (idx === -1) return false;
+      var entry = state.deathVault[idx];
+      if (state.gold < entry.buybackGold) {
+        showToast('Need ' + entry.buybackGold + 'g to reclaim ' + entry.name + '!', 2200);
+        return false;
+      }
+      state.gold -= entry.buybackGold;
+      if (entry.kind === 'equip' && entry.item) {
+        var restored = JSON.parse(JSON.stringify(entry.item));
+        if (!restored.uid) restored.uid = 'item_' + (++state.uidCounter);
+        state.inventory.push(restored);
+        if (restored.slot && state.equipped && !state.equipped[restored.slot]) {
+          state.equipped[restored.slot] = restored.uid;
+        }
+        recomputeBuffs();
+        syncEquippedRigColors();
+      } else if (entry.kind === 'bag' && entry.mapKey && entry.itemId) {
+        if (!state[entry.mapKey]) state[entry.mapKey] = {};
+        state[entry.mapKey][entry.itemId] = (state[entry.mapKey][entry.itemId] || 0) + 1;
+      }
+      state.deathVault.splice(idx, 1);
+      playTone(680, 0.16, 'triangle', 0.08);
+      showToast('✨ Reclaimed ' + entry.name + ' from Death for ' + entry.buybackGold + 'g!', 2600);
+      saveGame(); updateHUD();
+      return true;
+    }
+
+    /* ==================== RANDOM SYSTEM GATE CHALLENGES (MANDATORY ACCEPT / DECLINE · HARD · HIGH REWARD) ==================== */
+    function buildSystemGateChallenge(worldGate) {
+      var lv = state.level || 1;
+      var rIdx = state.realm || 0;
+      var isRed = worldGate ? !!worldGate.def.red : (Math.random() < (lv >= 18 ? 0.5 : 0.35));
+      var rank = worldGate
+        ? worldGate.def.rank
+        : (isRed ? (lv >= 35 ? 'RED S-RANK' : 'RED A-RANK') : (lv >= 30 ? 'S-RANK' : (lv >= 14 ? 'A-RANK' : 'B-RANK')));
+      var titles = isRed
+        ? ['Crimson Sovereign Ambush', 'Blood Eclipse Gate Breach', 'Abyssal Execution Rift', 'Sovereign Fang Gauntlet']
+        : ['Dimensional Rift Surge', 'Sovereign Vanguard Gate', 'Obsidian Monarch Trial', 'Astral Rift Incursion'];
+      var title = titles[Math.floor(Math.random() * titles.length)];
+      var scaleLv = Math.max(lv + (isRed ? 4 : 2), REALMS[rIdx].minLv + 3);
+      var rewardXp = Math.round((360 + scaleLv * 62) * (1 + rIdx * 0.55) * (isRed ? 1.55 : 1.25));
+      var rewardGold = Math.round((250 + scaleLv * 38) * (1 + rIdx * 0.48) * (isRed ? 1.65 : 1.28));
+      var minRarity = isRed ? (scaleLv >= 35 ? 'mythic' : 'legendary') : (scaleLv >= 22 ? 'legendary' : 'epic');
+      return {
+        id: 'sysgate_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+        rank: rank,
+        title: title,
+        red: isRed,
+        realm: rIdx,
+        worldGate: worldGate || null,
+        stage: 1,
+        timeLeft: 150,
+        maxTime: 150,
+        wave1Count: isRed ? 4 : 3,
+        rewardXp: rewardXp,
+        rewardGold: rewardGold,
+        rewardGearCount: isRed ? 3 : 2,
+        minRarity: minRarity,
+        rewardMats: isRed ? 4 : 2,
+        portalMesh: null,
+        centerX: worldGate ? worldGate.def.x : 0,
+        centerZ: worldGate ? worldGate.def.z : 0
+      };
+    }
+
+    function triggerSystemGateAlert(worldGate) {
+      if (!state.running || activeGateChallenge || pendingSystemGate) return;
+      if (activeModal) return;
+      if (fishingMini && fishingMini.active) return;
+      pendingSystemGate = buildSystemGateChallenge(worldGate);
+      playTone(320, 0.14, 'sawtooth', 0.08);
+      setTimeout(function () { playTone(480, 0.18, 'triangle', 0.09); }, 110);
+      setTimeout(function () { playTone(640, 0.24, 'sine', 0.09); }, 230);
+      openModal('system_gate');
+    }
+
+    function spawnSystemGateBossWave(ch) {
+      var pool = BESTIARY.filter(function (b) { return b.realm === ch.realm; });
+      if (!pool.length) pool = BESTIARY.slice(0, 20);
+      var bossDef = pool.find(function (b) { return b.boss || b.isDragon; }) || pool[pool.length - 1];
+      var overDef = Object.assign({}, bossDef, {
+        name: (ch.red ? 'Crimson Overlord ' : 'Gate Monarch ') + bossDef.name,
+        level: Math.min(MAX_HERO_LEVEL, Math.max(bossDef.level + 4, state.level + (ch.red ? 5 : 3))),
+        boss: true,
+        namedBoss: true,
+        temperament: 'hostile'
+      });
+      spawnMonsterInstance(overDef, ch.centerX + 3.5, ch.centerZ + 3.5, {
+        hpMult: ch.red ? 3.25 : 2.65,
+        atkMult: ch.red ? 1.65 : 1.46,
+        scaleMult: 1.32,
+        boss: true,
+        provoked: true,
+        raidGateId: ch.id
+      });
+      // Spawn 2 fierce Rift Escorts alongside the Gate Overlord!
+      for (var ek = 0; ek < 2; ek++) {
+        var eDef = Object.assign({}, pool[(ek * 5 + 3) % pool.length], {
+          name: 'Rift Guard ' + pool[(ek * 5 + 3) % pool.length].name,
+          level: Math.min(MAX_HERO_LEVEL, Math.max(state.level + 2, pool[(ek * 5 + 3) % pool.length].level + 2)),
+          temperament: 'hostile'
+        });
+        var eAng = ek * Math.PI + 0.7;
+        spawnMonsterInstance(eDef, ch.centerX + Math.cos(eAng) * 7.5, ch.centerZ + Math.sin(eAng) * 7.5, {
+          hpMult: ch.red ? 1.85 : 1.55,
+          atkMult: ch.red ? 1.42 : 1.28,
+          provoked: true,
+          raidGateId: ch.id
+        });
+      }
+      spawnPainterlyBurst(ch.centerX, getTerrainHeight(ch.centerX, ch.centerZ) + 2.2, ch.centerZ, ch.red ? '#ef4444' : '#38bdf8', 24, 3.4);
+      playTone(125, 0.38, 'sawtooth', 0.09);
+      showToast('⚔️ WAVE 2/2 — ' + overDef.name + ' & Escorts emerged from the Gate!', 3400);
+      spawnFloatText('GATE OVERLORD!', ch.red ? '#ef4444' : '#38bdf8');
+    }
+
+    function acceptSystemGateChallenge() {
+      if (!pendingSystemGate) return;
+      var ch = pendingSystemGate;
+      pendingSystemGate = null;
+      closeModal(true);
+
+      // Place Gate ~11m in front of the Hero on dry terrain (or use existing World Gate coords)
+      if (!ch.worldGate && playerPos) {
+        var fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw);
+        ch.centerX = clamp(playerPos.x + fwdX * 11, -WORLD_HALF + 28, WORLD_HALF - 28);
+        ch.centerZ = clamp(playerPos.z + fwdZ * 11, -WORLD_HALF + 28, WORLD_HALF - 28);
+        // If standing inside Safe Haven plaza, push Gate just outside village safe radius so foes attack immediately!
+        if (state.realm === 0 && Math.hypot(ch.centerX, ch.centerZ) < VILLAGE_SAFE_R + 4) {
+          var outAng = Math.atan2(ch.centerZ || 1, ch.centerX || 0.2);
+          ch.centerX = Math.cos(outAng) * (VILLAGE_SAFE_R + 8);
+          ch.centerZ = Math.sin(outAng) * (VILLAGE_SAFE_R + 8);
+          playerPos.x = Math.cos(outAng) * (VILLAGE_SAFE_R + 1.5);
+          playerPos.z = Math.sin(outAng) * (VILLAGE_SAFE_R + 1.5);
+          playerPos.y = getTerrainHeight(playerPos.x, playerPos.z) + 1.75;
+        }
+        // Build temporary glowing Dimensional Rift visual
+        var gMesh = new THREE.Group();
+        var col = ch.red ? '#ef4444' : '#38bdf8';
+        var ring = new THREE.Mesh(
+          new THREE.TorusGeometry(2.4, 0.26, 10, 28),
+          new THREE.MeshBasicMaterial({ color: col })
+        );
+        ring.position.y = 2.7;
+        var disc = new THREE.Mesh(
+          new THREE.CircleGeometry(2.2, 24),
+          new THREE.MeshBasicMaterial({ color: ch.red ? '#991b1b' : '#1d4ed8', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+        );
+        disc.position.y = 2.7;
+        gMesh.add(ring, disc);
+        gMesh.position.set(ch.centerX, getTerrainHeight(ch.centerX, ch.centerZ), ch.centerZ);
+        gMesh.lookAt(playerPos.x, gMesh.position.y, playerPos.z);
+        if (worldGroup) worldGroup.add(gMesh);
+        ch.portalMesh = gMesh;
+      }
+
+      activeGateChallenge = ch;
+      var pool = BESTIARY.filter(function (b) { return b.realm === ch.realm; });
+      if (!pool.length) pool = BESTIARY.slice(0, 20);
+      for (var k = 0; k < ch.wave1Count; k++) {
+        var ang = (k / ch.wave1Count) * Math.PI * 2;
+        var baseDef = pool[(k * 4 + 2) % pool.length];
+        var eliteDef = Object.assign({}, baseDef, {
+          name: (ch.red ? 'Crimson ' : 'Rift ') + baseDef.name,
+          level: Math.min(MAX_HERO_LEVEL, Math.max(state.level + (ch.red ? 3 : 1), baseDef.level + 2)),
+          temperament: 'hostile'
+        });
+        spawnMonsterInstance(eliteDef, ch.centerX + Math.cos(ang) * 7.2, ch.centerZ + Math.sin(ang) * 7.2, {
+          hpMult: ch.red ? 2.15 : 1.75,
+          atkMult: ch.red ? 1.48 : 1.32,
+          scaleMult: 1.12,
+          provoked: true,
+          raidGateId: ch.id
+        });
+      }
+      spawnPainterlyBurst(ch.centerX, getTerrainHeight(ch.centerX, ch.centerZ) + 2.2, ch.centerZ, ch.red ? '#ef4444' : '#38bdf8', 22, 3.0);
+      playTone(210, 0.28, 'sawtooth', 0.08);
+      showToast('🌀 SYSTEM CHALLENGE ACCEPTED [' + ch.rank + '] — Defeat Wave 1/2!', 3200);
+      spawnFloatText('GATE BREACHED!', ch.red ? '#ef4444' : '#38bdf8');
+      updateHUD();
+    }
+
+    function declineSystemGateChallenge() {
+      pendingSystemGate = null;
+      nextSystemGateAt = animTime + 115 + Math.random() * 55;
+      closeModal(true);
+      showToast('System Gate Challenge declined. Another Rift will stir later.', 2200);
+    }
+
+    function cleanupSystemGateEntities(ch) {
+      if (!ch) return;
+      if (ch.portalMesh && worldGroup) {
+        worldGroup.remove(ch.portalMesh);
+        ch.portalMesh = null;
+      }
+      for (var mi = monsters.length - 1; mi >= 0; mi--) {
+        if (monsters[mi].raidGateId === ch.id) {
+          if (monsters[mi].group && worldGroup) worldGroup.remove(monsters[mi].group);
+          monsters.splice(mi, 1);
+        }
+      }
+      var gcb = document.getElementById('gate-challenge-banner');
+      if (gcb) { gcb.classList.remove('visible', 'red-gate'); gcb.textContent = ''; }
+    }
+
+    function completeSystemGateChallenge() {
+      var ch = activeGateChallenge;
+      if (!ch) return;
+      if (ch.worldGate) {
+        ch.worldGate.cleared = true;
+        if (ch.worldGate.group && ch.worldGate.group.userData.vortex) {
+          ch.worldGate.group.userData.vortex.visible = false;
+        }
+      }
+      cleanupSystemGateEntities(ch);
+      activeGateChallenge = null;
+      nextSystemGateAt = animTime + 130 + Math.random() * 60;
+
+      // High-Reward Payout!
+      state.xp += ch.rewardXp;
+      state.gold += ch.rewardGold;
+      state.shadowCharges = Math.min(8, (state.shadowCharges || 0) + 2);
+      state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + ch.rewardMats;
+      state.upgradeMats.mat_core = (state.upgradeMats.mat_core || 0) + Math.max(1, Math.floor(ch.rewardMats * 0.75));
+      var bSoulId = state.realm >= 6 ? 'soul_elder' : (state.realm >= 3 ? 'soul_dragon' : 'soul_knight');
+      state.soulRemains[bSoulId] = (state.soulRemains[bSoulId] || 0) + (ch.red ? 2 : 1);
+
+      // Guaranteed High-Rarity Equipment Drops physically at player's feet!
+      var lootScaleDef = { level: Math.min(MAX_HERO_LEVEL, state.level + (ch.red ? 5 : 3)), boss: true };
+      var rarPool = ch.red ? ['legendary', 'mythic', 'epic'] : ['epic', 'legendary'];
+      for (var gi = 0; gi < ch.rewardGearCount; gi++) {
+        var fRar = gi === 0 ? ch.minRarity : rarPool[gi % rarPool.length];
+        var dropIt = rollLootDrop(lootScaleDef, { forceGear: true, forceRarity: fRar });
+        if (dropIt && playerPos) {
+          spawnGroundLoot(dropIt, playerPos.x + (gi - 0.5) * 1.3, playerPos.z + 1.4);
+        }
+      }
+      if (Math.random() < 0.55) {
+        var RS = window.RpgSystems;
+        var clTier = clamp(Math.floor(state.level / 20) + (ch.red ? 2 : 1), 1, 5);
+        var clDef = (RS && RS.CLUE_TIERS) ? (RS.CLUE_TIERS[clTier - 1] || RS.CLUE_TIERS[0]) : null;
+        if (clDef) {
+          state.clueScrolls[clDef.id] = (state.clueScrolls[clDef.id] || 0) + 1;
+        }
+      }
+
+      if (playerPos) spawnPainterlyBurst(playerPos.x, playerPos.y, playerPos.z, '#fde047', 26, 3.6);
+      playTone(580, 0.16, 'triangle', 0.09);
+      setTimeout(function () { playTone(880, 0.28, 'sine', 0.09); }, 140);
+      showToast('🏆 SYSTEM GATE CLEARED [' + ch.rank + ']! +' + ch.rewardXp + ' XP, +' + ch.rewardGold + 'g, +' + ch.rewardGearCount + ' High-Tier Gear Drops & Upgrade Cores!', 4800);
+      spawnFloatText('SYSTEM CHALLENGE CLEARED!', '#fde047');
+      advanceQuest('gate', 1, state.realm);
+      checkLevelUp();
+      saveGame();
+      updateHUD();
+    }
+
+    function failSystemGateChallenge(reason) {
+      var ch = activeGateChallenge;
+      if (!ch) return;
+      cleanupSystemGateEntities(ch);
+      activeGateChallenge = null;
+      nextSystemGateAt = animTime + 125 + Math.random() * 55;
+
+      state.hp = state.maxHp; state.mp = state.maxMp; state.prayer = state.maxPrayer;
+      if (playerPos) {
+        playerPos.x = 0; playerPos.z = 7.5;
+        playerPos.y = getTerrainHeight(0, 7.5) + 1.75;
+      }
+      seizeRandomNonPetItemToDeath(reason || ('Failed ' + ch.rank + ' Gate Challenge'));
+      saveGame();
+      updateHUD();
+    }
+
+    function stepSystemGateChallenge(dt) {
+      if (!state.running) return;
+      var gcb = document.getElementById('gate-challenge-banner');
+      if (activeGateChallenge) {
+        activeGateChallenge.timeLeft -= dt;
+        if (activeGateChallenge.portalMesh) {
+          activeGateChallenge.portalMesh.children[0].rotation.z += dt * 2.2;
+        }
+        var aliveCnt = 0;
+        for (var i = 0; i < monsters.length; i++) {
+          if (!monsters[i].dead && monsters[i].raidGateId === activeGateChallenge.id) aliveCnt++;
+        }
+        if (gcb) {
+          var remS = Math.max(0, Math.ceil(activeGateChallenge.timeLeft));
+          var mm = Math.floor(remS / 60), ss = remS % 60;
+          gcb.textContent = '🌀 [' + activeGateChallenge.rank + '] Wave ' + activeGateChallenge.stage + '/2 · ' + aliveCnt + ' Foes · ⏱️ ' + mm + ':' + (ss < 10 ? '0' : '') + ss;
+          gcb.classList.add('visible');
+          gcb.classList.toggle('red-gate', !!activeGateChallenge.red);
+        }
+        if (activeGateChallenge.timeLeft <= 0) {
+          failSystemGateChallenge('Gate Challenge Timer Expired');
+        }
+        return;
+      }
+      if (gcb && gcb.classList.contains('visible')) {
+        gcb.classList.remove('visible', 'red-gate');
+        gcb.textContent = '';
+      }
+      // Random Periodic System Gate Event while exploring
+      if (!pendingSystemGate && !activeModal && !(fishingMini && fishingMini.active) && animTime >= nextSystemGateAt) {
+        nextSystemGateAt = animTime + 130 + Math.random() * 60;
+        triggerSystemGateAlert(null);
+      }
+    }
+
     function spawnRaidBossForGate(gate) {
       var pool = BESTIARY.filter(function (b) { return b.realm === state.realm; });
       if (!pool.length) pool = BESTIARY.slice(0, 20);
@@ -2657,23 +3068,11 @@
 
     function triggerRaidGate(gate) {
       if (!gate || gate.cleared) return;
-      if (activeRaid) {
-        showToast('Finish your active Raid Gate wave first!', 2200);
+      if (activeGateChallenge || activeRaid) {
+        showToast('Finish your active Gate Challenge first!', 2200);
         return;
       }
-      activeRaid = { id: gate.def.id, gate: gate, stage: 1 };
-      var pool = BESTIARY.filter(function (b) { return b.realm === state.realm; });
-      if (!pool.length) pool = BESTIARY.slice(0, 20);
-      for (var k = 0; k < 3; k++) {
-        var ang = (k / 3) * Math.PI * 2;
-        var def = pool[(k * 4 + 2) % pool.length];
-        spawnMonsterInstance(def, gate.def.x + Math.cos(ang) * 7.5, gate.def.z + Math.sin(ang) * 7.5, {
-          hpMult: 1.3, atkMult: 1.15, provoked: true, raidGateId: gate.def.id
-        });
-      }
-      spawnPainterlyBurst(gate.def.x, getTerrainHeight(gate.def.x, gate.def.z) + 2.0, gate.def.z, gate.def.red ? '#ef4444' : '#38bdf8', 18, 2.8);
-      playTone(195, 0.25, 'sawtooth', 0.08);
-      showToast('RAID GATE BREACHED (' + gate.def.rank + ') — Defeat the Vanguard!', 3000);
+      triggerSystemGateAlert(gate);
     }
 
     function spawnGuardUnit(waypoints, startIdx) {
@@ -2694,9 +3093,16 @@
     }
 
     function spawnVillagerNpc(cfg) {
-      if (!window.OrganicModels || !window.OrganicModels.buildAnimatedGuardOrNpc) return;
+      if (!window.OrganicModels) return;
       var wp0 = cfg.waypoints[0];
-      var ref = window.OrganicModels.buildAnimatedGuardOrNpc(cfg.glb || 'assets/cc0/village/merchant_npc.glb', cfg.height || 1.84, 0);
+      var ref;
+      if (cfg.customMesh === 'death' && window.OrganicModels.buildDeathReaperNpc) {
+        ref = window.OrganicModels.buildDeathReaperNpc();
+      } else if (window.OrganicModels.buildAnimatedGuardOrNpc) {
+        ref = window.OrganicModels.buildAnimatedGuardOrNpc(cfg.glb || 'assets/cc0/village/merchant_npc.glb', cfg.height || 1.84, 0);
+      } else {
+        return;
+      }
       var gy = getTerrainHeight(wp0[0], wp0[1]);
       ref.group.position.set(wp0[0], gy, wp0[1]);
       worldGroup.add(ref.group);
@@ -3021,6 +3427,18 @@
           waypoints: [[-8.0, -2.0], [-2.0, -7.0], [5.5, -3.5], [-3.0, 2.0]]
         });
       }
+
+      // Death — Soul & Lost-Item Reclaimer standing by Safe Haven plaza in every realm
+      spawnVillagerNpc({
+        id: 'npc_death_reclaimer',
+        name: 'Death',
+        title: 'Reaper of Lost Gear',
+        role: 'death',
+        customMesh: 'death',
+        greeting: 'What falls in battle comes to my ledger. Bring coin, mortal, and you may buy back any item I claimed — pets stay spared.',
+        tip: 'Whenever you fall in combat or fail a System Gate Challenge, I hold 1 random non-pet item until you reclaim it here.',
+        waypoints: [[-5.4, 2.6], [-5.4, 2.6]]
+      });
 
       // Castle City courtyard guards
       var pois = (window.WorldEngine && window.WorldEngine.getPoiSpecs) ? window.WorldEngine.getPoiSpecs(state.realm) : [];
@@ -3452,7 +3870,7 @@
       var baseAtk = soul ? (soul.baseAtk || soul.atk || 12) : (12 + state.level * 2);
       var sumLv = (state.skills && state.skills.summoning) ? state.skills.summoning.level : 1;
       var sumMult = 1 + (buffs.summonDmg || 0) / 100 + Math.max(0, sumLv - 1) * 0.04;
-      return Math.round(((buffs.atk || 10) * 0.72 + baseAtk * 0.4) * sumMult * getRankDmgMult());
+      return Math.max(1, Math.round((((buffs.atk || 10) * 0.72 + baseAtk * 0.4) * sumMult * getRankDmgMult()) * 0.5));
     }
 
     function summonCapturedSoul(soul) {
@@ -3462,7 +3880,7 @@
         return false;
       }
       if (shadowAllies.length >= maxSh) {
-        showToast('Summon cap reached (' + shadowAllies.length + '/' + maxSh + '). Dismiss or Swap one in Skills -> Arise!', 2300);
+        showToast('Summon cap reached (' + shadowAllies.length + '/' + maxSh + '). Dismiss or Swap one in the Summons tab!', 2300);
         return false;
       }
       if (soul && shadowAllies.some(function (a) { return a.soulUid === soul.uid; })) {
@@ -3550,7 +3968,7 @@
         return;
       }
       if (shadowAllies.length >= maxSh) {
-        showToast('Summons Full (' + shadowAllies.length + '/' + maxSh + ') — Manage in Skills -> Arise', 2200);
+        showToast('Summons Full (' + shadowAllies.length + '/' + maxSh + ') — Manage in Summons tab', 2200);
         return;
       }
       var owned = (state.capturedSouls || []).slice().sort(function (a, b) {
@@ -4402,9 +4820,13 @@
           if (attackerM.hp <= 0) killMonster(attackerM);
         }
         if (state.hp <= 0) {
-          state.hp = state.maxHp; state.mp = state.maxMp; state.prayer = state.maxPrayer;
-          playerPos.x = 0; playerPos.z = 7.5; playerPos.y = getTerrainHeight(0, 7.5) + 1.75;
-          showToast('Defeated! Returned to Safe Haven.', 2400);
+          if (activeGateChallenge) {
+            failSystemGateChallenge('Defeated in ' + activeGateChallenge.rank + ' Gate Challenge');
+          } else {
+            state.hp = state.maxHp; state.mp = state.maxMp; state.prayer = state.maxPrayer;
+            playerPos.x = 0; playerPos.z = 7.5; playerPos.y = getTerrainHeight(0, 7.5) + 1.75;
+            seizeRandomNonPetItemToDeath('Defeated in combat');
+          }
         }
       }
 
@@ -5511,7 +5933,7 @@
       }
       if (!nearestInteract && activeStreamedWorld && activeStreamedWorld.activeFishingSpots) {
         var fsArr = activeStreamedWorld.activeFishingSpots;
-        var bestFD = 6.2;
+        var bestFD = 8.2;
         for (var fsi2 = 0; fsi2 < fsArr.length; fsi2++) {
           var fsd = Math.hypot(fsArr[fsi2].x - playerPos.x, fsArr[fsi2].z - playerPos.z);
           if (fsd < bestFD) { bestFD = fsd; nearestInteract = { kind: 'fish', spot: fsArr[fsi2] }; }
@@ -5534,6 +5956,7 @@
         }
       }
 
+      stepSystemGateChallenge(dt);
       updateLootLabels();
       updateMonsterHpBars();
       renderLiveMinimap();
@@ -5805,14 +6228,46 @@
         }
       }
 
-      // 5. Villager NPCs & Guards (emerald dots)
-      ctx.fillStyle = '#4ade80';
+      // 4b. Nearby Fishing Spots (bright aqua ring + gold dot so they stand out instantly!)
+      if (activeStreamedWorld && activeStreamedWorld.activeFishingSpots) {
+        var fSpots = activeStreamedWorld.activeFishingSpots;
+        for (var fi3 = 0; fi3 < fSpots.length; fi3++) {
+          var fsp = fSpots[fi3];
+          if (!fsp) continue;
+          var fp = worldToMini(fsp.x, fsp.z);
+          if (fp[0] < -4 || fp[0] > W + 4 || fp[1] < -4 || fp[1] > H + 4) continue;
+          ctx.beginPath(); ctx.arc(fp[0], fp[1], 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.35)'; ctx.fill();
+          ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.3; ctx.stroke();
+          ctx.beginPath(); ctx.arc(fp[0], fp[1], 1.8, 0, Math.PI * 2);
+          ctx.fillStyle = '#fde047'; ctx.fill();
+        }
+      }
+
+      // 4c. Active System Gate Challenge Rift Portal
+      if (activeGateChallenge) {
+        var gp2 = worldToMini(activeGateChallenge.centerX, activeGateChallenge.centerZ);
+        if (gp2[0] >= -8 && gp2[0] <= W + 8 && gp2[1] >= -8 && gp2[1] <= H + 8) {
+          ctx.beginPath(); ctx.arc(gp2[0], gp2[1], 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = activeGateChallenge.red ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.45)'; ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+      }
+
+      // 5. Villager NPCs & Death (emerald dots; Death stands out in bright violet!)
       for (var ni = 0; ni < villagerNpcs.length; ni++) {
         var npc = villagerNpcs[ni];
         if (!npc || !npc.ref || !npc.ref.group) continue;
         var np = worldToMini(npc.ref.group.position.x, npc.ref.group.position.z);
         if (np[0] < 0 || np[0] > W || np[1] < 0 || np[1] > H) continue;
-        ctx.beginPath(); ctx.arc(np[0], np[1], 2.5, 0, Math.PI * 2); ctx.fill();
+        if (npc.role === 'death') {
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath(); ctx.arc(np[0], np[1], 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#faf5ff'; ctx.lineWidth = 1.2; ctx.stroke();
+        } else {
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath(); ctx.arc(np[0], np[1], 2.5, 0, Math.PI * 2); ctx.fill();
+        }
       }
 
       // 6. Ground Loot Drops (bright yellow dots)
@@ -6024,8 +6479,6 @@
       document.getElementById('btn-pot').textContent = 'POT (' + state.potions + ')';
       var cleaveBtn = document.getElementById('btn-cleave');
       if (cleaveBtn) cleaveBtn.textContent = state.cleaveCd > 0 ? ('CLV ' + Math.ceil(state.cleaveCd) + 's') : 'CLEAVE';
-      var dashBtn = document.getElementById('btn-dash');
-      if (dashBtn) dashBtn.textContent = state.dashCd > 0 ? ('DSH ' + Math.ceil(state.dashCd) + 's') : 'DASH';
       var ariseBtn = document.getElementById('btn-arise');
       if (ariseBtn) {
         if (pendingSoulOrbs.length > 0) {
@@ -6076,8 +6529,17 @@
         tapLabel = '🌀 Tap: Realm Portal';
       } else if (nearestInteract && typeof nearestInteract === 'object') {
         var knd = nearestInteract.kind;
-        if (knd === 'gate') { gBtn.textContent = 'GATE'; tapLabel = '⚔️ Tap: Enter Raid Gate'; }
-        else if (knd === 'npc') { gBtn.textContent = 'TALK (E)'; tapLabel = '💬 Tap: Talk to ' + ((nearestInteract.npc && nearestInteract.npc.name) || 'Townsfolk'); }
+        if (knd === 'gate') { gBtn.textContent = 'GATE'; tapLabel = '🌀 Tap: Inspect System Gate'; }
+        else if (knd === 'npc') {
+          if (nearestInteract.npc && nearestInteract.npc.role === 'death') {
+            gBtn.textContent = 'DEATH (E)';
+            var dvCnt = (state.deathVault && state.deathVault.length) || 0;
+            tapLabel = '💀 Tap: Talk to Death' + (dvCnt ? (' (' + dvCnt + ' Lost Item' + (dvCnt > 1 ? 's' : '') + ')') : ' (Reclaim Vault)');
+          } else {
+            gBtn.textContent = 'TALK (E)';
+            tapLabel = '💬 Tap: Talk to ' + ((nearestInteract.npc && nearestInteract.npc.name) || 'Townsfolk');
+          }
+        }
         else if (knd === 'stall') { gBtn.textContent = 'SHOP'; tapLabel = '🛒 Tap: ' + ((nearestInteract.station && nearestInteract.station.name) || nearestInteract.name || 'Market Shop'); }
         else if (knd === 'shrine') { gBtn.textContent = 'SHRINE'; tapLabel = '🙏 Tap: Pray at Shrine'; }
         else if (knd === 'hearth' || knd === 'campfire') { gBtn.textContent = 'COOK'; tapLabel = '🔥 Tap: Cook at Hearth'; }
@@ -6586,8 +7048,14 @@
     }
 
     function openNpcDialogueModal(npc) {
+      if (npc && npc.role === 'death') {
+        openModal('death');
+        return;
+      }
       activeModal = 'npc';
       modalOpenedAt = performance.now();
+      var mcBtn0 = document.getElementById('modal-close');
+      if (mcBtn0) mcBtn0.style.display = '';
       var bd = document.getElementById('modal-backdrop');
       var title = document.getElementById('modal-title');
       var body = document.getElementById('modal-body');
@@ -6659,11 +7127,130 @@
       var bd = document.getElementById('modal-backdrop');
       var title = document.getElementById('modal-title');
       var body = document.getElementById('modal-body');
+      var mcBtn = document.getElementById('modal-close');
+      if (mcBtn) mcBtn.style.display = (kind === 'system_gate') ? 'none' : '';
       var keepScroll = (prevModal === kind && (!subTab || subTab === prevTab)) ? body.scrollTop : 0;
       body.textContent = '';
       body.style.overflowX = 'hidden';
       body.scrollLeft = 0;
       bd.style.display = 'flex';
+
+      if (kind === 'system_gate' && pendingSystemGate) {
+        var ch = pendingSystemGate;
+        title.textContent = '⚡ [SYSTEM CHALLENGE] ' + ch.rank + ' GATE DETECTED';
+        var box = document.createElement('div');
+        box.className = 'sys-gate-box' + (ch.red ? ' red' : '');
+        box.innerHTML =
+          '<div style="font-size:15px;font-weight:900;color:' + (ch.red ? '#fca5a5' : '#7dd3fc') + ';letter-spacing:0.03em;">🌀 ' + ch.title + '</div>' +
+          '<div style="font-size:12px;color:#e2e8f0;margin-top:4px;">An unstable dimensional rift has locked onto your presence in <b>' + (REALMS[ch.realm] ? REALMS[ch.realm].name : 'the Realm') + '</b>. You must choose to <b>Accept</b> or <b>Decline</b> this System Challenge.</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;font-size:11.5px;">' +
+            '<div style="background:rgba(15,23,42,0.72);padding:7px;border-radius:8px;border:1px solid rgba(148,163,184,0.22);">' +
+              '<b style="color:#f87171;">⚔️ Difficulty: HARD</b><br>' +
+              'Wave 1: ' + ch.wave1Count + ' Empowered Rift Elites<br>' +
+              'Wave 2: Gate Overlord Boss + 2 Guards<br>' +
+              '⏱️ Time Limit: 2m 30s' +
+            '</div>' +
+            '<div style="background:rgba(15,23,42,0.72);padding:7px;border-radius:8px;border:1px solid rgba(250,204,21,0.32);">' +
+              '<b style="color:#fde047;">🏆 High Rewards</b><br>' +
+              '+' + ch.rewardXp + ' XP & +' + ch.rewardGold + ' Gold<br>' +
+              ch.rewardGearCount + 'x Guaranteed <b>' + ch.minRarity.toUpperCase() + '+</b> Gear<br>' +
+              '+' + ch.rewardMats + ' Shards/Cores & +2 Essence' +
+            '</div>' +
+          '</div>' +
+          '<div class="sys-gate-warn">💀 <b>HIGH-STAKES PENALTY:</b> If you fall in battle or fail to clear the Gate before time expires, <b>Death will claim 1 random non-pet item</b> from your gear or bag! (Pets are always safe; lost items can be bought back from <b>💀 Death</b> in Safe Haven.)</div>';
+        body.appendChild(box);
+
+        var actBar = document.createElement('div');
+        actBar.style.cssText = 'display:flex;gap:10px;margin-top:8px;';
+        var accBtn = document.createElement('button'); accBtn.type = 'button'; accBtn.id = 'btn-gate-accept';
+        accBtn.style.cssText = 'flex:1;padding:11px 12px;border-radius:10px;border:1.5px solid #38bdf8;background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;font-size:13px;font-weight:900;cursor:pointer;';
+        accBtn.textContent = '⚔️ ACCEPT CHALLENGE';
+        accBtn.onclick = function () { acceptSystemGateChallenge(); };
+
+        var decBtn = document.createElement('button'); decBtn.type = 'button'; decBtn.id = 'btn-gate-decline';
+        decBtn.style.cssText = 'flex:1;padding:11px 12px;border-radius:10px;border:1.5px solid rgba(248,113,113,0.55);background:rgba(71,24,32,0.82);color:#fecaca;font-size:13px;font-weight:900;cursor:pointer;';
+        decBtn.textContent = '✖ DECLINE';
+        decBtn.onclick = function () { declineSystemGateChallenge(); };
+
+        actBar.appendChild(accBtn);
+        actBar.appendChild(decBtn);
+        body.appendChild(actBar);
+        return;
+      }
+
+      if (kind === 'death') {
+        title.textContent = '💀 Death — Soul & Lost-Item Reclaimer';
+        var vault = Array.isArray(state.deathVault) ? state.deathVault : [];
+        var dIntro = document.createElement('div'); dIntro.className = 'npc-box';
+        dIntro.innerHTML = '<strong>💀 Death speaks:</strong>"Every defeat carries a toll, mortal. Pets walk untouched by my scythe, yet any weapon, armor, or relic claimed on your fall waits safely in my ledger until you pay its ransom."';
+        body.appendChild(dIntro);
+
+        var topStrip = document.createElement('div'); topStrip.className = 'buff-strip';
+        var totalCost = vault.reduce(function (acc, e) { return acc + (e.buybackGold || 0); }, 0);
+        ['🪙 Your Gold: ' + state.gold + 'g', '💀 Held Items: ' + vault.length, '🛡️ Pets Protected: Always Safe'].forEach(function (t) {
+          var sp = document.createElement('span'); sp.className = 'buff-chip'; sp.textContent = t; topStrip.appendChild(sp);
+        });
+        body.appendChild(topStrip);
+
+        if (!vault.length) {
+          var empD = document.createElement('div'); empD.className = 'wiki-section';
+          empD.innerHTML = '<h4>Ledger Clear</h4><p>Death currently holds no lost items for you. If you lose a System Gate Challenge or fall in battle, 1 random non-pet item will appear here so you can buy it back.</p>';
+          body.appendChild(empD);
+          return;
+        }
+
+        if (vault.length >= 2) {
+          var buyAllBtn = document.createElement('button'); buyAllBtn.type = 'button'; buyAllBtn.className = 'pill-btn active';
+          buyAllBtn.style.cssText = 'width:100%;margin-bottom:8px;padding:8px;';
+          buyAllBtn.textContent = '💰 Reclaim All ' + vault.length + ' Items (' + totalCost + 'g)';
+          buyAllBtn.disabled = state.gold < totalCost;
+          buyAllBtn.onclick = function () {
+            if (state.gold < totalCost) return;
+            var ids = vault.map(function (v) { return v.vaultId; });
+            ids.forEach(function (vid) { buyBackItemFromDeath(vid); });
+            openModal('death');
+          };
+          body.appendChild(buyAllBtn);
+        }
+
+        var dGrid = document.createElement('div'); dGrid.className = 'grid-cards';
+        vault.forEach(function (entry) {
+          var c = document.createElement('div'); c.className = 'card equipped';
+          var rCol = RARITY_COLORS[entry.rarity] || '#e2e8f0';
+          var statSummary = '';
+          if (entry.kind === 'equip' && entry.item) {
+            var eff = getItemEffectiveStats(entry.item);
+            statSummary = Object.keys(eff).map(function (k) { return '+' + eff[k] + ' ' + k.toUpperCase(); }).join(' · ');
+          } else {
+            statSummary = 'Bag Relic / Material (1x)';
+          }
+          c.innerHTML =
+            '<strong style="color:' + rCol + ';">' + entry.name + '</strong>' +
+            '<span style="font-size:10.5px;color:#cbd5e1;">' + (entry.rarity || 'common').toUpperCase() + (entry.slot ? (' · ' + entry.slot.toUpperCase()) : '') + ' · ' + entry.reason + '</span>' +
+            '<span style="font-size:11px;color:#86efac;">' + statSummary + '</span>';
+          var bBtn = document.createElement('button'); bBtn.type = 'button';
+          bBtn.textContent = '💰 Buy Back (' + entry.buybackGold + 'g)';
+          bBtn.disabled = state.gold < entry.buybackGold;
+          bBtn.onclick = function () {
+            if (buyBackItemFromDeath(entry.vaultId)) openModal('death');
+          };
+          c.appendChild(bBtn);
+          dGrid.appendChild(c);
+        });
+        body.appendChild(dGrid);
+        return;
+      }
+
+      if ((kind === 'equip' || kind === 'bag') && Array.isArray(state.deathVault) && state.deathVault.length > 0) {
+        var dvBar = document.createElement('div'); dvBar.className = 'death-vault-banner';
+        var dvTxt = document.createElement('span');
+        dvTxt.innerHTML = '💀 <b>Death holds ' + state.deathVault.length + ' lost item' + (state.deathVault.length > 1 ? 's' : '') + '</b> — visit Death in Safe Haven (-5, 2) to buy back!';
+        var dvBtn = document.createElement('button'); dvBtn.type = 'button'; dvBtn.className = 'pill-btn active';
+        dvBtn.textContent = '💀 Open Death Ledger';
+        dvBtn.onclick = function () { openModal('death'); };
+        dvBar.appendChild(dvTxt); dvBar.appendChild(dvBtn);
+        body.appendChild(dvBar);
+      }
 
       function getStatFriendlyLabel(k) {
         for (var bi = 0; bi < BUFF_DEFS.length; bi++) {
@@ -7822,18 +8409,180 @@
         return;
       }
 
+      if (kind === 'summons') {
+        var skObjSum = state.skills || makeDefaultSkills();
+        var maxSlots = getAriseMaxSlots();
+        var sumLv = (skObjSum.summoning && skObjSum.summoning.level) || 1;
+        var staySec = getSummonDurationSec();
+        var stayFmt = formatDurationSec(staySec);
+        var baseOppPct = getSoulOpportunityChancePct({ realm: state.realm, boss: false });
+        var bossOppPct = getSoulOpportunityChancePct({ realm: state.realm, boss: true });
+        var baseCapPct = getSoulCaptureChancePct({ realm: state.realm, boss: false });
+        var bossCapPct = getSoulCaptureChancePct({ realm: state.realm, boss: true });
+
+        title.textContent = '💀 Summons & Soul Roster (' + shadowAllies.length + '/' + maxSlots + ')';
+
+        var topS = document.createElement('div'); topS.className = 'buff-strip';
+        [
+          '💀 Summoning Lv ' + sumLv,
+          '👥 Active: ' + shadowAllies.length + ' / ' + maxSlots + ' (3 Max)',
+          '⏱️ Stay Time: ' + stayFmt + ' (+5s/Lv)',
+          '✨ Orb Odds: ' + baseOppPct + '%–' + bossOppPct + '% · Cap ' + baseCapPct + '%–' + bossCapPct + '%',
+          '⚡ Essence: ' + (state.shadowCharges || 0)
+        ].forEach(function (txt) {
+          var sp = document.createElement('span'); sp.className = 'buff-chip'; sp.textContent = txt; topS.appendChild(sp);
+        });
+        body.appendChild(topS);
+
+        // Compact Arise Talent Unlock Row + Jump to Constellation
+        var tSec = document.createElement('div'); tSec.className = 'wiki-section';
+        tSec.innerHTML = '<h4>💀 Arise Mastery & Stay Duration (' + stayFmt + ' per Summon · ' + state.tp + ' TP)</h4><p>Slay monsters to spawn a purple <b>Soul Orb</b>, then tap <b>ARISE (Q)</b> to capture! Each Summoning level increases how long summons stay in battle (+5s/Lv). Compare your owned souls below using green/red <b>+/- ATK</b> badges.</p>';
+        var ariseCoreIds = ['st_arise_1', 'st_arise_2', 'st_arise_3', 'st_arise_cap'];
+        var treeNodes = getSkillTreeNodes().filter(function (n) { return ariseCoreIds.indexOf(n.id) !== -1; });
+        var nRow = document.createElement('div'); nRow.className = 'pill-bar';
+        treeNodes.forEach(function (tn) {
+          var owned = !!state.talents[tn.id];
+          var nb = document.createElement('button'); nb.type = 'button';
+          nb.className = 'pill-btn' + (owned ? ' active' : '');
+          nb.textContent = (owned ? '✅ ' : '🔓 ') + tn.name + (owned ? '' : (' (' + tn.cost + ' TP)'));
+          nb.disabled = owned || (!canUnlockTreeNode(tn) || state.tp < tn.cost);
+          nb.onclick = function () { if (unlockTreeNode(tn)) { openModal('summons'); updateHUD(); } };
+          nRow.appendChild(nb);
+        });
+        var jumpTree = document.createElement('button'); jumpTree.type = 'button'; jumpTree.className = 'pill-btn';
+        jumpTree.textContent = '🌌 Open Arise Talents';
+        jumpTree.onclick = function () { talentUiState.domain = 'Arise'; openModal('talents'); };
+        nRow.appendChild(jumpTree);
+        tSec.appendChild(nRow);
+        body.appendChild(tSec);
+
+        // Active Field Summons with Live Countdown Bar, Effective ATK & Refresh/Dismiss Controls
+        var hAct = document.createElement('h4'); hAct.style.margin = '8px 0 6px';
+        hAct.textContent = '⚡ Active Field Summons (' + shadowAllies.length + ' / ' + maxSlots + ' Slots — Stay Time: ' + stayFmt + ')';
+        body.appendChild(hAct);
+        if (!shadowAllies.length) {
+          var emp = document.createElement('p'); emp.style.cssText = 'font-size:12px;color:#94a3b8;';
+          emp.textContent = maxSlots > 0 ? 'No summons currently active. Tap Summon on any captured Beast Soul below (or press ARISE in battle)!' : 'Unlock Soul Binder in the Arise Talent Constellation to summon Beast Souls.';
+          body.appendChild(emp);
+        } else {
+          var aGrid = document.createElement('div'); aGrid.className = 'grid-cards';
+          shadowAllies.forEach(function (al, idx) {
+            var maxL = al.maxLife || staySec;
+            var remSec = Math.max(0, Math.ceil(al.life));
+            var pctL = Math.round(clamp((al.life / Math.max(1, maxL)) * 100, 0, 100));
+            var c = document.createElement('div'); c.className = 'card equipped';
+            c.innerHTML =
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                '<strong style="color:#e9d5ff;">Slot #' + (idx + 1) + ': ' + al.def.name + '</strong>' +
+                '<span style="font-size:11px;font-weight:800;color:#4ade80;">⚔️ ' + al.atk + ' ATK</span>' +
+              '</div>' +
+              '<div style="font-size:11px;color:#bae6fd;margin:3px 0;">⏱️ Stays for <b>' + formatDurationSec(remSec) + '</b> / ' + formatDurationSec(maxL) + '</div>' +
+              '<div style="height:6px;border-radius:4px;background:rgba(15,23,42,0.85);overflow:hidden;margin-bottom:6px;">' +
+                '<div style="height:100%;width:' + pctL + '%;background:linear-gradient(90deg,#a855f7,#38bdf8);"></div>' +
+              '</div>';
+            var actRow = document.createElement('div'); actRow.className = 'btn-row-sm';
+            var refBtn = document.createElement('button'); refBtn.type = 'button';
+            refBtn.style.background = '#4f46e5';
+            refBtn.textContent = '🔄 Refresh (' + stayFmt + ' · 1 Ess)';
+            refBtn.disabled = (state.shadowCharges || 0) < 1;
+            refBtn.onclick = function () {
+              if ((state.shadowCharges || 0) < 1) return;
+              state.shadowCharges -= 1;
+              al.maxLife = staySec;
+              al.life = staySec;
+              showToast('Refreshed ' + al.def.name + ' stay time to ' + stayFmt + '!', 2000);
+              saveGame(); updateHUD(); openModal('summons');
+            };
+            var dBtn = document.createElement('button'); dBtn.type = 'button'; dBtn.textContent = 'Dismiss'; dBtn.style.background = '#7f1d1d';
+            dBtn.onclick = function () { dismissShadowAlly(idx); openModal('summons'); };
+            actRow.appendChild(refBtn); actRow.appendChild(dBtn);
+            c.appendChild(actRow);
+            aGrid.appendChild(c);
+          });
+          body.appendChild(aGrid);
+        }
+
+        // Find weakest currently active summon for clear +/- comparison on every owned soul!
+        var weakestIdx = -1, weakestAtk = Infinity;
+        for (var wi = 0; wi < shadowAllies.length; wi++) {
+          if (shadowAllies[wi].atk < weakestAtk) { weakestAtk = shadowAllies[wi].atk; weakestIdx = wi; }
+        }
+
+        var hRos = document.createElement('h4'); hRos.style.margin = '12px 0 6px';
+        hRos.textContent = '🐾 Owned Beast Souls (' + (state.capturedSouls ? state.capturedSouls.length : 0) + ' · Sorted Strongest First · +/- vs Active)';
+        body.appendChild(hRos);
+        if (!state.capturedSouls || !state.capturedSouls.length) {
+          var emp2 = document.createElement('p'); emp2.style.cssText = 'font-size:12px;color:#94a3b8;';
+          emp2.textContent = 'Slay beasts & dragons in the world — when a glowing violet Soul Orb rises (' + baseOppPct + '%+ chance), tap ARISE (Q) to capture it!';
+          body.appendChild(emp2);
+        } else {
+          var sortedSouls = state.capturedSouls.slice().sort(function (a, b) {
+            return getSoulEffectiveAtk(b) - getSoulEffectiveAtk(a) || (b.level || 1) - (a.level || 1);
+          });
+          var sGrid = document.createElement('div'); sGrid.className = 'grid-cards';
+          sortedSouls.forEach(function (soul) {
+            var activeRef = shadowAllies.find(function (a) { return a.soulUid === soul.uid; });
+            var isOut = !!activeRef;
+            var effAtk = getSoulEffectiveAtk(soul);
+            var deltaBadge = '';
+            if (isOut) {
+              deltaBadge = '<span class="delta-pill pos">✅ Active (' + formatDurationSec(Math.ceil(activeRef.life)) + ')</span>';
+            } else if (shadowAllies.length > 0) {
+              var diff = effAtk - weakestAtk;
+              if (diff > 0) deltaBadge = '<span class="delta-pill pos">+' + diff + ' ATK ▲</span>';
+              else if (diff < 0) deltaBadge = '<span class="delta-pill neg">' + diff + ' ATK ▼</span>';
+              else deltaBadge = '<span class="delta-pill eq">= 0 ATK</span>';
+            } else {
+              deltaBadge = '<span class="delta-pill pos">+' + effAtk + ' ATK</span>';
+            }
+            var c = document.createElement('div'); c.className = 'card' + (isOut ? ' equipped' : '');
+            c.innerHTML =
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                '<strong style="color:' + (soul.color || '#c084fc') + '">' + (soul.boss ? '👑 ' : '') + soul.name + '</strong>' +
+                deltaBadge +
+              '</div>' +
+              '<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">Lv ' + soul.level + ' · ' + soul.archetype + ' · ⚔️ <b style="color:#4ade80;">' + effAtk + ' ATK</b> · ⏱️ Stays <b>' + stayFmt + '</b></div>';
+
+            var btnRow = document.createElement('div'); btnRow.className = 'btn-row-sm';
+            var sBtn = document.createElement('button'); sBtn.type = 'button';
+            if (isOut) {
+              sBtn.textContent = '✅ Active in Battle';
+              sBtn.disabled = true;
+            } else if (maxSlots > 0 && shadowAllies.length >= maxSlots && weakestIdx >= 0) {
+              sBtn.textContent = '🔁 Swap Weakest (' + shadowAllies[weakestIdx].def.name.split(' ')[0] + ')';
+              sBtn.style.background = '#0284c7';
+              sBtn.onclick = function () {
+                dismissShadowAlly(weakestIdx);
+                if (summonCapturedSoul(soul)) openModal('summons');
+              };
+            } else {
+              sBtn.textContent = '⚡ Summon (' + stayFmt + ')';
+              sBtn.disabled = maxSlots <= 0;
+              sBtn.onclick = function () { if (summonCapturedSoul(soul)) openModal('summons'); };
+            }
+            var rBtn = document.createElement('button'); rBtn.type = 'button'; rBtn.textContent = 'Release (+1 Ess)'; rBtn.style.background = '#475569';
+            rBtn.disabled = isOut;
+            rBtn.onclick = function () { releaseCapturedSoul(soul.uid); openModal('summons'); };
+            btnRow.appendChild(sBtn); btnRow.appendChild(rBtn);
+            c.appendChild(btnRow); sGrid.appendChild(c);
+          });
+          body.appendChild(sGrid);
+        }
+        return;
+      }
+
       if (kind === 'skills') {
-        var sTab = subTab || (['fish','cook','farm','logs','arise','overview'].indexOf(activeModalTab) !== -1 ? activeModalTab : 'fish');
+        if (subTab === 'arise') { openModal('summons'); return; }
+        var sTab = subTab || (['fish','cook','farm','logs','overview'].indexOf(activeModalTab) !== -1 ? activeModalTab : 'fish');
         activeModalTab = sTab;
         var skObj = state.skills || makeDefaultSkills();
-        title.textContent = 'Professions & Summoning';
+        title.textContent = 'Professions & Crafting';
 
         var bar = document.createElement('div'); bar.className = 'pill-bar';
         [
           ['fish', '🎣 Fish & Cook (126)'],
           ['farm', '🌿 Farm & Brew'],
           ['logs', '🪵 Logs & Campfires'],
-          ['arise', '💀 Arise Summons (' + shadowAllies.length + '/' + getAriseMaxSlots() + ')'],
           ['overview', '📊 All Levels']
         ].forEach(function (tDef) {
           var b = document.createElement('button'); b.type = 'button';
@@ -7843,165 +8592,6 @@
           bar.appendChild(b);
         });
         body.appendChild(bar);
-
-        if (sTab === 'arise') {
-          var maxSlots = getAriseMaxSlots();
-          var sumLv = (skObj.summoning && skObj.summoning.level) || 1;
-          var staySec = getSummonDurationSec();
-          var stayFmt = formatDurationSec(staySec);
-          var baseOppPct = getSoulOpportunityChancePct({ realm: state.realm, boss: false });
-          var bossOppPct = getSoulOpportunityChancePct({ realm: state.realm, boss: true });
-          var baseCapPct = getSoulCaptureChancePct({ realm: state.realm, boss: false });
-          var bossCapPct = getSoulCaptureChancePct({ realm: state.realm, boss: true });
-
-          var topS = document.createElement('div'); topS.className = 'buff-strip';
-          [
-            '💀 Summoning Lv ' + sumLv,
-            '👥 Active: ' + shadowAllies.length + ' / ' + maxSlots + ' (3 Max)',
-            '⏱️ Stay Time: ' + stayFmt + ' (+5s/Lv)',
-            '✨ Orb Odds: ' + baseOppPct + '%–' + bossOppPct + '% · Cap ' + baseCapPct + '%–' + bossCapPct + '%',
-            '⚡ Essence: ' + (state.shadowCharges || 0)
-          ].forEach(function (txt) {
-            var sp = document.createElement('span'); sp.className = 'buff-chip'; sp.textContent = txt; topS.appendChild(sp);
-          });
-          body.appendChild(topS);
-
-          // Compact Arise Talent Unlock Row + Jump to Constellation
-          var tSec = document.createElement('div'); tSec.className = 'wiki-section';
-          tSec.innerHTML = '<h4>💀 Arise Mastery & Stay Duration (' + stayFmt + ' per Summon · ' + state.tp + ' TP)</h4><p>Slay monsters to spawn a purple <b>Soul Orb</b>, then tap <b>ARISE (Q)</b> to capture! Each Summoning level increases how long summons stay in battle (+5s/Lv). Compare your owned souls below using green/red <b>+/- ATK</b> badges.</p>';
-          var ariseCoreIds = ['st_arise_1', 'st_arise_2', 'st_arise_3', 'st_arise_cap'];
-          var treeNodes = getSkillTreeNodes().filter(function (n) { return ariseCoreIds.indexOf(n.id) !== -1; });
-          var nRow = document.createElement('div'); nRow.className = 'pill-bar';
-          treeNodes.forEach(function (tn) {
-            var owned = !!state.talents[tn.id];
-            var nb = document.createElement('button'); nb.type = 'button';
-            nb.className = 'pill-btn' + (owned ? ' active' : '');
-            nb.textContent = (owned ? '✅ ' : '🔓 ') + tn.name + (owned ? '' : (' (' + tn.cost + ' TP)'));
-            nb.disabled = owned || (!canUnlockTreeNode(tn) || state.tp < tn.cost);
-            nb.onclick = function () { if (unlockTreeNode(tn)) { openModal('skills', 'arise'); updateHUD(); } };
-            nRow.appendChild(nb);
-          });
-          var jumpTree = document.createElement('button'); jumpTree.type = 'button'; jumpTree.className = 'pill-btn';
-          jumpTree.textContent = '🌌 Open Arise Talents';
-          jumpTree.onclick = function () { talentUiState.domain = 'Arise'; openModal('talents'); };
-          nRow.appendChild(jumpTree);
-          tSec.appendChild(nRow);
-          body.appendChild(tSec);
-
-          // Active Field Summons with Live Countdown Bar, Effective ATK & Refresh/Dismiss Controls
-          var hAct = document.createElement('h4'); hAct.style.margin = '8px 0 6px';
-          hAct.textContent = '⚡ Active Field Summons (' + shadowAllies.length + ' / ' + maxSlots + ' Slots — Stay Time: ' + stayFmt + ')';
-          body.appendChild(hAct);
-          if (!shadowAllies.length) {
-            var emp = document.createElement('p'); emp.style.cssText = 'font-size:12px;color:#94a3b8;';
-            emp.textContent = maxSlots > 0 ? 'No summons currently active. Tap Summon on any captured Beast Soul below (or press ARISE in battle)!' : 'Unlock Soul Binder in the Arise Talent Constellation to summon Beast Souls.';
-            body.appendChild(emp);
-          } else {
-            var aGrid = document.createElement('div'); aGrid.className = 'grid-cards';
-            shadowAllies.forEach(function (al, idx) {
-              var maxL = al.maxLife || staySec;
-              var remSec = Math.max(0, Math.ceil(al.life));
-              var pctL = Math.round(clamp((al.life / Math.max(1, maxL)) * 100, 0, 100));
-              var c = document.createElement('div'); c.className = 'card equipped';
-              c.innerHTML =
-                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-                  '<strong style="color:#e9d5ff;">Slot #' + (idx + 1) + ': ' + al.def.name + '</strong>' +
-                  '<span style="font-size:11px;font-weight:800;color:#4ade80;">⚔️ ' + al.atk + ' ATK</span>' +
-                '</div>' +
-                '<div style="font-size:11px;color:#bae6fd;margin:3px 0;">⏱️ Stays for <b>' + formatDurationSec(remSec) + '</b> / ' + formatDurationSec(maxL) + '</div>' +
-                '<div style="height:6px;border-radius:4px;background:rgba(15,23,42,0.85);overflow:hidden;margin-bottom:6px;">' +
-                  '<div style="height:100%;width:' + pctL + '%;background:linear-gradient(90deg,#a855f7,#38bdf8);"></div>' +
-                '</div>';
-              var actRow = document.createElement('div'); actRow.className = 'btn-row-sm';
-              var refBtn = document.createElement('button'); refBtn.type = 'button';
-              refBtn.style.background = '#4f46e5';
-              refBtn.textContent = '🔄 Refresh (' + stayFmt + ' · 1 Ess)';
-              refBtn.disabled = (state.shadowCharges || 0) < 1;
-              refBtn.onclick = function () {
-                if ((state.shadowCharges || 0) < 1) return;
-                state.shadowCharges -= 1;
-                al.maxLife = staySec;
-                al.life = staySec;
-                showToast('Refreshed ' + al.def.name + ' stay time to ' + stayFmt + '!', 2000);
-                saveGame(); updateHUD(); openModal('skills', 'arise');
-              };
-              var dBtn = document.createElement('button'); dBtn.type = 'button'; dBtn.textContent = 'Dismiss'; dBtn.style.background = '#7f1d1d';
-              dBtn.onclick = function () { dismissShadowAlly(idx); openModal('skills', 'arise'); };
-              actRow.appendChild(refBtn); actRow.appendChild(dBtn);
-              c.appendChild(actRow);
-              aGrid.appendChild(c);
-            });
-            body.appendChild(aGrid);
-          }
-
-          // Find weakest currently active summon for clear +/- comparison on every owned soul!
-          var weakestIdx = -1, weakestAtk = Infinity;
-          for (var wi = 0; wi < shadowAllies.length; wi++) {
-            if (shadowAllies[wi].atk < weakestAtk) { weakestAtk = shadowAllies[wi].atk; weakestIdx = wi; }
-          }
-
-          var hRos = document.createElement('h4'); hRos.style.margin = '12px 0 6px';
-          hRos.textContent = '🐾 Owned Beast Souls (' + (state.capturedSouls ? state.capturedSouls.length : 0) + ' · Sorted Strongest First · +/- vs Active)';
-          body.appendChild(hRos);
-          if (!state.capturedSouls || !state.capturedSouls.length) {
-            var emp2 = document.createElement('p'); emp2.style.cssText = 'font-size:12px;color:#94a3b8;';
-            emp2.textContent = 'Slay beasts & dragons in the world — when a glowing violet Soul Orb rises (' + baseOppPct + '%+ chance), tap ARISE (Q) to capture it!';
-            body.appendChild(emp2);
-          } else {
-            var sortedSouls = state.capturedSouls.slice().sort(function (a, b) {
-              return getSoulEffectiveAtk(b) - getSoulEffectiveAtk(a) || (b.level || 1) - (a.level || 1);
-            });
-            var sGrid = document.createElement('div'); sGrid.className = 'grid-cards';
-            sortedSouls.forEach(function (soul) {
-              var activeRef = shadowAllies.find(function (a) { return a.soulUid === soul.uid; });
-              var isOut = !!activeRef;
-              var effAtk = getSoulEffectiveAtk(soul);
-              var deltaBadge = '';
-              if (isOut) {
-                deltaBadge = '<span class="delta-pill pos">✅ Active (' + formatDurationSec(Math.ceil(activeRef.life)) + ')</span>';
-              } else if (shadowAllies.length > 0) {
-                var diff = effAtk - weakestAtk;
-                if (diff > 0) deltaBadge = '<span class="delta-pill pos">+' + diff + ' ATK ▲</span>';
-                else if (diff < 0) deltaBadge = '<span class="delta-pill neg">' + diff + ' ATK ▼</span>';
-                else deltaBadge = '<span class="delta-pill eq">= 0 ATK</span>';
-              } else {
-                deltaBadge = '<span class="delta-pill pos">+' + effAtk + ' ATK</span>';
-              }
-              var c = document.createElement('div'); c.className = 'card' + (isOut ? ' equipped' : '');
-              c.innerHTML =
-                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                  '<strong style="color:' + (soul.color || '#c084fc') + '">' + (soul.boss ? '👑 ' : '') + soul.name + '</strong>' +
-                  deltaBadge +
-                '</div>' +
-                '<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">Lv ' + soul.level + ' · ' + soul.archetype + ' · ⚔️ <b style="color:#4ade80;">' + effAtk + ' ATK</b> · ⏱️ Stays <b>' + stayFmt + '</b></div>';
-
-              var btnRow = document.createElement('div'); btnRow.className = 'btn-row-sm';
-              var sBtn = document.createElement('button'); sBtn.type = 'button';
-              if (isOut) {
-                sBtn.textContent = '✅ Active in Battle';
-                sBtn.disabled = true;
-              } else if (maxSlots > 0 && shadowAllies.length >= maxSlots && weakestIdx >= 0) {
-                sBtn.textContent = '🔁 Swap Weakest (' + shadowAllies[weakestIdx].def.name.split(' ')[0] + ')';
-                sBtn.style.background = '#0284c7';
-                sBtn.onclick = function () {
-                  dismissShadowAlly(weakestIdx);
-                  if (summonCapturedSoul(soul)) openModal('skills', 'arise');
-                };
-              } else {
-                sBtn.textContent = '⚡ Summon (' + stayFmt + ')';
-                sBtn.disabled = maxSlots <= 0;
-                sBtn.onclick = function () { if (summonCapturedSoul(soul)) openModal('skills', 'arise'); };
-              }
-              var rBtn = document.createElement('button'); rBtn.type = 'button'; rBtn.textContent = 'Release (+1 Ess)'; rBtn.style.background = '#475569';
-              rBtn.disabled = isOut;
-              rBtn.onclick = function () { releaseCapturedSoul(soul.uid); openModal('skills', 'arise'); };
-              btnRow.appendChild(sBtn); btnRow.appendChild(rBtn);
-              c.appendChild(btnRow); sGrid.appendChild(c);
-            });
-            body.appendChild(sGrid);
-          }
-          return;
-        }
 
         if (sTab === 'fish' || sTab === 'cook') {
           var fLv = (skObj.fishing && skObj.fishing.level) || 1;
@@ -8502,6 +9092,9 @@
             mapUiState.ores = (activeStreamedWorld && activeStreamedWorld.activeChunkOres)
               ? activeStreamedWorld.activeChunkOres
               : [];
+            mapUiState.fishingSpots = (activeStreamedWorld && activeStreamedWorld.activeFishingSpots)
+              ? activeStreamedWorld.activeFishingSpots
+              : [];
             lastMapMeta = window.WorldEngine.renderWorldMapCanvas(canvasMap, state.realm, playerPos.x, playerPos.z, camYaw, mapUiState);
             if (lastMapMeta) {
               mapUiState.cx = lastMapMeta.cx;
@@ -8578,7 +9171,7 @@
         }, { passive: false });
 
         var legend = document.createElement('div'); legend.className = 'map-legend-bar';
-        ['🏰 Castle City', '🏠 Village / Waystone', '🌉 Bridge', '⛏️ Ore Vein', '👑 Named Boss', '🗺️ Clue X', '🌀 Raid Gate', '🟢 You (Drag to pan · Tap town to travel)'].forEach(function (lbl) {
+        ['🏰 Castle City', '🏠 Village / Waystone', '🌉 Bridge', '🎣 Fishing Spot', '⛏️ Ore Vein', '👑 Named Boss', '🗺️ Clue X', '🌀 Raid Gate', '🟢 You'].forEach(function (lbl) {
           var sp = document.createElement('span'); sp.className = 'map-legend-pill'; sp.textContent = lbl; legend.appendChild(sp);
         });
         body.appendChild(legend);
@@ -8809,16 +9402,15 @@
       }
 
       if (kind === 'realms') {
-        title.textContent = 'Realm Portal (10 Realms)';
+        title.textContent = 'Realm Portal (All 10 Realms Unlocked)';
         var rGrid = document.createElement('div'); rGrid.className = 'grid-cards';
         REALMS.forEach(function (rm) {
-          var unlocked = state.level >= rm.minLv || rm.id <= state.maxRealmUnlocked;
           var card = document.createElement('div'); card.className = 'card' + (rm.id === state.realm ? ' equipped' : '');
           var t = document.createElement('strong'); t.textContent = (rm.id + 1) + '. ' + rm.name;
-          var sub = document.createElement('span'); sub.style.fontSize = '11px'; sub.style.color = '#cbd5e1'; sub.textContent = 'Min Lv ' + rm.minLv;
+          var sub = document.createElement('span'); sub.style.fontSize = '11px'; sub.style.color = '#cbd5e1'; sub.textContent = 'Rec. Lv ' + rm.minLv + ' · Unlocked';
           var go = document.createElement('button'); go.type = 'button';
-          go.textContent = rm.id === state.realm ? 'Current Realm' : (unlocked ? 'Travel' : 'Locked (Lv ' + rm.minLv + ')');
-          go.disabled = !unlocked || rm.id === state.realm;
+          go.textContent = rm.id === state.realm ? 'Current Realm' : 'Travel';
+          go.disabled = rm.id === state.realm;
           go.onclick = function () { closeModal(); loadRealm(rm.id, true); saveGame(); showToast('Entered ' + rm.name); };
           card.appendChild(t); card.appendChild(sub); card.appendChild(go); rGrid.appendChild(card);
         });
@@ -9530,8 +10122,12 @@
       }
     }
 
-    function closeModal() {
+    function closeModal(force) {
+      if (activeModal === 'system_gate' && !force) return;
       activeModal = null;
+      modalClosedAt = performance.now();
+      var mcBtn = document.getElementById('modal-close');
+      if (mcBtn) mcBtn.style.display = '';
       document.getElementById('modal-backdrop').style.display = 'none';
     }
 
@@ -9769,6 +10365,8 @@
         var fire = function (e) {
           if (e) { e.preventDefault(); e.stopPropagation(); }
           var now = performance.now();
+          // Prevent ghost clicks or lifted fingers after closing a modal from tapping the Mini-Map / HUD underneath!
+          if (el.id !== 'modal-close' && (activeModal || now - modalClosedAt < 550)) return;
           var prev = lastTapAtMap.get(el) || 0;
           if (now - prev < 240) return;
           lastTapAtMap.set(el, now);
@@ -9789,7 +10387,6 @@
         saveGame(); updateHUD();
       });
       bindSingleTap(document.getElementById('btn-cleave'), performHeavyCleave);
-      bindSingleTap(document.getElementById('btn-dash'), performShadowDash);
       bindSingleTap(document.getElementById('btn-arise'), performArise);
       bindSingleTap(document.getElementById('btn-bury'), buryBestSoulRemains);
 
@@ -9814,6 +10411,7 @@
       bindSingleTap(document.getElementById('btn-equip'), function () { openModal('equip'); });
       bindSingleTap(document.getElementById('btn-bag'), function () { openModal('bag'); });
       bindSingleTap(document.getElementById('btn-skills'), function () { openModal('skills'); });
+      bindSingleTap(document.getElementById('btn-summons'), function () { openModal('summons'); });
       bindSingleTap(document.getElementById('btn-quests'), function () { openModal('quests'); });
       bindSingleTap(document.getElementById('quest-pill'), function () { openModal('quests'); });
       var dnPillEl = document.getElementById('hud-daynight');
@@ -9837,7 +10435,10 @@
       bindSingleTap(document.getElementById('btn-wiki'), function () { openModal('wiki'); });
       bindSingleTap(document.getElementById('btn-realms'), function () { openModal('realms'); });
       bindSingleTap(document.getElementById('btn-settings'), function () { openModal('settings'); });
-      bindSingleTap(document.getElementById('minimap-wrap'), function () { openModal('map'); });
+      bindSingleTap(document.getElementById('minimap-wrap'), function () {
+        if (activeModal || performance.now() - modalClosedAt < 580) return;
+        openModal('map');
+      });
       syncAudioQualityButtons();
       var unlockAudioOnce = function () {
         if (window.SoundEngine && window.SoundEngine.unlock) window.SoundEngine.unlock();
@@ -9846,15 +10447,29 @@
       };
       window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
       window.addEventListener('keydown', unlockAudioOnce, { passive: true });
-      bindSingleTap(document.getElementById('modal-close'), function () {
-        if (performance.now() - modalOpenedAt < 220) return;
-        closeModal();
-      });
-      document.getElementById('modal-backdrop').addEventListener('click', function (e) {
-        // Ignore ghost synthetic click right after pointerdown opens a modal on mobile (eliminates long-press requirement!)
-        if (performance.now() - modalOpenedAt < 450) return;
-        if (e.target.id === 'modal-backdrop') closeModal();
-      });
+
+      // Close modal on pointerup/click (only after finger lifts!) + swallow pointerdown/touchstart so closing NEVER taps Mini-Map underneath!
+      var modalCloseBtn = document.getElementById('modal-close');
+      if (modalCloseBtn) {
+        var handleModalClose = function (e) {
+          if (e) { e.preventDefault(); e.stopPropagation(); }
+          if (!activeModal || performance.now() - modalOpenedAt < 220) return;
+          closeModal();
+        };
+        modalCloseBtn.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+        modalCloseBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        modalCloseBtn.addEventListener('pointerup', handleModalClose);
+        modalCloseBtn.addEventListener('click', handleModalClose);
+      }
+      var modalBackdropEl = document.getElementById('modal-backdrop');
+      if (modalBackdropEl) {
+        modalBackdropEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        modalBackdropEl.addEventListener('click', function (e) {
+          // Ignore ghost synthetic click right after pointerdown opens a modal on mobile (eliminates long-press requirement!)
+          if (performance.now() - modalOpenedAt < 450) return;
+          if (e.target.id === 'modal-backdrop') closeModal();
+        });
+      }
 
       window.addEventListener('keydown', function (e) {
         keys[e.code] = true;
@@ -9887,7 +10502,6 @@
           if (!state.blocking) state.blockStartAt = animTime;
           state.blocking = true; blockBtn.classList.add('active');
         }
-        else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') performShadowDash();
         else if (e.code === 'Digit1') castSpell(0);
         else if (e.code === 'Digit2') castSpell(1);
         else if (e.code === 'Digit3') castSpell(2);
@@ -9895,6 +10509,7 @@
         else if (e.code === 'KeyO') openModal('equip');
         else if (e.code === 'KeyI') openModal('bag');
         else if (e.code === 'KeyL') openModal('skills');
+        else if (e.code === 'KeyU') openModal('summons');
         else if (e.code === 'KeyP') toggleCombatPrayer('p_steel');
         else if (e.code === 'KeyN') openModal('wiki');
         else if (e.code === 'KeyK') openModal('quests');

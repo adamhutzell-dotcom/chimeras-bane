@@ -34,10 +34,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=23" defer></script>
+  <script src="js/GLTFLoader.js?v=24" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=23">
+  <link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -113,6 +113,7 @@
         <button class="hud-btn" type="button" id="btn-equip">Equip</button>
         <button class="hud-btn" type="button" id="btn-bag">Bag</button>
         <button class="hud-btn" type="button" id="btn-skills">Skills</button>
+        <button class="hud-btn" type="button" id="btn-summons">Summons</button>
         <button class="hud-btn" type="button" id="btn-talents">Talents</button>
         <button class="hud-btn" type="button" id="btn-quests">Quests</button>
         <button class="hud-btn" type="button" id="btn-map">Map</button>
@@ -136,6 +137,8 @@
       <div id="target-name"></div>
       <div id="target-hp-wrap"><div id="target-hp-fill"></div></div>
     </div>
+
+    <div id="gate-challenge-banner" aria-live="polite"></div>
 
     <div id="fishing-minigame" aria-label="Fishing Catch Bar">
       <div class="fish-mg-hdr">
@@ -177,7 +180,6 @@
         </button>
         <button class="act-btn grid-tile" type="button" id="btn-block">BLOCK</button>
         <button class="act-btn grid-tile" type="button" id="btn-cleave" title="Heavy Cleave (R)">CLEAVE</button>
-        <button class="act-btn grid-tile" type="button" id="btn-dash" title="Shadow Dash (Shift)">DASH</button>
 
         <button class="act-btn grid-tile" type="button" id="btn-gather">GATHER</button>
         <button class="act-btn grid-tile active" type="button" id="btn-run" title="Toggle Run / Walk (X)">RUN</button>
@@ -596,11 +598,11 @@
   </script>
 
   <!-- World Streaming, RPG Progression, Sound Engine, Painterly PBR & 3D Models + Main Game Script -->
-  <script src="js/sound-engine.js?v=23" defer></script>
-  <script src="js/painterly-textures.js?v=23" defer></script>
-  <script src="js/organic-models.js?v=23" defer></script>
-  <script src="js/world-engine.js?v=23" defer></script>
-  <script src="js/rpg-systems.js?v=23" defer></script>
-  <script src="js/main.js?v=23" defer></script>
+  <script src="js/sound-engine.js?v=24" defer></script>
+  <script src="js/painterly-textures.js?v=24" defer></script>
+  <script src="js/organic-models.js?v=24" defer></script>
+  <script src="js/world-engine.js?v=24" defer></script>
+  <script src="js/rpg-systems.js?v=24" defer></script>
+  <script src="js/main.js?v=24" defer></script>
 </body>
 </html>

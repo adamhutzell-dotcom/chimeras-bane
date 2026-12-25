@@ -3473,56 +3473,230 @@
     return g;
   }
 
+  var _fishSignTexCache = {};
+  function makeFishingBillboardTex(label, colHex) {
+    var key = label + '|' + colHex;
+    if (_fishSignTexCache[key]) return _fishSignTexCache[key];
+    var c = document.createElement('canvas');
+    c.width = 256; c.height = 72;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgba(7, 25, 42, 0.86)';
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(8, 8, 240, 56, 16); ctx.fill(); }
+    else ctx.fillRect(8, 8, 240, 56);
+    ctx.strokeStyle = colHex || '#38bdf8';
+    ctx.lineWidth = 4;
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(8, 8, 240, 56, 16); ctx.stroke(); }
+    else ctx.strokeRect(8, 8, 240, 56);
+    ctx.font = '900 28px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f0f9ff';
+    ctx.fillText(label || '🎣 FISHING', 128, 37);
+    var t = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+    _fishSignTexCache[key] = t;
+    return t;
+  }
+
   function buildFishingSpotGroup(methodId, seed) {
     var colMap = {
-      net: '#6fd6ff',
-      fly: '#8effb2',
-      harpoon: '#ffbe66',
-      cage: '#c5a1ff',
-      astral: '#9c78ff'
+      net: '#38bdf8',
+      fly: '#4ade80',
+      harpoon: '#fbbf24',
+      cage: '#c084fc',
+      astral: '#818cf8'
     };
-    var col = colMap[methodId] || '#7ad4ff';
+    var lblMap = {
+      net: '🎣 NET FISH',
+      fly: '🎣 FLY FISH',
+      harpoon: '🎣 HARPOON',
+      cage: '🎣 CAGE FISH',
+      astral: '🎣 ASTRAL FISH'
+    };
+    var col = colMap[methodId] || '#38bdf8';
     var g = new THREE.Group();
+
+    // Wide high-contrast animated water splash rings
     var ring1 = new THREE.Mesh(
-      new THREE.RingGeometry(0.55, 0.72, 22),
-      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.RingGeometry(0.82, 1.15, 24),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })
     );
     ring1.rotation.x = -Math.PI / 2;
-    ring1.position.y = 0.04;
+    ring1.position.y = 0.06;
     g.add(ring1);
 
     var ring2 = new THREE.Mesh(
-      new THREE.RingGeometry(0.92, 1.06, 22),
-      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.44, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.RingGeometry(1.42, 1.74, 24),
+      new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false })
     );
     ring2.rotation.x = -Math.PI / 2;
-    ring2.position.y = 0.03;
+    ring2.position.y = 0.05;
     g.add(ring2);
 
-    var bobber = new THREE.Mesh(
-      new THREE.SphereGeometry(0.14, 10, 8),
-      makePainterlyMat({ color: col, emissive: col, emissiveIntensity: 0.85, roughness: 0.3 })
+    // Tall translucent skyward beacon beam so fishing spots are easily spotted across hills & trees!
+    var beacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.48, 8.6, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
     );
-    bobber.position.y = 0.12;
+    beacon.position.y = 4.35;
+    g.add(beacon);
+
+    // Bright red-and-white floating fishing buoy bobber
+    var bobber = new THREE.Group();
+    var bobTop = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      makePainterlyMat({ color: '#ef4444', emissive: '#dc2626', emissiveIntensity: 0.55, roughness: 0.28 })
+    );
+    var bobBot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+      makePainterlyMat({ color: '#f8fafc', emissive: '#e0f2fe', emissiveIntensity: 0.35, roughness: 0.3 })
+    );
+    var bobPin = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.03, 0.52, 6),
+      makePainterlyMat({ color: '#fde047', emissive: '#facc15', emissiveIntensity: 0.65, roughness: 0.3 })
+    );
+    bobPin.position.y = 0.32;
+    bobber.add(bobTop, bobBot, bobPin);
+    bobber.position.y = 0.16;
     g.add(bobber);
+
+    // Animated leaping silver-aqua fish above the ripple
+    var fishGrp = new THREE.Group();
+    var fishBody = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 10, 8),
+      makePainterlyMat({ color: '#bae6fd', emissive: col, emissiveIntensity: 0.45, metalness: 0.5, roughness: 0.25 })
+    );
+    fishBody.scale.set(0.55, 0.72, 1.85);
+    var fishTail = new THREE.Mesh(
+      new THREE.ConeGeometry(0.18, 0.32, 4),
+      makePainterlyMat({ color: col, emissive: col, emissiveIntensity: 0.5, roughness: 0.3 })
+    );
+    fishTail.rotation.x = Math.PI * 0.5;
+    fishTail.position.z = -0.42;
+    fishGrp.add(fishBody, fishTail);
+    fishGrp.position.set(0.55, 0.45, 0);
+    g.add(fishGrp);
 
     var PA = global.PainterlyArt;
     if (PA) {
       var glow = new THREE.Sprite(new THREE.SpriteMaterial({
         map: PA.makeGlowSpriteTexture(col),
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.82,
         depthWrite: false
       }));
-      glow.position.y = 0.35;
-      glow.scale.set(1.6, 1.6, 1);
+      glow.position.y = 0.7;
+      glow.scale.set(2.8, 2.8, 1);
       g.add(glow);
     }
+
+    // Crisp floating billboard sign visible from afar
+    var signSpr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeFishingBillboardTex(lblMap[methodId] || '🎣 FISHING', col),
+      transparent: true,
+      depthWrite: false
+    }));
+    signSpr.position.y = 2.65;
+    signSpr.scale.set(2.65, 0.75, 1);
+    g.add(signSpr);
+
     g.userData.ring1 = ring1;
     g.userData.ring2 = ring2;
     g.userData.bobber = bobber;
+    g.userData.fish = fishGrp;
+    g.userData.beacon = beacon;
     g.userData.seed = seed || 0;
     return g;
+  }
+
+  /* Distinctive 3D Death Reaper NPC (Soul & Lost-Item Reclaimer in Safe Haven) */
+  function buildDeathReaperNpc() {
+    var g = new THREE.Group();
+    var cloakMat = makePainterlyMat({ color: '#130e1c', emissive: '#2e1065', emissiveIntensity: 0.25, roughness: 0.85 });
+    var trimMat = makePainterlyMat({ color: '#a855f7', emissive: '#7e22ce', emissiveIntensity: 0.65, roughness: 0.45 });
+    var boneMat = makePainterlyMat({ color: '#e2e8f0', roughness: 0.5 });
+    var bladeMat = makePainterlyMat({ color: '#cbd5e1', emissive: '#38bdf8', emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.2 });
+
+    // Flowing tattered reaper robe (organic tapered cape, zero ground ring)
+    var robe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.56, 1.55, 12), cloakMat);
+    robe.position.y = 0.82;
+    robe.castShadow = true;
+    g.add(robe);
+
+    var shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 8), cloakMat);
+    shoulders.scale.set(1.18, 0.65, 0.85);
+    shoulders.position.y = 1.56;
+    g.add(shoulders);
+
+    var sash = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 6, 16), trimMat);
+    sash.rotation.x = Math.PI * 0.5;
+    sash.position.y = 1.15;
+    g.add(sash);
+
+    // Deep pointed hood + skull face + glowing cyan eyes
+    var hood = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.62, 12), cloakMat);
+    hood.position.set(0, 2.02, -0.02);
+    hood.rotation.x = -0.14;
+    g.add(hood);
+
+    var skull = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), boneMat);
+    skull.scale.set(0.88, 1.05, 0.92);
+    skull.position.set(0, 1.84, 0.08);
+    g.add(skull);
+
+    var eyeMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+    [-0.06, 0.06].forEach(function (ex) {
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeMat);
+      eye.position.set(ex, 1.86, 0.23);
+      g.add(eye);
+    });
+
+    // Tall Obsidian Reaper Scythe held at right side
+    var scythe = new THREE.Group();
+    var staff = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 2.45, 8), makePainterlyMat({ color: '#1e1b2e', roughness: 0.7 }));
+    staff.position.y = 1.22;
+    var blade = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.055, 6, 16, Math.PI * 0.68), bladeMat);
+    blade.position.set(-0.28, 2.26, 0);
+    blade.rotation.z = -0.35;
+    blade.scale.set(1.25, 0.82, 0.4);
+    scythe.add(staff, blade);
+    scythe.position.set(0.46, 0.04, 0.14);
+    scythe.rotation.z = -0.12;
+    g.add(scythe);
+
+    var PA = global.PainterlyArt;
+    if (PA) {
+      var aura = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: PA.makeGlowSpriteTexture('#a855f7'),
+        transparent: true,
+        opacity: 0.68,
+        depthWrite: false
+      }));
+      aura.position.y = 1.45;
+      aura.scale.set(2.4, 2.4, 1);
+      g.add(aura);
+    }
+
+    var lblSpr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeFishingBillboardTex('💀 DEATH · RECLAIM', '#c084fc'),
+      transparent: true,
+      depthWrite: false
+    }));
+    lblSpr.position.y = 2.78;
+    lblSpr.scale.set(2.5, 0.68, 1);
+    g.add(lblSpr);
+
+    var ctrl = {
+      update: function (dt) {
+        var t = (performance.now ? performance.now() : Date.now()) * 0.0022;
+        robe.position.y = 0.82 + Math.sin(t) * 0.06;
+        shoulders.position.y = 1.56 + Math.sin(t) * 0.06;
+        hood.position.y = 2.02 + Math.sin(t) * 0.06;
+        skull.position.y = 1.84 + Math.sin(t) * 0.06;
+        scythe.rotation.z = -0.12 + Math.sin(t * 0.8) * 0.04;
+      }
+    };
+    return { group: g, ctrl: ctrl };
   }
 
   function buildFarmSoilPlot(x, y, z) {
@@ -3917,6 +4091,7 @@
     buildWaystoneMonument: buildWaystoneMonument,
     buildUsableStallMesh: buildUsableStallMesh,
     buildFishingSpotGroup: buildFishingSpotGroup,
+    buildDeathReaperNpc: buildDeathReaperNpc,
     buildWoodenPierGroup: buildWoodenPierGroup,
     buildHarborShipGroup: buildHarborShipGroup,
     buildFarmSoilPlot: buildFarmSoilPlot,
