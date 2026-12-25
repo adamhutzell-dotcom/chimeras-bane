@@ -34,10 +34,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=20" defer></script>
+  <script src="js/GLTFLoader.js?v=21" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=20">
+  <link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -119,6 +119,8 @@
         <button class="hud-btn" type="button" id="btn-wiki">Wiki</button>
         <button class="hud-btn" type="button" id="btn-realms">Realms</button>
         <button class="hud-btn" type="button" id="btn-cam" title="Toggle 3rd / 1st Person (V)">3P Cam</button>
+        <button class="hud-btn" type="button" id="btn-gfx" title="Cycle Graphics Quality (4K Ultra / 2K High / Fast)">4K Ultra</button>
+        <button class="hud-btn" type="button" id="btn-sfx" title="Toggle 3D Sound & Ambience">🔊 SFX</button>
       </div>
       <div id="quest-pill" title="Open Quest Journal">📜 Awakening I: 0/4 Beasts · 0/2 Ore</div>
     </div>
@@ -586,11 +588,12 @@
     })(window);
   </script>
 
-  <!-- World Streaming, RPG Progression, Painterly PBR & 3D Models + Main Game Script (ZERO top-level THREE. calls!) -->
-  <script src="js/painterly-textures.js?v=20" defer></script>
-  <script src="js/organic-models.js?v=20" defer></script>
-  <script src="js/world-engine.js?v=20" defer></script>
-  <script src="js/rpg-systems.js?v=20" defer></script>
-  <script src="js/main.js?v=20" defer></script>
+  <!-- World Streaming, RPG Progression, Sound Engine, Painterly PBR & 3D Models + Main Game Script -->
+  <script src="js/sound-engine.js?v=21" defer></script>
+  <script src="js/painterly-textures.js?v=21" defer></script>
+  <script src="js/organic-models.js?v=21" defer></script>
+  <script src="js/world-engine.js?v=21" defer></script>
+  <script src="js/rpg-systems.js?v=21" defer></script>
+  <script src="js/main.js?v=21" defer></script>
 </body>
 </html>

@@ -392,6 +392,13 @@
     var comboResetTimer = 0;
     var lastFrameAt = 0;
     var audioCtx = null;
+    var camShake = 0;
+    var hitStopTimer = 0;
+    var gfxQuality = 'ultra';
+    try {
+      var savedGfx = localStorage.getItem('cb_gfx_quality');
+      if (savedGfx === 'ultra' || savedGfx === 'high' || savedGfx === 'fast') gfxQuality = savedGfx;
+    } catch (_) {}
 
     /* Input & Fluid Motion states */
     var keys = {};
@@ -982,6 +989,7 @@
     }
 
     function playTone(freq, dur, type, vol) {
+      if (window.SoundEngine && window.SoundEngine.isMuted && window.SoundEngine.isMuted()) return;
       try {
         if (!audioCtx) {
           var AC = window.AudioContext || window.webkitAudioContext;
@@ -996,6 +1004,14 @@
         o.connect(g); g.connect(audioCtx.destination);
         o.start(); o.stop(audioCtx.currentTime + (dur || 0.12));
       } catch (_) {}
+    }
+
+    function triggerCameraShake(amount) {
+      camShake = Math.min(0.65, Math.max(camShake, amount || 0.15));
+    }
+
+    function triggerHitStop(seconds) {
+      hitStopTimer = Math.max(hitStopTimer, Math.min(0.06, seconds || 0.024));
     }
 
     var toastTimer = null;
@@ -1022,6 +1038,11 @@
     }
 
     function flashDamage() {
+      if (window.SoundEngine) {
+        if (state.blocking) window.SoundEngine.shieldBlock();
+        else window.SoundEngine.playerHit();
+      }
+      triggerCameraShake(state.blocking ? 0.10 : 0.24);
       var f = document.getElementById('damage-flash');
       if (!f) return;
       f.style.opacity = '1';
@@ -1331,9 +1352,12 @@
         state.hp = state.maxHp;
         state.mp = state.maxMp;
         state.prayer = state.maxPrayer;
-        playTone(523, 0.14, 'triangle', 0.08);
-        setTimeout(function () { playTone(659, 0.16, 'triangle', 0.08); }, 110);
-        setTimeout(function () { playTone(784, 0.25, 'triangle', 0.09); }, 230);
+        if (window.SoundEngine) window.SoundEngine.levelUp();
+        else {
+          playTone(523, 0.14, 'triangle', 0.08);
+          setTimeout(function () { playTone(659, 0.16, 'triangle', 0.08); }, 110);
+          setTimeout(function () { playTone(784, 0.25, 'triangle', 0.09); }, 230);
+        }
         var capLabel = state.level >= MAX_HERO_LEVEL ? ' (MAX CAP 200!)' : (' (+' + tpEarned + ' TP)');
         showToast('LEVEL UP! Lv ' + state.level + '/200' + capLabel, 2600);
         spawnFloatText('LEVEL ' + state.level + '!', '#ffe06b');
@@ -1837,6 +1861,9 @@
       var nightMult = nightOn ? 1.18 : 1.0;
       var xpGain = Math.round(m.def.xp * (1 + (buffs.xpGain || 0) / 100) * nightMult);
       var goldGain = Math.round(m.def.gold * (1 + (buffs.goldFind || 0) / 100) * nightMult);
+      var isBossFoe = !!(m.def.boss || m.def.namedBoss);
+      if (window.SoundEngine) window.SoundEngine.monsterDeath(isBossFoe);
+      triggerCameraShake(isBossFoe ? 0.36 : 0.12);
       state.xp += xpGain;
       state.gold += goldGain;
       state.bestiaryKills[m.def.id] = (state.bestiaryKills[m.def.id] || 0) + 1;
@@ -2025,13 +2052,12 @@
 
       if (!renderer) {
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 900 ? 1.35 : 1.75));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
         if (THREE.ACESFilmicToneMapping) {
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
-          renderer.toneMappingExposure = 1.08;
+          renderer.toneMappingExposure = 1.12;
         }
         canvas.addEventListener('webglcontextlost', function (e) {
           e.preventDefault();
@@ -2041,6 +2067,7 @@
           initRendererAndCameraSafe();
         });
       }
+      applyGraphicsQuality(gfxQuality, true);
       renderer.setSize(w, h, false);
 
       if (!camera) {
@@ -2053,6 +2080,57 @@
       camera.rotation.order = 'YXZ';
       camera.rotation.z = 0;
       frameWeaponRig();
+    }
+
+    function syncAudioQualityButtons() {
+      var gb = document.getElementById('btn-gfx');
+      if (gb) {
+        gb.textContent = gfxQuality === 'ultra' ? '4K Ultra' : (gfxQuality === 'high' ? '2K High' : 'Fast');
+      }
+      var sb = document.getElementById('btn-sfx');
+      if (sb) {
+        var isM = window.SoundEngine && window.SoundEngine.isMuted && window.SoundEngine.isMuted();
+        sb.textContent = isM ? '🔇 Muted' : '🔊 SFX';
+      }
+    }
+
+    function applyGraphicsQuality(tier, silent) {
+      gfxQuality = (tier === 'ultra' || tier === 'high' || tier === 'fast') ? tier : 'ultra';
+      try { localStorage.setItem('cb_gfx_quality', gfxQuality); } catch (_) {}
+      var dpr = window.devicePixelRatio || 1;
+      var maxDpr = gfxQuality === 'ultra' ? 1.9 : (gfxQuality === 'high' ? 1.35 : 0.95);
+      if (renderer) {
+        renderer.setPixelRatio(Math.min(dpr, maxDpr));
+        renderer.shadowMap.enabled = gfxQuality !== 'fast';
+        renderer.shadowMap.needsUpdate = true;
+        if (THREE.ACESFilmicToneMapping) {
+          renderer.toneMappingExposure = gfxQuality === 'ultra' ? 1.12 : 1.08;
+        }
+      }
+      if (sunLight) {
+        sunLight.castShadow = gfxQuality !== 'fast';
+        var sSz = gfxQuality === 'ultra' ? 2048 : 1024;
+        if (sunLight.shadow && sunLight.shadow.mapSize && sunLight.shadow.mapSize.width !== sSz) {
+          sunLight.shadow.mapSize.width = sSz;
+          sunLight.shadow.mapSize.height = sSz;
+          if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
+        }
+      }
+      if (window.PainterlyArt && window.PainterlyArt.applyTextureAnisotropy) {
+        var maxA = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
+        var targetA = gfxQuality === 'ultra' ? Math.min(16, maxA) : (gfxQuality === 'high' ? Math.min(8, maxA) : 2);
+        window.PainterlyArt.applyTextureAnisotropy(targetA);
+      }
+      syncAudioQualityButtons();
+      if (!silent) {
+        var lbl = gfxQuality === 'ultra' ? '4K Ultra (2048px Shadows · 16x Anisotropy)' : (gfxQuality === 'high' ? '2K High (Balanced)' : 'Fast Mode (Max Mobile FPS)');
+        showToast('⚙️ Graphics Quality: ' + lbl, 2400);
+      }
+    }
+
+    function cycleGraphicsQuality() {
+      var next = gfxQuality === 'ultra' ? 'high' : (gfxQuality === 'high' ? 'fast' : 'ultra');
+      applyGraphicsQuality(next, false);
     }
 
     function frameWeaponRig() {
@@ -2293,7 +2371,8 @@
         state.inventory.push(it);
         showToast('Picked up ' + it.name + '!');
       }
-      playTone(720, 0.12, 'triangle', 0.06);
+      if (window.SoundEngine) window.SoundEngine.lootChime(it.rarity || 'common');
+      else playTone(720, 0.12, 'triangle', 0.06);
       if (drop.labelEl && drop.labelEl.parentNode) drop.labelEl.parentNode.removeChild(drop.labelEl);
       worldGroup.remove(drop.group);
       groundDrops = groundDrops.filter(function (d) { return d !== drop; });
@@ -3061,33 +3140,36 @@
 
       hemiLight = new THREE.HemisphereLight(0xbbe0ff, 0x455c38, 0.88);
       scene.add(hemiLight);
-      sunLight = new THREE.DirectionalLight(0xfff0d2, 1.32);
+      sunLight = new THREE.DirectionalLight(0xfff0d2, 1.34);
       sunLight.position.set(36, 44, 32);
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 1024;
-      sunLight.shadow.mapSize.height = 1024;
-      sunLight.shadow.camera.near = 5;
-      sunLight.shadow.camera.far = 140;
-      sunLight.shadow.camera.left = -28;
-      sunLight.shadow.camera.right = 28;
-      sunLight.shadow.camera.top = 28;
-      sunLight.shadow.camera.bottom = -28;
-      sunLight.shadow.bias = -0.0005;
-      sunLight.shadow.normalBias = 0.03;
+      sunLight.castShadow = gfxQuality !== 'fast';
+      var shadowRes = gfxQuality === 'ultra' ? 2048 : 1024;
+      sunLight.shadow.mapSize.width = shadowRes;
+      sunLight.shadow.mapSize.height = shadowRes;
+      sunLight.shadow.camera.near = 4;
+      sunLight.shadow.camera.far = 160;
+      sunLight.shadow.camera.left = -36;
+      sunLight.shadow.camera.right = 36;
+      sunLight.shadow.camera.top = 36;
+      sunLight.shadow.camera.bottom = -36;
+      sunLight.shadow.bias = -0.00045;
+      sunLight.shadow.normalBias = 0.032;
       scene.add(sunLight);
       scene.add(sunLight.target);
-      rimLight = new THREE.DirectionalLight(0x9fc2ea, 0.38);
+      rimLight = new THREE.DirectionalLight(0x9fc2ea, 0.42);
       rimLight.position.set(-32, 24, -40);
       scene.add(rimLight);
 
-      // Fixed pool of dynamic PointLights (prevents runtime shader recompilation stalls)
-      poolLights.portal = new THREE.PointLight(0x88ccff, 1.35, 24, 1.8);
+      // Fixed pool of 4 warm flickering village/shop/campfire PointLights + portal & combat flash lights
+      poolLights.portal = new THREE.PointLight(0x88ccff, 1.4, 26, 1.7);
       poolLights.lanterns = [
-        new THREE.PointLight(0xffa447, 1.25, 16, 1.8),
-        new THREE.PointLight(0xffa447, 1.25, 16, 1.8)
+        new THREE.PointLight(0xffa447, 1.35, 19, 1.7),
+        new THREE.PointLight(0xff9e3b, 1.35, 19, 1.7),
+        new THREE.PointLight(0xffae52, 1.25, 18, 1.7),
+        new THREE.PointLight(0xff9636, 1.25, 18, 1.7)
       ];
-      poolLights.flash = new THREE.PointLight(0xff8c42, 0, 18, 1.6);
-      scene.add(poolLights.portal, poolLights.lanterns[0], poolLights.lanterns[1], poolLights.flash);
+      poolLights.flash = new THREE.PointLight(0xff8c42, 0, 20, 1.5);
+      scene.add(poolLights.portal, poolLights.lanterns[0], poolLights.lanterns[1], poolLights.lanterns[2], poolLights.lanterns[3], poolLights.flash);
 
       if (window.OrganicModels && window.OrganicModels.buildHeroCharacterMesh) {
         heroCtrl = window.OrganicModels.buildHeroCharacterMesh();
@@ -3152,7 +3234,8 @@
       comboResetTimer = 1.45;
       state.slashAnim = 1.0;
 
-      playTone(state.slashType === 2 ? 245 : 190, 0.11, 'sawtooth', 0.055);
+      if (window.SoundEngine) window.SoundEngine.swordSwing(state.slashType);
+      else playTone(state.slashType === 2 ? 245 : 190, 0.11, 'sawtooth', 0.055);
       if (window.CoopNet && window.CoopNet.isConnected()) window.CoopNet.sendEvent('slash', {});
 
       if (heroCtrl && heroCtrl.ctrl) {
@@ -3221,7 +3304,9 @@
       state.slashType = 2;
       state.slashAnim = 1.0;
       if (heroCtrl && heroCtrl.ctrl) heroCtrl.ctrl.setState('Attack', 1.2);
-      playTone(145, 0.24, 'sawtooth', 0.08);
+      if (window.SoundEngine) window.SoundEngine.swordSwing(2);
+      else playTone(145, 0.24, 'sawtooth', 0.08);
+      triggerCameraShake(0.28);
       triggerFlashLight(playerPos.x, playerPos.y - 0.2, playerPos.z, 0xfbbf24, 2.5, 0.4);
 
       var ringMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
@@ -3248,6 +3333,7 @@
           hitCount++;
         }
       }
+      if (hitCount > 0) triggerHitStop(0.038);
       spawnFloatText(hitCount > 0 ? 'HEAVY CLEAVE!' : 'CLEAVE', '#fbbf24');
       updateHUD();
     }
@@ -3468,7 +3554,9 @@
         m.enraged = true;
         m.specialTimer = Math.min(m.specialTimer || 1.5, 0.8);
         spawnPainterlyBurst(m.group.position.x, m.group.position.y + 1.8 * m.def.scale, m.group.position.z, '#ef4444', 16, 3.6);
-        playTone(110, 0.38, 'sawtooth', 0.09);
+        if (window.SoundEngine) window.SoundEngine.monsterRoar(true);
+        else playTone(110, 0.38, 'sawtooth', 0.09);
+        triggerCameraShake(0.32);
         showToast('🔥 ' + m.def.name + ' ENRAGES! (+25% ATK & faster strikes!)', 3200);
         spawnFloatText('🔥 ENRAGED!', '#ef4444');
       }
@@ -3476,8 +3564,11 @@
       if ((buffs.lifesteal || 0) > 0) {
         state.hp = Math.min(state.maxHp, state.hp + Math.round(dmg * buffs.lifesteal / 100));
       }
-      spawnPainterlyBurst(m.group.position.x, m.group.position.y + 1.1 * m.def.scale, m.group.position.z, isCrit ? '#ffe06b' : '#ff8a65', isCrit ? 10 : 6, 3.2);
-      playTone(isCrit ? 420 : 280, 0.1, 'square', 0.05);
+      spawnPainterlyBurst(m.group.position.x, m.group.position.y + 1.1 * m.def.scale, m.group.position.z, isCrit ? '#ffe06b' : '#ff8a65', isCrit ? 12 : 6, isCrit ? 3.8 : 3.2);
+      if (window.SoundEngine) window.SoundEngine.swordHit(isCrit, rawBase > buffs.atk * 1.45);
+      else playTone(isCrit ? 420 : 280, 0.1, 'square', 0.05);
+      triggerHitStop(isCrit ? 0.044 : 0.018);
+      triggerCameraShake(isCrit ? 0.22 : 0.08);
       spawnFloatText((isCrit ? 'CRIT ' : '') + '-' + dmg, isCrit ? '#ffe06b' : '#fff', window.innerWidth * (0.44 + Math.random() * 0.12), window.innerHeight * 0.4);
 
       if (m.hp <= 0) killMonster(m);
@@ -3544,7 +3635,9 @@
         }
       }
       spawnPainterlyBurst(ore.x, ore.y + 0.8, ore.z, '#38bdf8', 12, 2.0);
-      playTone(760, 0.14, 'triangle', 0.07);
+      if (window.SoundEngine) window.SoundEngine.mineHit();
+      else playTone(760, 0.14, 'triangle', 0.07);
+      triggerCameraShake(0.08);
       spawnFloatText('+' + amt + ' ' + (ore.tierName || 'Iron') + ' Ore', '#38bdf8');
       advanceQuest('mine', 1, state.realm);
       maybeSpawnGatheringMimic('Ore Vein', ore.x, ore.z);
@@ -3578,7 +3671,9 @@
       state.logsByTier[logSpec.id] = (state.logsByTier[logSpec.id] || 0) + yieldAmt;
       state.xp += 4 + reqAxe * 3;
       spawnPainterlyBurst(tr.x, tr.y + 2.4, tr.z, REALMS[state.realm].tree, 7, 1.4);
-      playTone(135, 0.12, 'triangle', 0.07);
+      if (window.SoundEngine) window.SoundEngine.chopHit();
+      else playTone(135, 0.12, 'triangle', 0.07);
+      triggerCameraShake(0.07);
       spawnFloatText('+' + yieldAmt + ' ' + (logSpec.name || 'Log'), '#c2f970');
       checkLevelUp();
       if (tr.hp <= 0) {
@@ -3657,8 +3752,11 @@
         showToast('Fishing Level Up -> Lv ' + state.skills.fishing.level + '!', 2400);
       }
       if (spot) spawnPainterlyBurst(spot.x, spot.y + 0.35, spot.z, critHits > 0 ? '#fde047' : '#67e8f9', 16, 2.2);
-      playTone(critHits > 0 ? 740 : 587, 0.14, 'sine', 0.08);
-      setTimeout(function () { playTone(critHits > 0 ? 1046 : 880, 0.18, 'triangle', 0.08); }, 95);
+      if (window.SoundEngine) window.SoundEngine.fishCatch();
+      else {
+        playTone(critHits > 0 ? 740 : 587, 0.14, 'sine', 0.08);
+        setTimeout(function () { playTone(critHits > 0 ? 1046 : 880, 0.18, 'triangle', 0.08); }, 95);
+      }
       var qtyStr = catchQty > 1 ? (' x' + catchQty) : '';
       spawnFloatText((critHits > 0 ? '⚡ CRIT CATCH: ' : '🎣 Caught ') + caught.name + qtyStr + '!', critHits > 0 ? '#fde047' : '#67e8f9');
       showToast((critHits > 0 ? '⚡ Critical Catch! ' : 'Caught ') + caught.name + qtyStr + '! (+' + xpAmt + ' Fishing XP)', 2400);
@@ -3994,15 +4092,19 @@
         state.hp = Math.min(state.maxHp, state.hp + heal);
         triggerFlashLight(playerPos.x, playerPos.y - 0.3, playerPos.z, 0x5eead4, 2.0, 0.38);
         spawnPainterlyBurst(playerPos.x, playerPos.y - 0.6, playerPos.z, '#4ade80', 14, 1.8);
-        playTone(620, 0.22, 'sine', 0.08);
+        if (window.SoundEngine) window.SoundEngine.spellCast('heal');
+        else playTone(620, 0.22, 'sine', 0.08);
         spawnFloatText('+' + heal + ' HP', '#4ade80');
         updateHUD();
         return;
       }
 
+      if (window.SoundEngine) window.SoundEngine.spellCast(idx === 0 ? 'fire' : 'arcane');
+      triggerCameraShake(0.14);
+
       if (idx === 1) {
         // Frost Nova AoE + expanding painterly ice ring
-        playTone(540, 0.22, 'triangle', 0.07);
+        if (!window.SoundEngine) playTone(540, 0.22, 'triangle', 0.07);
         triggerFlashLight(playerPos.x, playerPos.y - 0.2, playerPos.z, 0x7dd3fc, 2.5, 0.45);
         var ringMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
         var frostRing = new THREE.Mesh(new THREE.RingGeometry(0.5, 1.15, 28), ringMat);
@@ -4472,6 +4574,12 @@
         return;
       }
 
+      // Tactile AA combat hit-stop (brief 18-45ms impact freeze on sword/crit hits)
+      if (hitStopTimer > 0) {
+        hitStopTimer = Math.max(0, hitStopTimer - dt);
+        dt *= 0.08;
+      }
+
       // Cooldowns, combo decay, regen, active potion buffs & Prayer Spirit drain
       state.hp = Math.min(state.maxHp, state.hp + (buffs.hpRegen || 0) * dt);
       state.mp = Math.min(state.maxMp, state.mp + (buffs.mpRegen || 0) * dt);
@@ -4653,9 +4761,43 @@
         camera.rotation.z = 0;
       }
 
-      // Dynamic Day / Night cycle progression & atmospheric lighting
+      // Smooth decaying combat camera shake / recoil
+      if (camShake > 0.002) {
+        var sk = camShake * camShake * 0.45;
+        camera.position.x += (Math.random() - 0.5) * sk;
+        camera.position.y += (Math.random() - 0.5) * sk * 0.85;
+        camera.rotation.x += (Math.random() - 0.5) * sk * 0.18;
+        camShake = Math.max(0, camShake - dt * 2.8);
+      } else {
+        camShake = 0;
+      }
+
+      // Surface-aware 3D footsteps (bridge wood, cobblestone plaza, water splash, sand/snow, grass)
+      var nearSettlement = false;
+      if (window.WorldEngine && window.WorldEngine.getPoiSpecs) {
+        var rPois = window.WorldEngine.getPoiSpecs(state.realm) || [];
+        for (var spI = 0; spI < rPois.length; spI++) {
+          if (Math.hypot(playerPos.x - rPois[spI].x, playerPos.z - rPois[spI].z) < (rPois[spI].r || 24) + 12) {
+            nearSettlement = true; break;
+          }
+        }
+      }
+      if (state.realm === 0 && Math.hypot(playerPos.x, playerPos.z) < 34) nearSettlement = true;
+      if (window.SoundEngine && grounded && curSpeed > 1.25) {
+        var stepSurf = 'grass';
+        var onBr = window.WorldEngine && window.WorldEngine.getBridgeDeckElevation && window.WorldEngine.getBridgeDeckElevation(playerPos.x, playerPos.z, state.realm);
+        if (onBr) stepSurf = 'wood';
+        else if (footC < getRealmWaterLevel() + 0.14) stepSurf = 'water';
+        else if (nearSettlement) stepSurf = 'stone';
+        else if (state.realm === 2) stepSurf = 'sand';
+        else if (state.realm === 3) stepSurf = 'snow';
+        window.SoundEngine.footstep(stepSurf, isRunningNow);
+      }
+
+      // Dynamic Day / Night cycle progression & cinematic golden-hour atmospheric lighting
       state.worldTime = ((typeof state.worldTime === 'number' && isFinite(state.worldTime) ? state.worldTime : 0.16) + dt / DAY_CYCLE_SECONDS) % 1.0;
       var phaseInfo = getDayPhaseInfo();
+      if (window.SoundEngine) window.SoundEngine.setBiome(state.realm, phaseInfo.isNight, nearSettlement);
       if (phaseInfo.isNight !== lastNightState) {
         lastNightState = phaseInfo.isNight;
         if (phaseInfo.isNight) {
@@ -4668,6 +4810,8 @@
       }
       var curRealm = REALMS[state.realm] || REALMS[0];
       var nf = phaseInfo.nightFactor;
+      // Golden-hour factor peaks smoothly at dawn & sunset transitions (nf around 0.25..0.65)
+      var goldenFactor = Math.max(0, 1 - Math.abs(nf - 0.38) / 0.36);
       if (skyDomeGroup && skyDomeGroup.userData && skyDomeGroup.userData.setNightBlend) {
         skyDomeGroup.userData.setNightBlend(nf);
       }
@@ -4676,24 +4820,39 @@
         var sunY = 26 + Math.max(-10, Math.sin(sunAng) * 28);
         sunLight.position.set(playerPos.x + Math.cos(sunAng) * 40, playerPos.y + Math.max(18, sunY), playerPos.z + 30);
         sunLight.target.position.set(playerPos.x, playerPos.y - 1.75, playerPos.z);
-        sunLight.intensity = 1.32 * phaseInfo.sunMult;
-        sunLight.color.setHex(lerpColorHex(0xfff0d2, 0x6f86c8, nf));
+        sunLight.intensity = (1.34 + goldenFactor * 0.18) * phaseInfo.sunMult;
+        var dayToNightSun = lerpColorHex(0xfff2d6, 0x6f86c8, nf);
+        sunLight.color.setHex(lerpColorHex(dayToNightSun, 0xff9b4a, goldenFactor * 0.58));
       }
       if (hemiLight) {
-        hemiLight.intensity = 0.88 * phaseInfo.hemiMult;
+        hemiLight.intensity = 0.90 * phaseInfo.hemiMult;
         var baseSkyHex = parseInt(String(curRealm.sky || '#87ceeb').replace('#', ''), 16) || 0x87ceeb;
-        hemiLight.color.setHex(lerpColorHex(baseSkyHex, 0x1b2546, nf * 0.85));
+        var skyTint = lerpColorHex(baseSkyHex, 0xffb878, goldenFactor * 0.28);
+        hemiLight.color.setHex(lerpColorHex(skyTint, 0x1b2546, nf * 0.84));
       }
       if (scene && scene.fog) {
         var baseFogHex = parseInt(String(curRealm.fog || '#a9cde0').replace('#', ''), 16) || 0xa9cde0;
-        var dynFogHex = lerpColorHex(baseFogHex, 0x0d1328, nf * 0.84);
+        var fogWarm = lerpColorHex(baseFogHex, 0xd99b6a, goldenFactor * 0.34);
+        var dynFogHex = lerpColorHex(fogWarm, 0x0d1328, nf * 0.84);
         scene.fog.color.setHex(dynFogHex);
         if (scene.background && scene.background.setHex) scene.background.setHex(dynFogHex);
       }
-      if (poolLights.lanterns && poolLights.lanterns.length >= 2 && state.realm === 0) {
-        var lanternI = 1.15 + nf * 1.65;
-        poolLights.lanterns[0].intensity = lanternI;
-        poolLights.lanterns[1].intensity = lanternI;
+      if (poolLights.lanterns && poolLights.lanterns.length >= 2) {
+        var lanternBase = (nearSettlement ? 1.35 : 0.45) + nf * (nearSettlement ? 2.1 : 1.15);
+        for (var li = 0; li < poolLights.lanterns.length; li++) {
+          var flk = 0.92 + Math.sin(animTime * (5.2 + li * 1.3) + li * 2.1) * 0.08;
+          poolLights.lanterns[li].intensity = gfxQuality === 'fast' ? 0 : (lanternBase * flk);
+          if (state.realm !== 0 && nearSettlement) {
+            var aOff = li * (Math.PI * 0.5) + 0.4;
+            var lx = playerPos.x + Math.cos(aOff) * 9.5;
+            var lz = playerPos.z + Math.sin(aOff) * 9.5;
+            poolLights.lanterns[li].position.set(lx, getTerrainHeight(lx, lz) + 3.2, lz);
+          } else if (state.realm === 0 && li >= 2) {
+            var hx = li === 2 ? -14.5 : 14.5;
+            var hz = li === 2 ? -3.5 : 4.5;
+            poolLights.lanterns[li].position.set(hx, getTerrainHeight(hx, hz) + 3.4, hz);
+          }
+        }
       }
 
       stepEnvironmentFX();
@@ -9200,6 +9359,22 @@
       bindSingleTap(document.getElementById('btn-wiki'), function () { openModal('wiki'); });
       bindSingleTap(document.getElementById('btn-realms'), function () { openModal('realms'); });
       bindSingleTap(document.getElementById('btn-cam'), toggleCameraMode);
+      bindSingleTap(document.getElementById('btn-gfx'), cycleGraphicsQuality);
+      bindSingleTap(document.getElementById('btn-sfx'), function () {
+        if (window.SoundEngine) {
+          var mutedNow = window.SoundEngine.toggleMute();
+          syncAudioQualityButtons();
+          showToast(mutedNow ? '🔇 3D Sound & Ambience Muted' : '🔊 3D Sound & Biome Ambience Enabled', 1800);
+        }
+      });
+      syncAudioQualityButtons();
+      var unlockAudioOnce = function () {
+        if (window.SoundEngine && window.SoundEngine.unlock) window.SoundEngine.unlock();
+        window.removeEventListener('pointerdown', unlockAudioOnce);
+        window.removeEventListener('keydown', unlockAudioOnce);
+      };
+      window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+      window.addEventListener('keydown', unlockAudioOnce, { passive: true });
       bindSingleTap(document.getElementById('modal-close'), function () {
         if (performance.now() - modalOpenedAt < 220) return;
         closeModal();

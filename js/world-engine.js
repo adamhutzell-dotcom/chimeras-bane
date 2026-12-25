@@ -630,7 +630,9 @@
       side: leafAlpha ? THREE.DoubleSide : THREE.FrontSide
     });
     var bushMat = OM.makePainterlyMat({ color: new THREE.Color(realm.tree).multiplyScalar(1.05), map: leafAlpha || null, alphaTest: leafAlpha ? 0.32 : 0, roughness: 0.88, side: THREE.DoubleSide });
-    var rockTex = PA && PA.makeRockTextures ? PA.makeRockTextures(2, 2) : (PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(2, 2) : {});
+    var rockTex = (rIdx === 0 || rIdx === 1 || rIdx === 5) && PA && PA.makeMossyRockTextures
+      ? PA.makeMossyRockTextures(2, 2)
+      : (PA && PA.makeRockTextures ? PA.makeRockTextures(2, 2) : (PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(2, 2) : {}));
     var rockMat = OM.makePainterlyMat({
       color: (rIdx === 4 ? 0x4b4244 : rIdx === 3 ? 0xcfd8e3 : 0xa5a29a),
       map: rockTex.map || null,
@@ -661,19 +663,27 @@
       };
     }
 
-    // Reflective water / magma surface material
-    var waterCol = rIdx === 4 ? 0xd93814 : (rIdx === 3 ? 0x99d6f2 : (rIdx === 5 ? 0x2b4032 : (rIdx === 8 ? 0x3b185f : (rIdx === 9 ? 0x1b2654 : 0x284e57))));
-    var waterMat = new THREE.MeshStandardMaterial({
+    // Reflective physical water / glowing magma surface material (reflects 4K Poly Haven HDRI skies!)
+    var waterCol = rIdx === 4 ? 0xd93814 : (rIdx === 3 ? 0x99d6f2 : (rIdx === 5 ? 0x2b4032 : (rIdx === 8 ? 0x3b185f : (rIdx === 9 ? 0x1b2654 : 0x1f5c6b))));
+    var WaterMatCtor = (rIdx !== 4 && THREE.MeshPhysicalMaterial) ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+    var waterMatOpts = {
       color: waterCol,
       normalMap: PA && PA.makeWaterNormalMap ? PA.makeWaterNormalMap() : null,
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      roughness: rIdx === 3 ? 0.06 : 0.12,
-      metalness: rIdx === 3 ? 0.38 : 0.25,
-      emissive: rIdx === 4 ? 0xff4500 : (rIdx === 6 ? 0x3b82f6 : (rIdx === 8 ? 0x7e22ce : 0x000000)),
-      emissiveIntensity: rIdx === 4 ? 0.85 : (rIdx === 6 || rIdx === 8 ? 0.28 : 0),
+      normalScale: new THREE.Vector2(0.62, 0.62),
+      roughness: rIdx === 4 ? 0.35 : (rIdx === 3 ? 0.04 : 0.07),
+      metalness: rIdx === 4 ? 0.1 : (rIdx === 3 ? 0.45 : 0.32),
+      envMapIntensity: rIdx === 4 ? 0.6 : 1.65,
+      emissive: rIdx === 4 ? 0xff4500 : (rIdx === 6 ? 0x3b82f6 : (rIdx === 8 ? 0x7e22ce : 0x0a2530)),
+      emissiveIntensity: rIdx === 4 ? 0.92 : (rIdx === 6 || rIdx === 8 ? 0.32 : 0.14),
       transparent: rIdx !== 4,
-      opacity: rIdx === 4 ? 1.0 : 0.86
-    });
+      opacity: rIdx === 4 ? 1.0 : 0.84
+    };
+    if (WaterMatCtor === THREE.MeshPhysicalMaterial) {
+      waterMatOpts.clearcoat = 0.92;
+      waterMatOpts.clearcoatRoughness = 0.06;
+      waterMatOpts.reflectivity = 0.95;
+    }
+    var waterMat = new WaterMatCtor(waterMatOpts);
 
     // Build shared reusable low-poly geometries for instancing (bushes, logs, rocks, tufts)
     var bushGeo = new THREE.IcosahedronGeometry(0.95, 1);
@@ -1068,13 +1078,30 @@
           activeFishingSpots.push(fObj);
         }
       }
-      // Guarantee accessible fishing pier spot in center creek bank chunk
+      // Guarantee accessible fishing pier spot + 4K Poly Haven wooden pier in center creek bank chunk
       if (cx === Math.round(getCreekCenterX(-14, rIdx) / CHUNK_SIZE) && cz === 0) {
         var pierX = getCreekCenterX(-16, rIdx) - 3.8, pierZ = -16;
         var pSpot = OM.buildFishingSpotGroup ? OM.buildFishingSpotGroup('net', 77) : new THREE.Group();
         pSpot.position.set(pierX, waterLv + 0.04, pierZ);
         cg.add(pSpot);
+        if (OM.buildWoodenPierGroup) {
+          cg.add(OM.buildWoodenPierGroup(pierX - 3.6, waterLv, pierZ, Math.PI * 0.5));
+        }
         activeFishingSpots.push({ id: 'fs_pier_net', methodId: 'net', x: pierX, y: waterLv, z: pierZ, group: pSpot, chunkKey: key });
+      }
+      // Place 4K Poly Haven harbor ship & shoreline wooden pier on major ponds in non-volcanic realms
+      if (rIdx !== 4) {
+        var rPonds = getPondSpecs(rIdx);
+        for (var hpi = 0; hpi < rPonds.length; hpi++) {
+          var hpd = rPonds[hpi];
+          if (Math.round(hpd.x / CHUNK_SIZE) !== cx || Math.round(hpd.z / CHUNK_SIZE) !== cz) continue;
+          if (OM.buildWoodenPierGroup) {
+            cg.add(OM.buildWoodenPierGroup(hpd.x - hpd.r * 0.78, waterLv, hpd.z, Math.PI * 0.5));
+          }
+          if (hpd.r >= 22 && OM.buildHarborShipGroup) {
+            cg.add(OM.buildHarborShipGroup(hpd.x + hpd.r * 0.2, waterLv, hpd.z + hpd.r * 0.12, hpi * 1.4 + 0.6));
+          }
+        }
       }
 
       // Helper to check if point sits inside pond, creek, or village center

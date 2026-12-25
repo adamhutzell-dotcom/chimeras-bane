@@ -2914,12 +2914,13 @@
       roughnessMap: sTex.roughnessMap || null,
       roughness: sTex.roughnessMap ? 1.0 : 0.92
     });
+    var slateTex = PA && PA.makeSlateRoofTextures ? PA.makeSlateRoofTextures(2, 2) : null;
     var roofMat = makePainterlyMat({
       color: cfg.roofTint || 0xffffff,
-      map: cTex.roofMap || null,
-      normalMap: cTex.roofNormal || null,
-      roughnessMap: cTex.roofRough || null,
-      roughness: cTex.roofRough ? 1.0 : 0.85
+      map: (slateTex && slateTex.map) || cTex.roofMap || null,
+      normalMap: (slateTex && slateTex.normalMap) || cTex.roofNormal || null,
+      roughnessMap: (slateTex && slateTex.roughnessMap) || cTex.roofRough || null,
+      roughness: ((slateTex && slateTex.roughnessMap) || cTex.roofRough) ? 1.0 : 0.85
     });
     var timberMat = makePainterlyMat({
       color: 0xffffff,
@@ -3139,6 +3140,17 @@
         g.add(br);
       });
     });
+    loadCachedGltf('assets/ph/glb/modular_fort_01.glb?v=21', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      [[-11.8, 22.8, 0], [11.8, 22.8, Math.PI]].forEach(function (pt) {
+        var ft = gltf.scene.clone();
+        normalizeGlbToHeight(ft, 4.6, true);
+        ft.position.set(pt[0], 0.0, pt[1]);
+        ft.rotation.y = pt[2];
+        ft.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        g.add(ft);
+      });
+    });
 
     // Interior Citadel Courtyard Buildings (NW Barracks, NE Blacksmith Hall, SE Royal Tavern)
     g.add(buildTownGuildHouse(-12.4, -12.2, 0.35, 'barracks', tint));
@@ -3303,7 +3315,10 @@
     };
 
     // 4K Poly Haven Gothic Chandelier inside ceiling + exterior medieval wooden door lantern + warm glow
-    placeInterior('assets/ph/glb/Chandelier_02.glb?v=20', 0.92, 0, H - 0.96, 0.35, 0);
+    var chandUrl = (shopType === 'chapel' || shopType === 'tavern')
+      ? 'assets/ph/glb/Chandelier_01.glb?v=21'
+      : 'assets/ph/glb/Chandelier_02.glb?v=20';
+    placeInterior(chandUrl, 0.96, 0, H - 0.96, 0.35, 0);
     placeInterior('assets/ph/glb/wooden_lantern_01.glb?v=20', 0.48, -1.78, 2.38, D * 0.5 + 0.14, 0);
     placeInterior('assets/ph/glb/wooden_lantern_01.glb?v=20', 0.48, 1.78, 2.38, D * 0.5 + 0.14, 0);
     var PA = global.PainterlyArt;
@@ -3330,7 +3345,7 @@
       placeInterior('assets/ph/glb/wine_bottles_01.glb?v=19', 0.42, 0.55, 1.12, -1.55, 0.2);
       placeInterior('assets/ph/glb/jug_01.glb?v=20', 0.36, -0.45, 1.12, -1.55, -0.3);
       placeInterior('assets/ph/glb/wooden_barrels_01.glb?v=20', 1.05, -3.05, 0.08, -2.1, 0.4);
-      placeInterior('assets/ph/glb/Barrel_01.glb?v=19', 0.92, 3.1, 0.08, -2.2, -0.3);
+      placeInterior('assets/ph/glb/GothicBed_01.glb?v=21', 1.75, 2.75, 0.08, -1.95, -Math.PI * 0.5);
       placeInterior('assets/ph/glb/round_wooden_table_01.glb?v=19', 0.85, -2.35, 0.08, 1.1, 0);
       placeInterior('assets/ph/glb/wooden_bowl_01.glb?v=20', 0.22, -2.35, 0.93, 1.1, 0.2);
       placeInterior('assets/ph/glb/wooden_stool_02.glb?v=20', 0.58, -1.35, 0.08, 1.15, 0.1);
@@ -3341,8 +3356,9 @@
       placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0, 0.08, -1.55, 0);
       placeInterior('assets/ph/glb/GothicCabinet_01.glb?v=19', 2.25, -3.1, 0.08, -1.8, Math.PI * 0.5);
       placeInterior('assets/ph/glb/wooden_display_shelves_01.glb?v=20', 1.95, 3.1, 0.08, -1.75, -Math.PI * 0.5);
-      placeInterior('assets/ph/glb/wine_bottles_01.glb?v=19', 0.40, -0.35, 1.12, -1.55, 0);
-      placeInterior('assets/ph/glb/wooden_bowl_01.glb?v=20', 0.22, 0.45, 1.12, -1.55, 0.4);
+      placeInterior('assets/ph/glb/book_encyclopedia_set_01.glb?v=21', 0.34, 0.12, 1.12, -1.55, 0.15);
+      placeInterior('assets/ph/glb/wine_bottles_01.glb?v=19', 0.40, -0.45, 1.12, -1.55, 0);
+      placeInterior('assets/ph/glb/wooden_bowl_01.glb?v=20', 0.22, 0.58, 1.12, -1.55, 0.4);
       placeInterior('assets/ph/glb/wicker_basket_01.glb?v=20', 0.62, -2.85, 0.08, 0.45, 0.3);
       placeInterior('assets/ph/glb/jug_01.glb?v=20', 0.36, 2.75, 0.08, 0.55, -0.2);
       placeInterior('assets/ph/glb/potted_plant_02.glb?v=19', 1.15, 3.0, 0.08, 1.6, 0);
@@ -3352,6 +3368,7 @@
       var altar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.02, 1.25), m.stone);
       altar.position.set(0, 0.54, -2.2);
       g.add(altar);
+      placeInterior('assets/ph/glb/book_encyclopedia_set_01.glb?v=21', 0.34, 0.58, 1.06, -1.95, -0.2);
       placeInterior('assets/ph/models/brass_candleholders/brass_candleholders.gltf', 0.62, -1.1, 1.05, -2.1, 0);
       placeInterior('assets/ph/models/brass_candleholders/brass_candleholders.gltf', 0.62, 1.1, 1.05, -2.1, 0);
       placeInterior('assets/ph/glb/wooden_table_02.glb?v=19', 0.65, -2.3, 0.08, 0.8, 0);
@@ -3363,11 +3380,12 @@
       placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0, 0.08, -1.55, 0);
       placeInterior('assets/ph/glb/antique_katana_01.glb?v=20', 1.08, 0.45, 1.12, -1.52, 1.57);
       placeInterior('assets/ph/glb/wooden_hammer_01.glb?v=20', 0.42, -0.52, 1.12, -1.52, 0.5);
+      placeInterior('assets/ph/glb/book_encyclopedia_set_01.glb?v=21', 0.34, 0.0, 1.12, -1.52, 0.1);
       placeInterior('assets/ph/glb/wooden_display_shelves_01.glb?v=20', 1.98, -3.1, 0.08, -1.7, Math.PI * 0.5);
       placeInterior('assets/ph/glb/GothicCabinet_01.glb?v=19', 2.25, 3.1, 0.08, -1.7, -Math.PI * 0.5);
       placeInterior('assets/ph/glb/wooden_barrels_01.glb?v=20', 1.02, -3.05, 0.08, 1.45, 0.2);
       placeInterior('assets/ph/glb/wicker_basket_01.glb?v=20', 0.62, -2.15, 0.08, 1.65, 0.5);
-      placeInterior('assets/ph/glb/wooden_bowl_01.glb?v=20', 0.22, 0.0, 1.12, -1.52, 0);
+      placeInterior('assets/ph/glb/wooden_bowl_01.glb?v=20', 0.22, -0.15, 1.12, -1.35, 0);
       placeInterior('assets/ph/glb/jug_01.glb?v=20', 0.34, 2.35, 0.08, 0.35, -0.4);
       placeInterior('assets/ph/models/treasure_chest/treasure_chest.gltf', 0.72, 2.9, 0.08, 1.4, -0.6);
     }
@@ -3833,6 +3851,42 @@
     return null;
   }
 
+  function buildWoodenPierGroup(x, waterLv, z, rotY) {
+    var g = new THREE.Group();
+    g.position.set(x || 0, (waterLv || -0.35) - 0.12, z || 0);
+    g.rotation.y = rotY || 0;
+    loadCachedGltf('assets/ph/glb/modular_wooden_pier.glb?v=21', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      var pier = gltf.scene.clone();
+      normalizeGlbToHeight(pier, 2.35, true);
+      pier.position.y -= 0.72;
+      pier.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.add(pier);
+    });
+    loadCachedGltf('assets/ph/glb/wooden_lantern_01.glb?v=20', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      var lt = gltf.scene.clone();
+      normalizeGlbToHeight(lt, 0.52, true);
+      lt.position.set(0.8, 1.35, 1.4);
+      g.add(lt);
+    });
+    return g;
+  }
+
+  function buildHarborShipGroup(x, waterLv, z, rotY) {
+    var g = new THREE.Group();
+    g.position.set(x || 0, (waterLv || -0.35) - 0.55, z || 0);
+    g.rotation.y = rotY || 0;
+    loadCachedGltf('assets/ph/glb/ship_pinnace.glb?v=21', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      var ship = gltf.scene.clone();
+      normalizeGlbToHeight(ship, 12.5, true);
+      ship.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.add(ship);
+    });
+    return g;
+  }
+
   global.OrganicModels = {
     sculptOrganicGeo: sculptOrganicGeo,
     buildVariableTube: buildVariableTube,
@@ -3861,6 +3915,8 @@
     buildWaystoneMonument: buildWaystoneMonument,
     buildUsableStallMesh: buildUsableStallMesh,
     buildFishingSpotGroup: buildFishingSpotGroup,
+    buildWoodenPierGroup: buildWoodenPierGroup,
+    buildHarborShipGroup: buildHarborShipGroup,
     buildFarmSoilPlot: buildFarmSoilPlot,
     buildPrayerShrine: buildPrayerShrine,
     buildCampfireHearth: buildCampfireHearth,

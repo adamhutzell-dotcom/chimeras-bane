@@ -283,32 +283,32 @@
       roughnessMap: pbr.roughnessMap
     };
     if (realm.id === 0) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex4k/grass/diff.webp?v=20');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/grass/nor.webp?v=20');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/grass/rough.webp?v=20');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/grass/diff.webp?v=21');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/grass/nor.webp?v=21');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/grass/rough.webp?v=21');
     } else if (realm.id === 1) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex4k/forest/diff.webp?v=20');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/forest/nor.webp?v=20');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/forest/rough.webp?v=20');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/forest/diff.webp?v=21');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/forest/nor.webp?v=21');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/forest/rough.webp?v=21');
     } else if (realm.id === 2) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex/sand/diff.jpg');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex/sand/nor.jpg');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex/sand/rough.jpg');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/sand/diff.webp?v=21');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/sand/nor.webp?v=21');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/sand/rough.webp?v=21');
     } else if (realm.id === 3) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex/snow/diff.jpg');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex/snow/nor.jpg');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex/snow/rough.jpg');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/snow/diff.webp?v=21');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/snow/nor.webp?v=21');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/snow/rough.webp?v=21');
     } else if (realm.id === 4) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex/volcanic/diff.jpg');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/stone/nor.webp?v=20');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/stone/rough.webp?v=20');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/volcanic/diff.webp?v=21');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/volcanic/nor.webp?v=21');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/volcanic/rough.webp?v=21');
     } else if (realm.id === 5) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex/swamp/diff.jpg');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex/swamp/nor.jpg');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex/swamp/rough.jpg');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/swamp/diff.webp?v=21');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/swamp/nor.webp?v=21');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/swamp/rough.webp?v=21');
     } else {
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/stone/nor.webp?v=20');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/stone/rough.webp?v=20');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/volcanic/nor.webp?v=21');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/volcanic/rough.webp?v=21');
     }
     texCache.set(key, out);
     return out;
@@ -735,6 +735,54 @@
     };
     texCache.set(key, out);
     return out;
+  }
+
+  function makeMossyRockTextures(rx, ry) {
+    var repX = rx || 2, repY = ry || 2;
+    var key = 'mossy_rock_' + repX + '_' + repY;
+    if (texCache.has(key)) return texCache.get(key);
+    var sc = makeCanvas(128, 128), sctx = sc.getContext('2d');
+    var sbc = makeCanvas(128, 128), sbctx = sbc.getContext('2d');
+    sctx.fillStyle = '#5c6954'; sctx.fillRect(0, 0, 128, 128);
+    sbctx.fillStyle = '#7a7a7a'; sbctx.fillRect(0, 0, 128, 128);
+    var pbr = buildPBRMapsFromHeight(sbc, 2.8, 0.74, 0.96, repX, repY);
+    var out = {
+      map: attachPolyHavenImage(finalizeTex(sc, repX, repY, true), 'assets/ph/tex4k/mossy_rock/diff.webp?v=21'),
+      normalMap: attachPolyHavenImage(pbr.normalMap, 'assets/ph/tex4k/mossy_rock/nor.webp?v=21'),
+      roughnessMap: attachPolyHavenImage(pbr.roughnessMap, 'assets/ph/tex4k/mossy_rock/rough.webp?v=21')
+    };
+    texCache.set(key, out);
+    return out;
+  }
+
+  function makeSlateRoofTextures(rx, ry) {
+    var repX = rx || 2, repY = ry || 2;
+    var key = 'roof_slate_' + repX + '_' + repY;
+    if (texCache.has(key)) return texCache.get(key);
+    var sc = makeCanvas(128, 128), sctx = sc.getContext('2d');
+    var sbc = makeCanvas(128, 128), sbctx = sbc.getContext('2d');
+    sctx.fillStyle = '#434b57'; sctx.fillRect(0, 0, 128, 128);
+    sbctx.fillStyle = '#7a7a7a'; sbctx.fillRect(0, 0, 128, 128);
+    var pbr = buildPBRMapsFromHeight(sbc, 3.0, 0.65, 0.92, repX, repY);
+    var out = {
+      map: attachPolyHavenImage(finalizeTex(sc, repX, repY, true), 'assets/ph/tex4k/roof_slate/diff.webp?v=21'),
+      normalMap: attachPolyHavenImage(pbr.normalMap, 'assets/ph/tex4k/roof_slate/nor.webp?v=21'),
+      roughnessMap: attachPolyHavenImage(pbr.roughnessMap, 'assets/ph/tex4k/roof_slate/rough.webp?v=21')
+    };
+    texCache.set(key, out);
+    return out;
+  }
+
+  function applyTextureAnisotropy(aniso) {
+    var val = Math.max(1, Math.min(16, aniso || 8));
+    texCache.forEach(function (entry) {
+      if (!entry) return;
+      if (entry.isTexture) { entry.anisotropy = val; entry.needsUpdate = true; return; }
+      Object.keys(entry).forEach(function (k) {
+        var t = entry[k];
+        if (t && t.isTexture) { t.anisotropy = val; t.needsUpdate = true; }
+      });
+    });
   }
 
   function makeTimberTextures(rx, ry) {
@@ -1444,6 +1492,9 @@
     makeWaterNormalMap: makeWaterNormalMap,
     makeStoneWallTextures: makeStoneWallTextures,
     makeRockTextures: makeRockTextures,
+    makeMossyRockTextures: makeMossyRockTextures,
+    makeSlateRoofTextures: makeSlateRoofTextures,
+    applyTextureAnisotropy: applyTextureAnisotropy,
     makeTimberTextures: makeTimberTextures,
     makeCreatureTexture: makeCreatureTexture,
     makeCottageTextures: makeCottageTextures,
