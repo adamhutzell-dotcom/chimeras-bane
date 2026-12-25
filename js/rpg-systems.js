@@ -198,14 +198,14 @@
   ];
 
   var SEEDS = [
-    { id: 'seed_meadowleaf', name: 'Meadowleaf Seed', herbId: 'herb_meadowleaf', reqLv: 1, growSec: 16, xpPlant: 12, xpHarvest: 22, minYield: 2, maxYield: 4, tint: '#6ee7b7', gold: 8 },
-    { id: 'seed_bloodroot', name: 'Bloodroot Spore', herbId: 'herb_bloodroot', reqLv: 8, growSec: 20, xpPlant: 18, xpHarvest: 34, minYield: 2, maxYield: 4, tint: '#f87171', gold: 14 },
-    { id: 'seed_sunsage', name: 'Sunsage Kernel', herbId: 'herb_sunsage', reqLv: 15, growSec: 22, xpPlant: 24, xpHarvest: 48, minYield: 2, maxYield: 5, tint: '#facc15', gold: 22 },
-    { id: 'seed_frostbloom', name: 'Frostbloom Seed', herbId: 'herb_frostbloom', reqLv: 24, growSec: 26, xpPlant: 32, xpHarvest: 62, minYield: 2, maxYield: 4, tint: '#38bdf8', gold: 30 },
-    { id: 'seed_ironweed', name: 'Ironweed Bulb', herbId: 'herb_ironweed', reqLv: 34, growSec: 28, xpPlant: 42, xpHarvest: 80, minYield: 2, maxYield: 5, tint: '#a8a29e', gold: 42 },
-    { id: 'seed_ashmoss', name: 'Ashmoss Cutting', herbId: 'herb_ashmoss', reqLv: 44, growSec: 32, xpPlant: 56, xpHarvest: 104, minYield: 3, maxYield: 5, tint: '#fb923c', gold: 56 },
-    { id: 'seed_moonpetal', name: 'Moonpetal Bulb', herbId: 'herb_moonpetal', reqLv: 58, growSec: 34, xpPlant: 72, xpHarvest: 135, minYield: 2, maxYield: 4, tint: '#c084fc', gold: 78 },
-    { id: 'seed_starspire', name: 'Starspire Acorn', herbId: 'herb_starspire', reqLv: 74, growSec: 38, xpPlant: 98, xpHarvest: 185, minYield: 2, maxYield: 4, tint: '#f472b6', gold: 115 }
+    { id: 'seed_meadowleaf', name: 'Meadowleaf Seed', herbId: 'herb_meadowleaf', reqLv: 1,  growSec: 180,  xpPlant: 18,  xpHarvest: 48,  minYield: 3, maxYield: 5, tint: '#6ee7b7', gold: 8 },
+    { id: 'seed_bloodroot',  name: 'Bloodroot Spore', herbId: 'herb_bloodroot',  reqLv: 8,  growSec: 300,  xpPlant: 26,  xpHarvest: 76,  minYield: 3, maxYield: 5, tint: '#f87171', gold: 14 },
+    { id: 'seed_sunsage',    name: 'Sunsage Kernel',  herbId: 'herb_sunsage',    reqLv: 15, growSec: 420,  xpPlant: 36,  xpHarvest: 108, minYield: 3, maxYield: 6, tint: '#facc15', gold: 22 },
+    { id: 'seed_frostbloom', name: 'Frostbloom Seed', herbId: 'herb_frostbloom', reqLv: 24, growSec: 540,  xpPlant: 48,  xpHarvest: 145, minYield: 3, maxYield: 6, tint: '#38bdf8', gold: 30 },
+    { id: 'seed_ironweed',   name: 'Ironweed Bulb',   herbId: 'herb_ironweed',   reqLv: 34, growSec: 660,  xpPlant: 62,  xpHarvest: 185, minYield: 4, maxYield: 6, tint: '#a8a29e', gold: 42 },
+    { id: 'seed_ashmoss',    name: 'Ashmoss Cutting', herbId: 'herb_ashmoss',    reqLv: 44, growSec: 840,  xpPlant: 80,  xpHarvest: 240, minYield: 4, maxYield: 7, tint: '#fb923c', gold: 56 },
+    { id: 'seed_moonpetal',  name: 'Moonpetal Bulb',  herbId: 'herb_moonpetal',  reqLv: 58, growSec: 1020, xpPlant: 105, xpHarvest: 310, minYield: 4, maxYield: 7, tint: '#c084fc', gold: 78 },
+    { id: 'seed_starspire',  name: 'Starspire Acorn', herbId: 'herb_starspire',  reqLv: 74, growSec: 1200, xpPlant: 140, xpHarvest: 420, minYield: 4, maxYield: 8, tint: '#f472b6', gold: 115 }
   ];
 
   var HERBS = [

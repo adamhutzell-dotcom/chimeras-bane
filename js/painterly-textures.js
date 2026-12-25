@@ -898,24 +898,49 @@
     }
 
     var skyTex = finalizeTex(c, 0, 0, true);
+    skyTex.minFilter = THREE.LinearFilter;
+    skyTex.magFilter = THREE.LinearFilter;
+    skyTex.generateMipmaps = false;
     var skyMapByRealm = {
-      0: 'assets/ph/sky/day.jpg',
-      1: 'assets/ph/sky/day.jpg',
-      2: 'assets/ph/sky/sunset.jpg',
-      3: 'assets/ph/sky/dawn.jpg',
-      4: 'assets/ph/sky/volcano.jpg',
-      5: 'assets/ph/sky/overcast.jpg',
-      6: 'assets/ph/sky/night.jpg',
-      7: 'assets/ph/sky/overcast.jpg',
-      8: 'assets/ph/sky/night.jpg',
-      9: 'assets/ph/sky/night.jpg'
+      0: 'assets/ph/sky/day.jpg?v=18',       // Poly Haven: meadow_2 (Fields & Countryside)
+      1: 'assets/ph/sky/forest.jpg?v=18',    // Poly Haven: alps_field (Forest & Woodland)
+      2: 'assets/ph/sky/desert.jpg?v=18',    // Poly Haven: goegap (Desert & Arid)
+      3: 'assets/ph/sky/dawn.jpg?v=18',      // Poly Haven: kiara_1_dawn (Mountains & Hills)
+      4: 'assets/ph/sky/volcano.jpg?v=18',   // Poly Haven: the_sky_is_on_fire (Volcanic Dusk)
+      5: 'assets/ph/sky/overcast.jpg?v=18',  // Poly Haven: overcast_soil_puresky (Coast & Marsh)
+      6: 'assets/ph/sky/night.jpg?v=18',     // Poly Haven: satara_night (Starry Night)
+      7: 'assets/ph/sky/storm.jpg?v=18',     // Poly Haven: kloofendal_48d_partly_cloudy_puresky (Stormy Crags)
+      8: 'assets/ph/sky/sunset.jpg?v=18',    // Poly Haven: kloppenheim_02 (Twilight Rift)
+      9: 'assets/ph/sky/night.jpg?v=18'      // Poly Haven: satara_night (Astral Sky)
     };
-    attachPolyHavenImage(skyTex, skyMapByRealm[realm.id] || 'assets/ph/sky/day.jpg');
+    attachPolyHavenImage(skyTex, skyMapByRealm[realm.id] || 'assets/ph/sky/day.jpg?v=18');
+    var domeMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false });
     var dome = new THREE.Mesh(
-      new THREE.SphereGeometry(1500, 28, 18),
-      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+      new THREE.SphereGeometry(1500, 48, 32),
+      domeMat
     );
     skyGroup.add(dome);
+
+    // Secondary 2K Poly Haven Starry Night HDRI dome for seamless day -> night transition
+    var nightTex = finalizeTex(c, 0, 0, true);
+    nightTex.minFilter = THREE.LinearFilter;
+    nightTex.magFilter = THREE.LinearFilter;
+    nightTex.generateMipmaps = false;
+    attachPolyHavenImage(nightTex, 'assets/ph/sky/night.jpg?v=18');
+    var nightMat = new THREE.MeshBasicMaterial({
+      map: nightTex,
+      side: THREE.BackSide,
+      fog: false,
+      depthWrite: false,
+      transparent: true,
+      opacity: (realm.id === 6 || realm.id === 9) ? 0.0 : 0.0
+    });
+    var nightDome = new THREE.Mesh(
+      new THREE.SphereGeometry(1470, 40, 26),
+      nightMat
+    );
+    nightDome.visible = false;
+    skyGroup.add(nightDome);
 
     // Painted glowing celestial sun/moon halo
     var orbC = makeCanvas(128, 128);
@@ -930,7 +955,7 @@
     var orbMat = new THREE.SpriteMaterial({
       map: finalizeTex(orbC, 0, 0, true),
       transparent: true,
-      opacity: realm.id <= 3 ? 0.35 : 0.92,
+      opacity: realm.id <= 3 ? 0.32 : 0.85,
       fog: false,
       depthWrite: false
     });
@@ -938,6 +963,20 @@
     sunSprite.position.set(580, 440, -720);
     sunSprite.scale.set(220, 220, 1);
     skyGroup.add(sunSprite);
+
+    skyGroup.userData.setNightBlend = function (nf) {
+      var blend = Math.max(0, Math.min(1, nf || 0));
+      if (realm.id === 6 || realm.id === 9) {
+        nightDome.visible = false;
+        domeMat.color.setRGB(1 - blend * 0.12, 1 - blend * 0.1, 1);
+      } else {
+        nightDome.visible = blend > 0.03;
+        nightMat.opacity = blend * 0.92;
+        var dayDim = 1 - blend * 0.42;
+        domeMat.color.setRGB(dayDim, dayDim, Math.min(1, dayDim + blend * 0.1));
+      }
+      orbMat.opacity = (realm.id <= 3 ? 0.32 : 0.85) * (1 - blend * 0.65);
+    };
 
     return skyGroup;
   }

@@ -34,10 +34,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=17" defer></script>
+  <script src="js/GLTFLoader.js?v=18" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -130,18 +130,19 @@
 
     <div id="fishing-minigame" aria-label="Fishing Catch Bar">
       <div class="fish-mg-hdr">
-        <span id="fish-mg-title">🎣 Bite Hooked! Keep 🐟 inside the green zone!</span>
+        <span id="fish-mg-title">🎣 Bite Hooked! Tap STRIKE in the gold Critical Spot!</span>
         <button id="fish-mg-cancel" type="button">✕</button>
       </div>
       <div class="fish-track" id="fish-track">
         <div class="fish-zone" id="fish-zone"></div>
-        <div class="fish-marker" id="fish-marker">🐟</div>
+        <div class="fish-crit-zone" id="fish-crit-zone"></div>
+        <div class="fish-marker" id="fish-marker"></div>
       </div>
       <div class="fish-prog-wrap">
         <div class="fish-prog-fill" id="fish-prog-fill"></div>
-        <span class="fish-prog-txt" id="fish-prog-txt">Catch: 35%</span>
+        <span class="fish-prog-txt" id="fish-prog-txt">Tap STRIKE in Gold / Green Zone!</span>
       </div>
-      <button id="fish-reel-btn" type="button">🎣 HOLD / TAP TO REEL!</button>
+      <button id="fish-reel-btn" type="button">⚡ STRIKE / CATCH! (SPACE)</button>
     </div>
 
     <div id="bottom-hud">
@@ -576,10 +577,10 @@
   </script>
 
   <!-- World Streaming, RPG Progression, Painterly PBR & 3D Models + Main Game Script (ZERO top-level THREE. calls!) -->
-  <script src="js/painterly-textures.js?v=17" defer></script>
-  <script src="js/organic-models.js?v=17" defer></script>
-  <script src="js/world-engine.js?v=17" defer></script>
-  <script src="js/rpg-systems.js?v=17" defer></script>
-  <script src="js/main.js?v=17" defer></script>
+  <script src="js/painterly-textures.js?v=18" defer></script>
+  <script src="js/organic-models.js?v=18" defer></script>
+  <script src="js/world-engine.js?v=18" defer></script>
+  <script src="js/rpg-systems.js?v=18" defer></script>
+  <script src="js/main.js?v=18" defer></script>
 </body>
 </html>

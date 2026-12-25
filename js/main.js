@@ -323,6 +323,7 @@
       fishingMethod: 'net',
       rawFish: {},
       cookedFish: {},
+      equippedFishId: null,
       seeds: { seed_meadowleaf: 3, seed_bloodroot: 1 },
       herbs: {},
       logsByTier: { log_oak: 0, log_birch: 0, log_ironwood: 0, log_ash: 0, log_astral: 0 },
@@ -395,6 +396,22 @@
 
     /* ==================== UTILITY HELPERS ==================== */
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function formatDurationSec(totalSec) {
+      var s = Math.max(0, Math.ceil(totalSec || 0));
+      var m = Math.floor(s / 60);
+      var r = s % 60;
+      if (m <= 0) return r + 's';
+      return r > 0 ? (m + 'm ' + r + 's') : (m + 'm');
+    }
+
+    function smoothYawTowards(obj, targetYaw, dt, rate) {
+      if (!obj) return 0;
+      var diff = Math.atan2(Math.sin(targetYaw - obj.rotation.y), Math.cos(targetYaw - obj.rotation.y));
+      var step = diff * (1 - Math.exp(-(rate || 9.0) * Math.min(0.05, Math.max(0.001, dt || 0.016))));
+      obj.rotation.y += step;
+      return step / Math.max(0.008, dt || 0.016);
+    }
 
     function getTerrainHeight(x, z, realmOverride) {
       var rIdx = realmOverride !== undefined ? realmOverride : state.realm;
@@ -1028,7 +1045,7 @@
           prayer: state.prayer, activePrayers: state.activePrayers,
           rank: state.rank, questIdx: state.questIdx, questProg: state.questProg,
           shadowCharges: state.shadowCharges, skills: state.skills,
-          fishingMethod: state.fishingMethod, rawFish: state.rawFish, cookedFish: state.cookedFish,
+          fishingMethod: state.fishingMethod, rawFish: state.rawFish, cookedFish: state.cookedFish, equippedFishId: state.equippedFishId,
           seeds: state.seeds, herbs: state.herbs, logsByTier: state.logsByTier,
           upgradeMats: state.upgradeMats, soulRemains: state.soulRemains, lootBag: state.lootBag, farmSlots: state.farmSlots,
           capturedSouls: state.capturedSouls,
@@ -1059,6 +1076,7 @@
         if (typeof d.rank === 'string') state.rank = d.rank;
         if (typeof d.cameraMode === 'string') state.cameraMode = d.cameraMode;
         if (typeof d.fishingMethod === 'string') state.fishingMethod = d.fishingMethod;
+        if (typeof d.equippedFishId === 'string') state.equippedFishId = d.equippedFishId;
         if (d.questProg && typeof d.questProg === 'object') state.questProg = d.questProg;
         if (d.daily && typeof d.daily === 'object') state.daily = d.daily;
         if (d.namedBossKills && typeof d.namedBossKills === 'object') state.namedBossKills = d.namedBossKills;
@@ -2209,23 +2227,6 @@
             scale: def.scale * (opts.scaleMult || 1)
           });
       var mg = buildMonsterMesh(scaledDef);
-      if (opts.namedBoss || scaledDef.namedBoss) {
-        var auraRing = new THREE.Mesh(
-          new THREE.RingGeometry(1.75, 2.35, 32),
-          new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
-        );
-        auraRing.rotation.x = -Math.PI / 2;
-        auraRing.position.y = 0.08;
-        auraRing.name = 'namedBossAura';
-        mg.add(auraRing);
-        var innerRing = new THREE.Mesh(
-          new THREE.RingGeometry(1.15, 1.42, 28),
-          new THREE.MeshBasicMaterial({ color: 0xdc2626, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
-        );
-        innerRing.rotation.x = -Math.PI / 2;
-        innerRing.position.y = 0.09;
-        mg.add(innerRing);
-      }
       mg.position.set(mx, my, mz);
       worldGroup.add(mg);
       var mObj = {
@@ -2348,19 +2349,19 @@
           if (THREE.ImageLoader && THREE.EquirectangularReflectionMapping) {
             var activeWG = worldGroup;
             var envSkyMap = {
-              0: 'assets/ph/sky/day.jpg',
-              1: 'assets/ph/sky/day.jpg',
-              2: 'assets/ph/sky/sunset.jpg',
-              3: 'assets/ph/sky/dawn.jpg',
-              4: 'assets/ph/sky/volcano.jpg',
-              5: 'assets/ph/sky/overcast.jpg',
-              6: 'assets/ph/sky/night.jpg',
-              7: 'assets/ph/sky/overcast.jpg',
-              8: 'assets/ph/sky/night.jpg',
-              9: 'assets/ph/sky/night.jpg'
+              0: 'assets/ph/sky/day.jpg?v=18',
+              1: 'assets/ph/sky/forest.jpg?v=18',
+              2: 'assets/ph/sky/desert.jpg?v=18',
+              3: 'assets/ph/sky/dawn.jpg?v=18',
+              4: 'assets/ph/sky/volcano.jpg?v=18',
+              5: 'assets/ph/sky/overcast.jpg?v=18',
+              6: 'assets/ph/sky/night.jpg?v=18',
+              7: 'assets/ph/sky/storm.jpg?v=18',
+              8: 'assets/ph/sky/sunset.jpg?v=18',
+              9: 'assets/ph/sky/night.jpg?v=18'
             };
             var il = new THREE.ImageLoader();
-            il.load(envSkyMap[realm.id] || 'assets/ph/sky/day.jpg', function (img) {
+            il.load(envSkyMap[realm.id] || 'assets/ph/sky/day.jpg?v=18', function (img) {
               if (!scene || !renderer || activeWG.parent !== scene) return;
               try {
                 var eqTex = new THREE.Texture(img);
@@ -2425,26 +2426,43 @@
         plaza.receiveShadow = true;
         worldGroup.add(plaza);
 
-        // Two cozy timber-frame cottages + solid wall colliders
-        [[-10.5, -7.2, 0.48], [10.8, -8.2, -0.45]].forEach(function (c) {
-          if (OM && OM.buildOrganicCottage) worldGroup.add(OM.buildOrganicCottage(c[0], c[1], c[2]));
+        // Sunlit Haven Village Medieval Buildings (Cottages, Grand Tavern/Inn, Stone Blacksmith Hall & Chapel)
+        var placeHavenBldg = function (mesh, bx, bz, hx, hz) {
+          if (!mesh) return;
+          mesh.position.y = getTerrainHeight(bx, bz);
+          worldGroup.add(mesh);
           if (activeStreamedWorld && activeStreamedWorld.addStaticCollider) {
-            activeStreamedWorld.addStaticCollider({ type: 'box', minX: c[0] - 3.1, maxX: c[0] + 3.1, minZ: c[1] - 2.7, maxZ: c[1] + 2.7 });
+            activeStreamedWorld.addStaticCollider({ type: 'box', minX: bx - hx, maxX: bx + hx, minZ: bz - hz, maxZ: bz + hz });
           }
+        };
+        [[-10.5, -7.2, 0.48], [10.8, -8.2, -0.45]].forEach(function (c) {
+          if (OM && OM.buildOrganicCottage) placeHavenBldg(OM.buildOrganicCottage(c[0], c[1], c[2]), c[0], c[1], 3.1, 2.7);
         });
+        if (OM && OM.buildMedievalTavern) {
+          placeHavenBldg(OM.buildMedievalTavern(-19.5, -15.5, 0.52, '#b45309'), -19.5, -15.5, 4.6, 3.5);
+        }
+        if (OM && OM.buildBlacksmithHall) {
+          placeHavenBldg(OM.buildBlacksmithHall(19.5, -4.5, -1.25), 19.5, -4.5, 3.6, 4.1);
+        }
+        if (OM && OM.buildTownGuildHouse) {
+          placeHavenBldg(OM.buildTownGuildHouse(18.5, -17.5, -0.55, 'chapel', '#2563eb'), 18.5, -17.5, 3.6, 4.5);
+          placeHavenBldg(OM.buildTownGuildHouse(-20.5, 11.5, 1.15, 'apothecary', '#15803d'), -20.5, 11.5, 3.3, 2.9);
+        }
 
         // Warm glowing village lantern posts
         if (OM && OM.buildLanternPost) {
           [[-4.8, -8.5], [4.8, -8.5], [-7.5, 4.5], [7.5, 4.5]].forEach(function (lp) {
             var lpost = OM.buildLanternPost(lp[0], lp[1]);
+            lpost.position.y = getTerrainHeight(lp[0], lp[1]);
             worldGroup.add(lpost);
             lanternPosts.push(lpost);
           });
         }
 
-        // Animated Merchant & Blacksmith NPCs
+        // Animated Merchant & Blacksmith NPCs (grounded cleanly on exact terrain)
         if (OM && OM.buildTimberBuyerNpc) {
           buyerNpc = OM.buildTimberBuyerNpc();
+          buyerNpc.position.y = getTerrainHeight(buyerNpc.position.x, buyerNpc.position.z);
           worldGroup.add(buyerNpc);
         }
         if (OM && OM.buildAnimatedGuardOrNpc) {
@@ -3231,54 +3249,111 @@
       updateHUD();
     }
 
-    /* ==================== INTERACTIVE FISHING CATCH BAR MINIGAME ==================== */
+    /* ==================== CRITICAL-SPOT SLIDING FISHING BAR MINIGAME ==================== */
     var fishingMini = {
       active: false,
-      reeling: false,
       spot: null,
       fish: null,
       method: null,
-      zonePos: 0.36,    // 0..1 left edge of catch zone
-      zoneVel: 0,
-      zoneW: 0.28,      // width of green catch zone (scales with fish tier & Fishing Lv)
-      fishPos: 0.50,    // 0..1 fish marker center
-      fishTarget: 0.65,
-      fishTimer: 0.8,
-      progress: 34,     // 0..100 catch meter
-      grace: 0.9        // short start grace before drain
+      cursorPos: 0.08,    // 0..1 sliding timing indicator
+      cursorDir: 1,       // +1 right, -1 left
+      cursorSpeed: 0.92,  // sweeps per second scaled by fish tier
+      zonePos: 0.36,      // 0..1 left edge of green catch zone
+      zoneW: 0.28,        // width of green catch zone
+      critPos: 0.45,      // 0..1 left edge of gold CRITICAL sweet spot
+      critW: 0.10,        // width of gold critical sweet spot
+      progress: 25,       // 0..100 catch progress
+      critHits: 0,
+      grace: 0.65,
+      flashTimer: 0
     };
+
+    function randomizeFishingTargetZone() {
+      var margin = 0.08;
+      var maxLeft = Math.max(margin, 1 - margin - fishingMini.zoneW);
+      fishingMini.zonePos = margin + Math.random() * Math.max(0.01, maxLeft - margin);
+      fishingMini.critPos = fishingMini.zonePos + (fishingMini.zoneW - fishingMini.critW) * 0.5;
+    }
 
     function cancelFishingMinigame(msg) {
       fishingMini.active = false;
-      fishingMini.reeling = false;
       var box = document.getElementById('fishing-minigame');
       if (box) box.classList.remove('active');
       var rb = document.getElementById('fish-reel-btn');
       if (rb) rb.classList.remove('reeling');
+      var tr = document.getElementById('fish-track');
+      if (tr) { tr.classList.remove('crit-flash'); tr.classList.remove('miss-flash'); }
       if (msg) showToast(msg, 2200);
     }
 
-    function finishFishingCatch(spot, caught, mSpec) {
+    function finishFishingCatch(spot, caught, mSpec, critHits) {
       var RS = window.RpgSystems;
       cancelFishingMinigame(null);
       if (!RS || !caught) return;
       state.rawFish[caught.id] = (state.rawFish[caught.id] || 0) + 1;
-      var xpAmt = Math.round(caught.xp * (mSpec ? mSpec.xpMult : 1) * (1 + (buffs.fishBonus || 0) / 100));
+      var critBonus = critHits > 0 ? (1 + Math.min(0.45, critHits * 0.22)) : 1.0;
+      var xpAmt = Math.round(caught.xp * (mSpec ? mSpec.xpMult : 1) * (1 + (buffs.fishBonus || 0) / 100) * critBonus);
       state.xp += Math.round(xpAmt * 0.45);
       if (RS.grantSkillXp(state.skills, 'fishing', xpAmt)) {
         showToast('Fishing Level Up -> Lv ' + state.skills.fishing.level + '!', 2400);
       }
-      if (spot) spawnPainterlyBurst(spot.x, spot.y + 0.35, spot.z, '#67e8f9', 14, 2.0);
-      playTone(587, 0.14, 'sine', 0.08);
-      setTimeout(function () { playTone(880, 0.18, 'triangle', 0.08); }, 100);
-      spawnFloatText('🎣 Caught ' + caught.name + '!', '#67e8f9');
-      showToast('Reeled in ' + caught.name + '! (+' + xpAmt + ' Fishing XP)', 2400);
+      if (spot) spawnPainterlyBurst(spot.x, spot.y + 0.35, spot.z, critHits > 0 ? '#fde047' : '#67e8f9', 16, 2.2);
+      playTone(critHits > 0 ? 740 : 587, 0.14, 'sine', 0.08);
+      setTimeout(function () { playTone(critHits > 0 ? 1046 : 880, 0.18, 'triangle', 0.08); }, 95);
+      spawnFloatText((critHits > 0 ? '⚡ CRIT CATCH: ' : '🎣 Caught ') + caught.name + '!', critHits > 0 ? '#fde047' : '#67e8f9');
+      showToast((critHits > 0 ? '⚡ Critical Catch! ' : 'Caught ') + caught.name + '! (+' + xpAmt + ' Fishing XP)', 2400);
       advanceQuest('fish', 1, state.realm);
       maybeSpawnGatheringMimic('Fishing Waters', playerPos.x, playerPos.z);
-      if (RS.rollClueScrollTier && Math.random() < 0.035) {
+      if (RS.rollClueScrollTier && Math.random() < (critHits > 0 ? 0.055 : 0.035)) {
         grantClueScroll(RS.rollClueScrollTier(state.level, state.realm, false), 'Sunken Bottle');
       }
       checkLevelUp(); saveGame(); updateHUD();
+    }
+
+    function performFishingStrike() {
+      if (!fishingMini.active) return;
+      var pos = fishingMini.cursorPos;
+      var inCrit = pos >= fishingMini.critPos && pos <= (fishingMini.critPos + fishingMini.critW);
+      var inZone = pos >= fishingMini.zonePos && pos <= (fishingMini.zonePos + fishingMini.zoneW);
+      var tr = document.getElementById('fish-track');
+      var tEl = document.getElementById('fish-prog-txt');
+      if (tr) { tr.classList.remove('crit-flash'); tr.classList.remove('miss-flash'); }
+
+      if (inCrit) {
+        fishingMini.critHits += 1;
+        fishingMini.progress = Math.min(100, fishingMini.progress + 58 + Math.min(14, (buffs.fishBonus || 0) * 0.25));
+        if (tr) tr.classList.add('crit-flash');
+        fishingMini.flashTimer = 0.26;
+        playTone(880, 0.11, 'triangle', 0.09);
+        setTimeout(function () { playTone(1174, 0.13, 'triangle', 0.08); }, 65);
+        spawnFloatText('⚡ CRITICAL STRIKE!', '#fde047');
+        if (tEl) tEl.textContent = '⚡ CRITICAL HIT! ' + Math.round(fishingMini.progress) + '%';
+        if (fishingMini.spot) spawnPainterlyBurst(fishingMini.spot.x, fishingMini.spot.y + 0.35, fishingMini.spot.z, '#fde047', 10, 1.8);
+      } else if (inZone) {
+        fishingMini.progress = Math.min(100, fishingMini.progress + 34 + Math.min(10, (buffs.fishBonus || 0) * 0.18));
+        playTone(620, 0.10, 'sine', 0.07);
+        spawnFloatText('✓ Good Hook!', '#4ade80');
+        if (tEl) tEl.textContent = '✓ Good Strike! ' + Math.round(fishingMini.progress) + '%';
+      } else {
+        fishingMini.progress = Math.max(0, fishingMini.progress - 22);
+        if (tr) tr.classList.add('miss-flash');
+        fishingMini.flashTimer = 0.26;
+        playTone(195, 0.15, 'sawtooth', 0.07);
+        spawnFloatText('✗ Missed Spot!', '#f87171');
+        if (tEl) tEl.textContent = '✗ Missed! Hit Gold or Green Zone (' + Math.round(fishingMini.progress) + '%)';
+      }
+
+      if (fishingMini.progress >= 100) {
+        finishFishingCatch(fishingMini.spot, fishingMini.fish, fishingMini.method, fishingMini.critHits);
+        return;
+      }
+      if (fishingMini.progress <= 0) {
+        cancelFishingMinigame('The ' + (fishingMini.fish ? fishingMini.fish.name : 'fish') + ' broke free!');
+        return;
+      }
+      // Shift target zone to a fresh spot & reverse bar direction for a crisp next strike!
+      randomizeFishingTargetZone();
+      fishingMini.cursorDir *= -1;
     }
 
     function updateFishingMinigame(dt) {
@@ -3288,50 +3363,52 @@
         cancelFishingMinigame('Moved away from water — line snapped!');
         return;
       }
-      var tier = Math.max(1, (fishingMini.fish && fishingMini.fish.reqLv) ? Math.ceil(fishingMini.fish.reqLv / 16) : 1);
-      // Smooth springy catch-bar physics: holding REEL pushes right, releasing drifts left
-      var accel = fishingMini.reeling ? 2.85 : -2.25;
-      fishingMini.zoneVel = clamp(fishingMini.zoneVel + accel * dt, -1.05, 1.05);
-      fishingMini.zonePos += fishingMini.zoneVel * dt;
-      var maxZ = 1 - fishingMini.zoneW;
-      if (fishingMini.zonePos < 0) { fishingMini.zonePos = 0; fishingMini.zoneVel = Math.max(0, -fishingMini.zoneVel * 0.25); }
-      if (fishingMini.zonePos > maxZ) { fishingMini.zonePos = maxZ; fishingMini.zoneVel = Math.min(0, -fishingMini.zoneVel * 0.25); }
-
-      // Fish darting AI scaled by fish level tier
-      fishingMini.fishTimer -= dt;
-      if (fishingMini.fishTimer <= 0) {
-        fishingMini.fishTimer = Math.max(0.45, 1.35 - tier * 0.12) + Math.random() * 0.55;
-        fishingMini.fishTarget = clamp(0.08 + Math.random() * 0.84, 0.06, 0.94);
+      if (fishingMini.flashTimer > 0) {
+        fishingMini.flashTimer = Math.max(0, fishingMini.flashTimer - dt);
+        if (fishingMini.flashTimer === 0) {
+          var tr = document.getElementById('fish-track');
+          if (tr) { tr.classList.remove('crit-flash'); tr.classList.remove('miss-flash'); }
+        }
       }
-      var fishSpd = 0.42 + tier * 0.11;
-      var fDiff = fishingMini.fishTarget - fishingMini.fishPos;
-      fishingMini.fishPos = clamp(fishingMini.fishPos + clamp(fDiff * 3.0, -fishSpd, fishSpd) * dt, 0.04, 0.96);
 
-      var inZone = fishingMini.fishPos >= fishingMini.zonePos && fishingMini.fishPos <= (fishingMini.zonePos + fishingMini.zoneW);
+      // Smooth bouncing timing bar across the track
+      fishingMini.cursorPos += fishingMini.cursorDir * fishingMini.cursorSpeed * dt;
+      if (fishingMini.cursorPos >= 0.98) {
+        fishingMini.cursorPos = 0.98;
+        fishingMini.cursorDir = -1;
+      } else if (fishingMini.cursorPos <= 0.02) {
+        fishingMini.cursorPos = 0.02;
+        fishingMini.cursorDir = 1;
+      }
+
+      // Gentle tension decay after start grace so fish can escape if player doesn't strike
       if (fishingMini.grace > 0) fishingMini.grace = Math.max(0, fishingMini.grace - dt);
-      if (inZone) {
-        fishingMini.progress = Math.min(100, fishingMini.progress + (30 + Math.min(12, (buffs.fishBonus || 0) * 0.15)) * dt);
-      } else if (fishingMini.grace <= 0) {
-        fishingMini.progress = Math.max(0, fishingMini.progress - (16 + tier * 2.2) * dt);
-      }
+      else fishingMini.progress = Math.max(0, fishingMini.progress - 3.6 * dt);
 
-      // Update Fishing Catch Bar DOM
+      var inCrit = fishingMini.cursorPos >= fishingMini.critPos && fishingMini.cursorPos <= (fishingMini.critPos + fishingMini.critW);
       var zEl = document.getElementById('fish-zone');
+      var cEl = document.getElementById('fish-crit-zone');
       var mEl = document.getElementById('fish-marker');
       var fEl = document.getElementById('fish-prog-fill');
       var tEl = document.getElementById('fish-prog-txt');
       if (zEl) {
         zEl.style.left = (fishingMini.zonePos * 100).toFixed(1) + '%';
         zEl.style.width = (fishingMini.zoneW * 100).toFixed(1) + '%';
-        zEl.classList.toggle('locked', inZone);
       }
-      if (mEl) mEl.style.left = (fishingMini.fishPos * 100).toFixed(1) + '%';
+      if (cEl) {
+        cEl.style.left = (fishingMini.critPos * 100).toFixed(1) + '%';
+        cEl.style.width = (fishingMini.critW * 100).toFixed(1) + '%';
+      }
+      if (mEl) {
+        mEl.style.left = (fishingMini.cursorPos * 100).toFixed(1) + '%';
+        mEl.classList.toggle('in-crit', inCrit);
+      }
       if (fEl) fEl.style.width = Math.round(fishingMini.progress) + '%';
-      if (tEl) tEl.textContent = (inZone ? 'Reeling! ' : 'Keep 🐟 in green zone! ') + Math.round(fishingMini.progress) + '%';
+      if (tEl && fishingMini.flashTimer <= 0) {
+        tEl.textContent = (inCrit ? '⚡ NOW! CRITICAL SPOT! ' : 'Land bar in Gold Critical Spot! ') + Math.round(fishingMini.progress) + '%';
+      }
 
-      if (fishingMini.progress >= 100) {
-        finishFishingCatch(fishingMini.spot, fishingMini.fish, fishingMini.method);
-      } else if (fishingMini.progress <= 0) {
+      if (fishingMini.progress <= 0) {
         playTone(190, 0.18, 'sawtooth', 0.06);
         cancelFishingMinigame('The ' + (fishingMini.fish ? fishingMini.fish.name : 'fish') + ' slipped off the hook!');
       }
@@ -3341,8 +3418,7 @@
       var RS = window.RpgSystems;
       if (!RS || !RS.FISH_SPECIES) return;
       if (fishingMini.active) {
-        // Tapping GATHER/E while already fishing gives a helpful reel nudge!
-        fishingMini.zoneVel = Math.min(1.05, fishingMini.zoneVel + 0.55);
+        performFishingStrike();
         return;
       }
       var fLv = (state.skills && state.skills.fishing) ? state.skills.fishing.level : 1;
@@ -3366,18 +3442,19 @@
 
       var diffTier = Math.max(1, Math.ceil((hooked.reqLv || 1) / 16));
       fishingMini.active = true;
-      fishingMini.reeling = false;
       fishingMini.spot = spot;
       fishingMini.fish = hooked;
       fishingMini.method = mSpec;
-      fishingMini.zoneW = clamp(0.32 - diffTier * 0.02 + Math.min(0.08, fLv * 0.0012), 0.19, 0.36);
-      fishingMini.zonePos = 0.5 - fishingMini.zoneW * 0.5;
-      fishingMini.zoneVel = 0;
-      fishingMini.fishPos = 0.5;
-      fishingMini.fishTarget = 0.25 + Math.random() * 0.5;
-      fishingMini.fishTimer = 0.55;
-      fishingMini.progress = 34;
-      fishingMini.grace = 0.85;
+      fishingMini.zoneW = clamp(0.30 - diffTier * 0.02 + Math.min(0.07, fLv * 0.001), 0.18, 0.34);
+      fishingMini.critW = clamp(0.11 - diffTier * 0.007 + Math.min(0.03, fLv * 0.0004), 0.065, 0.13);
+      fishingMini.cursorSpeed = clamp(0.76 + diffTier * 0.12 - Math.min(0.12, fLv * 0.0015), 0.70, 1.48);
+      fishingMini.cursorPos = 0.05;
+      fishingMini.cursorDir = 1;
+      fishingMini.progress = 26;
+      fishingMini.critHits = 0;
+      fishingMini.grace = 0.9;
+      fishingMini.flashTimer = 0;
+      randomizeFishingTargetZone();
 
       var hdr = document.getElementById('fish-mg-title');
       if (hdr) hdr.textContent = '🎣 Hooked: ' + hooked.name + ' (Lv ' + hooked.reqLv + ')!';
@@ -3401,6 +3478,7 @@
         showToast('Burned ' + fSpec.name + ' on the fire! (Cooking Lv ' + fSpec.cookLv + ' prevents)', 2100);
       } else {
         state.cookedFish[fishId] = (state.cookedFish[fishId] || 0) + 1;
+        if (!state.equippedFishId) state.equippedFishId = fishId;
         var xpGain = Math.round((fSpec.cookXp || 24) * (1 + (buffs.fishBonus || 0) / 100));
         if (RS.grantSkillXp(state.skills, 'cooking', xpGain)) {
           showToast('Cooking Level Up -> Lv ' + state.skills.cooking.level + '!', 2400);
@@ -3418,14 +3496,39 @@
       return total;
     }
 
+    function getEquippedFishSpec() {
+      var RS = window.RpgSystems;
+      if (!state.equippedFishId || !RS || !RS.FISH_SPECIES) return null;
+      return RS.FISH_SPECIES.find(function (f) { return f.id === state.equippedFishId; }) || null;
+    }
+
+    function equipCookedFish(fishId) {
+      var RS = window.RpgSystems;
+      if (!RS || !RS.FISH_SPECIES) return false;
+      var fSpec = RS.FISH_SPECIES.find(function (f) { return f.id === fishId; });
+      if (!fSpec) return false;
+      state.equippedFishId = fishId;
+      playTone(580, 0.10, 'triangle', 0.06);
+      showToast('🍽️ Equipped ' + fSpec.name + ' (+' + fSpec.heal + ' HP) for Quick-Eat!', 2200);
+      saveGame(); updateHUD();
+      return true;
+    }
+
     function eatBestCookedFish() {
       if (!state.running) return;
       if (state.hp >= state.maxHp) { showToast('Already at full HP!'); return; }
       var RS = window.RpgSystems;
       var list = (RS && RS.FISH_SPECIES) ? RS.FISH_SPECIES : [];
       var bestF = null;
-      for (var i = list.length - 1; i >= 0; i--) {
-        if ((state.cookedFish[list[i].id] || 0) > 0) { bestF = list[i]; break; }
+      // 1. Prioritize player's equipped cooked fish!
+      if (state.equippedFishId && (state.cookedFish[state.equippedFishId] || 0) > 0) {
+        bestF = list.find(function (f) { return f.id === state.equippedFishId; }) || null;
+      }
+      // 2. Fallback to highest-healing available cooked fish if equipped fish ran out
+      if (!bestF) {
+        for (var i = list.length - 1; i >= 0; i--) {
+          if ((state.cookedFish[list[i].id] || 0) > 0) { bestF = list[i]; break; }
+        }
       }
       if (!bestF) {
         showToast('No Cooked Fish! Catch fish near water & cook at a Fire Hearth.', 2400);
@@ -3490,9 +3593,9 @@
       }
       var seed = RS.SEEDS.find(function (s) { return s.id === slot.seedId; });
       var elapsed = (now - (slot.plantedAt || now)) / 1000;
-      if (elapsed < (seed ? seed.growSec : 20)) {
-        var left = Math.ceil((seed ? seed.growSec : 20) - elapsed);
-        showToast((seed ? seed.name : 'Herb') + ' growing... ' + left + 's left!', 1800);
+      if (elapsed < (seed ? seed.growSec : 180)) {
+        var left = Math.ceil((seed ? seed.growSec : 180) - elapsed);
+        showToast((seed ? seed.name : 'Herb') + ' growing... ' + formatDurationSec(left) + ' left!', 2200);
         return;
       }
       // Ready to Harvest!
@@ -3870,11 +3973,10 @@
           var pdx = playerPos.x - vx0, pdz = playerPos.z - vz0;
           var pDist = Math.hypot(pdx, pdz);
           v.moving = false;
+          var vTurn = 0;
           if (state.running && pDist < 3.8) {
             // Pause & turn cordially toward nearby Hero
-            var tgtYaw = Math.atan2(pdx, pdz);
-            var df = Math.atan2(Math.sin(tgtYaw - v.ref.group.rotation.y), Math.cos(tgtYaw - v.ref.group.rotation.y));
-            v.ref.group.rotation.y += df * Math.min(1, dt * 8);
+            vTurn = smoothYawTowards(v.ref.group, Math.atan2(pdx, pdz), dt, 7.5);
           } else if (v.waypoints && v.waypoints.length) {
             if (v.waitTimer > 0) {
               v.waitTimer -= dt;
@@ -3888,13 +3990,13 @@
               } else {
                 v.ref.group.position.x += (wx / wd) * 1.95 * dt;
                 v.ref.group.position.z += (wz / wd) * 1.95 * dt;
-                v.ref.group.rotation.y = Math.atan2(wx, wz);
+                vTurn = smoothYawTowards(v.ref.group, Math.atan2(wx, wz), dt, 6.8);
                 v.moving = true;
               }
             }
           }
           v.ref.group.position.y = getTerrainHeight(v.ref.group.position.x, v.ref.group.position.z);
-          if (v.ref.ctrl) v.ref.ctrl.update(dt, v.moving, 0.85);
+          if (v.ref.ctrl) v.ref.ctrl.update(dt, v.moving, 0.78, vTurn);
         }
       }
 
@@ -3905,6 +4007,7 @@
           if (g.attackCd > 0) g.attackCd = Math.max(0, g.attackCd - dt);
           var gx = g.ref.group.position.x, gz = g.ref.group.position.z;
           g.moving = false;
+          var gTurn = 0;
 
           var targetM = null, bestMD = 13.5;
           if (allowCombat) {
@@ -3920,7 +4023,7 @@
           if (targetM) {
             var dx = targetM.group.position.x - gx, dz = targetM.group.position.z - gz;
             var dist = Math.max(0.01, Math.hypot(dx, dz));
-            g.ref.group.rotation.y = Math.atan2(dx, dz);
+            gTurn = smoothYawTowards(g.ref.group, Math.atan2(dx, dz), dt, 10.5);
             if (dist > 2.3) {
               g.ref.group.position.x += (dx / dist) * 4.4 * dt;
               g.ref.group.position.z += (dz / dist) * 4.4 * dt;
@@ -3947,13 +4050,13 @@
               } else {
                 g.ref.group.position.x += (wx / wd) * 2.75 * dt;
                 g.ref.group.position.z += (wz / wd) * 2.75 * dt;
-                g.ref.group.rotation.y = Math.atan2(wx, wz);
+                gTurn = smoothYawTowards(g.ref.group, Math.atan2(wx, wz), dt, 7.5);
                 g.moving = true;
               }
             }
           }
           g.ref.group.position.y = getTerrainHeight(g.ref.group.position.x, g.ref.group.position.z);
-          if (g.ref.ctrl) g.ref.ctrl.update(dt, g.moving, targetM ? 1.25 : 0.95);
+          if (g.ref.ctrl) g.ref.ctrl.update(dt, g.moving, targetM ? 1.18 : 0.88, gTurn);
         }
       }
 
@@ -4080,12 +4183,29 @@
 
       playerVel.y -= 24 * dt;
       playerPos.y += playerVel.y * dt;
-      var footY = getTerrainHeight(playerPos.x, playerPos.z);
+      // 5-point foot footprint sampling prevents boots/legs from clipping into steep slopes or creek banks!
+      var footC = getTerrainHeight(playerPos.x, playerPos.z);
+      var footFoot = Math.max(
+        footC,
+        getTerrainHeight(playerPos.x + 0.28, playerPos.z),
+        getTerrainHeight(playerPos.x - 0.28, playerPos.z),
+        getTerrainHeight(playerPos.x, playerPos.z + 0.28),
+        getTerrainHeight(playerPos.x, playerPos.z - 0.28)
+      );
+      var waterFloorY = (window.WorldEngine && window.WorldEngine.getWaterLevel)
+        ? (window.WorldEngine.getWaterLevel(state.realm) - 0.32)
+        : -99;
+      var footY = Math.max(footC + Math.min(0.22, footFoot - footC), waterFloorY);
+      if (!isFinite(footY)) footY = 0;
       var groundY = footY + 1.75;
-      if (playerPos.y <= groundY) {
+      if (!isFinite(playerPos.y) || playerPos.y <= groundY) {
         playerPos.y = groundY;
         playerVel.y = 0;
         grounded = true;
+      } else if (grounded && playerVel.y <= 0 && (playerPos.y - groundY) < 0.52) {
+        // Stay smoothly planted when striding downhill instead of micro-falling
+        playerPos.y = groundY;
+        playerVel.y = 0;
       }
 
       // Stream world chunks & animate stations/fishing spots around Hero
@@ -4097,12 +4217,14 @@
       if (heroCtrl && heroCtrl.group) {
         heroCtrl.group.visible = is3P;
         heroCtrl.group.position.set(playerPos.x, playerPos.y - 1.75, playerPos.z);
-        var desiredHeroYaw = (curSpeed > 0.45 && state.slashAnim <= 0 && !state.blocking)
+        var desiredHeroYaw = (curSpeed > 0.35 && state.slashAnim <= 0 && !state.blocking)
           ? Math.atan2(vx, vz)
           : (camYaw + Math.PI);
-        var diffY = Math.atan2(Math.sin(desiredHeroYaw - heroCtrl.group.rotation.y), Math.cos(desiredHeroYaw - heroCtrl.group.rotation.y));
-        heroCtrl.group.rotation.y += diffY * Math.min(1, dt * 11.5);
-        if (heroCtrl.ctrl) heroCtrl.ctrl.update(dt, curSpeed > 0.45, (isRunningNow ? 1.48 : 0.78) * (1 + (buffs.moveSpeed || 0) / 140));
+        var heroTurnRate = smoothYawTowards(heroCtrl.group, desiredHeroYaw, dt, 12.0);
+        if (heroCtrl.ctrl) {
+          var heroMoveFactor = curSpeed > 0.35 ? clamp(curSpeed / 6.4, 0.58, 1.75) : 1.0;
+          heroCtrl.ctrl.update(dt, curSpeed > 0.35, heroMoveFactor, heroTurnRate);
+        }
         if (heroCtrl.slashTrailMat) {
           heroCtrl.slashTrailMat.opacity = state.slashAnim > 0 ? Math.sin(state.slashAnim * Math.PI) * 0.85 : 0;
         }
@@ -4115,7 +4237,7 @@
         var camX = playerPos.x + Math.sin(camYaw) * Math.cos(pClamp) * camDist + Math.cos(camYaw) * 0.42;
         var camZ = playerPos.z + Math.cos(camYaw) * Math.cos(pClamp) * camDist - Math.sin(camYaw) * 0.42;
         var rawCamY = (playerPos.y - 1.75) + 2.12 - Math.sin(pClamp) * camDist;
-        var camMinY = getTerrainHeight(camX, camZ) + 0.65;
+        var camMinY = getTerrainHeight(camX, camZ) + 0.72;
         var goalY = Math.max(rawCamY, camMinY);
         if (!smoothCamPos || Math.hypot(smoothCamPos.x - camX, smoothCamPos.z - camZ) > 12) {
           smoothCamPos = { x: camX, y: goalY, z: camZ };
@@ -4154,6 +4276,9 @@
       }
       var curRealm = REALMS[state.realm] || REALMS[0];
       var nf = phaseInfo.nightFactor;
+      if (skyDomeGroup && skyDomeGroup.userData && skyDomeGroup.userData.setNightBlend) {
+        skyDomeGroup.userData.setNightBlend(nf);
+      }
       if (sunLight && sunLight.target) {
         var sunAng = state.worldTime * Math.PI * 2;
         var sunY = 26 + Math.max(-10, Math.sin(sunAng) * 28);
@@ -4404,10 +4529,12 @@
           if (dToM < bestAD) { bestAD = dToM; allyTgt = am; }
         }
         al.moving = false;
+        var alTurnRate = 0;
+        var prevAX = ax, prevAZ = az;
         if (allyTgt) {
           var adx = allyTgt.group.position.x - ax, adz = allyTgt.group.position.z - az;
           var ad = Math.max(0.01, Math.hypot(adx, adz));
-          al.group.rotation.y = Math.atan2(adx, adz);
+          alTurnRate = smoothYawTowards(al.group, Math.atan2(adx, adz), dt, 11.5);
           if (ad > 2.2) {
             al.group.position.x += (adx / ad) * 6.8 * dt;
             al.group.position.z += (adz / ad) * 6.8 * dt;
@@ -4426,7 +4553,7 @@
           if (fd > 1.6) {
             al.group.position.x += (fdx / fd) * 6.8 * dt;
             al.group.position.z += (fdz / fd) * 6.8 * dt;
-            al.group.rotation.y = Math.atan2(fdx, fdz);
+            alTurnRate = smoothYawTowards(al.group, Math.atan2(fdx, fdz), dt, 9.5);
             al.moving = true;
           }
         }
@@ -4440,7 +4567,8 @@
         }
         al.group.position.y = getTerrainHeight(al.group.position.x, al.group.position.z);
         var aAnim = al.group.userData && al.group.userData.anim;
-        if (aAnim && aAnim.ctrl) aAnim.ctrl.update(dt, al.moving, 1.25);
+        var alActualSpd = Math.hypot(al.group.position.x - prevAX, al.group.position.z - prevAZ) / Math.max(0.004, dt);
+        if (aAnim && aAnim.ctrl) aAnim.ctrl.update(dt, al.moving && alActualSpd > 0.25, clamp(alActualSpd / 4.2, 0.75, 1.55), alTurnRate);
       }
 
       // Monsters AI, Telegraphed Fight Styles, Real Skeletal Animations & Solid Body Separation
@@ -4563,6 +4691,7 @@
             }
           }
 
+          var mTurnRate = 0;
           if (mDist > meleeReach) {
             var moveStep = Math.min(spd * dt, mDist - bodySep);
             if (moveStep > 0) {
@@ -4578,12 +4707,12 @@
               applyPlayerIncomingHit(m.def.atk * dmgMult, m, true, m.def.boss ? 'boss' : 'melee');
             }
           }
-          m.group.rotation.y = Math.atan2(mdx, mdz);
+          mTurnRate = smoothYawTowards(m.group, Math.atan2(mdx, mdz), dt, 10.5);
         } else if (shouldFlee) {
           var flX = m.group.position.x - (mdx / Math.max(0.1, mDist)) * spd * 0.9 * dt;
           var flZ = m.group.position.z - (mdz / Math.max(0.1, mDist)) * spd * 0.9 * dt;
           if (tryMoveMonsterTo(m, flX, flZ)) {
-            m.group.rotation.y = Math.atan2(-mdx, -mdz);
+            mTurnRate = smoothYawTowards(m.group, Math.atan2(-mdx, -mdz), dt, 9.0);
             m.moving = true;
           }
         } else {
@@ -4607,7 +4736,7 @@
             var nextWX = m.group.position.x + (wx / wd) * spd * 0.35 * dt;
             var nextWZ = m.group.position.z + (wz / wd) * spd * 0.35 * dt;
             if (tryMoveMonsterTo(m, nextWX, nextWZ)) {
-              m.group.rotation.y = Math.atan2(wx, wz);
+              mTurnRate = smoothYawTowards(m.group, Math.atan2(wx, wz), dt, 7.0);
               m.moving = true;
             } else {
               m.wanderTimer = 0;
@@ -4665,10 +4794,12 @@
         }
         m.group.position.y = getTerrainHeight(m.group.position.x, m.group.position.z);
 
-        // Skeletal GLB stride/idle/attack updates & hitFlash glow
+        // Skeletal GLB stride/idle/attack updates synced to actual world distance moved + smooth lean
         if (anim) {
           if (anim.ctrl) {
-            anim.ctrl.update(dt, m.moving, m.moving ? clamp(spd / 3.4, 0.85, 1.55) : 1.0);
+            var actualMSpd = Math.hypot(m.group.position.x - prevMX, m.group.position.z - prevMZ) / Math.max(0.004, dt);
+            var isActuallyMoving = m.moving && actualMSpd > 0.25;
+            anim.ctrl.update(dt, isActuallyMoving, isActuallyMoving ? clamp(actualMSpd / 3.2, 0.65, 1.6) : 1.0, mTurnRate || 0);
           }
           var pop = m.hitFlash > 0 ? (1 + (m.hitFlash / 0.14) * 0.1) : 1;
           m.group.scale.set(m.def.scale * pop, m.def.scale * (2 - pop), m.def.scale * pop);
@@ -4942,7 +5073,18 @@
         runBtn.classList.toggle('active', rOn);
       }
       var eatBtn = document.getElementById('btn-eat');
-      if (eatBtn) eatBtn.textContent = 'EAT (' + getTotalCookedFishCount() + ')';
+      if (eatBtn) {
+        var eqF = getEquippedFishSpec();
+        var eqFQ = eqF ? ((state.cookedFish && state.cookedFish[eqF.id]) || 0) : 0;
+        if (eqF && eqFQ > 0) {
+          var shortF = eqF.name.split(' ').pop();
+          eatBtn.textContent = shortF.slice(0, 6).toUpperCase() + ' (' + eqFQ + ')';
+          eatBtn.title = 'Eat Equipped ' + eqF.name + ' (+' + eqF.heal + ' HP) [Y]';
+        } else {
+          eatBtn.textContent = 'EAT (' + getTotalCookedFishCount() + ')';
+          eatBtn.title = 'Eat Cooked Fish [Y] (Equip preferred fish in Equip or Bag)';
+        }
+      }
       var buryBtn = document.getElementById('btn-bury');
       if (buryBtn) {
         var sCnt = getTotalSoulRemainsCount();
@@ -5478,7 +5620,7 @@
         (RS && RS.SEEDS ? RS.SEEDS : []).slice(0, 6).forEach(function (sd) {
           wares.push({
             name: '2x ' + sd.name,
-            desc: 'Farming Lv ' + sd.reqLv + ' to plant · Grows in ' + sd.growSec + 's',
+            desc: 'Farming Lv ' + sd.reqLv + ' to plant · Grows in ' + formatDurationSec(sd.growSec),
             price: Math.max(95, sd.gold * 10),
             reqLv: 1,
             buy: function () { state.seeds[sd.id] = (state.seeds[sd.id] || 0) + 2; }
@@ -5752,6 +5894,55 @@
           };
           eqGrid.appendChild(card);
         });
+
+        // Dedicated Equipable Food (Cooked Fish) Slot Card
+        var fishCard = document.createElement('div');
+        var eqFish = getEquippedFishSpec();
+        var eqFishQty = eqFish ? ((state.cookedFish && state.cookedFish[eqFish.id]) || 0) : 0;
+        fishCard.className = 'equip-slot-card' + (eqFish && eqFishQty > 0 ? ' filled' : '');
+        var fHdr = document.createElement('div'); fHdr.className = 'equip-slot-hdr';
+        fHdr.innerHTML = '<span>🍖 Quick-Eat Fish</span><span>' + (eqFish ? ('x' + eqFishQty) : 'None') + '</span>';
+        fishCard.appendChild(fHdr);
+        if (eqFish) {
+          var fNm = document.createElement('div'); fNm.className = 'equip-slot-name';
+          fNm.style.color = RARITY_COLORS[eqFish.rarity] || '#4ade80';
+          fNm.textContent = eqFish.name;
+          var fSt = document.createElement('div'); fSt.className = 'equip-slot-stats';
+          fSt.textContent = '+' + Math.round(eqFish.heal * (1 + (buffs.potPower || 0) / 100)) + ' HP per bite' + (eqFishQty <= 0 ? ' (Out of stock!)' : '');
+          fishCard.appendChild(fNm); fishCard.appendChild(fSt);
+        } else {
+          var fEmp = document.createElement('div'); fEmp.className = 'equip-slot-empty';
+          fEmp.textContent = 'No fish equipped for EAT';
+          fishCard.appendChild(fEmp);
+        }
+        var cookedKeys = Object.keys(state.cookedFish || {}).filter(function (k) { return (state.cookedFish[k] || 0) > 0; });
+        if (cookedKeys.length > 0 && RS && RS.FISH_SPECIES) {
+          var fSel = document.createElement('select');
+          fSel.className = 'filter-select';
+          fSel.style.cssText = 'margin-top:4px;width:100%;font-size:10.5px;padding:3px 5px;';
+          var fAuto = document.createElement('option');
+          fAuto.value = ''; fAuto.textContent = 'Auto (Highest HP Fish)';
+          fSel.appendChild(fAuto);
+          cookedKeys.forEach(function (cid) {
+            var sp = RS.FISH_SPECIES.find(function (x) { return x.id === cid; });
+            if (!sp) return;
+            var opt = document.createElement('option');
+            opt.value = cid;
+            opt.textContent = sp.name + ' (+' + sp.heal + ' HP · x' + state.cookedFish[cid] + ')';
+            fSel.appendChild(opt);
+          });
+          fSel.value = state.equippedFishId || '';
+          fSel.onclick = function (e) { e.stopPropagation(); };
+          fSel.onchange = function (e) {
+            e.stopPropagation();
+            if (fSel.value) equipCookedFish(fSel.value);
+            else { state.equippedFishId = null; saveGame(); updateHUD(); showToast('EAT slot set to Auto (highest HP fish).', 1600); }
+            openModal('equip');
+          };
+          fishCard.appendChild(fSel);
+        }
+        eqGrid.appendChild(fishCard);
+
         body.appendChild(eqGrid);
 
         // 3. Toolbar: Slot Filter + Select Multiple + Bag Shortcut + Merchant Hint
@@ -6078,16 +6269,23 @@
           var q = state.cookedFish[fid] || 0; if (q <= 0) return;
           var fs = (RS && RS.FISH_SPECIES) ? RS.FISH_SPECIES.find(function (f) { return f.id === fid; }) : null;
           if (!fs) return;
+          var isEq = state.equippedFishId === fid;
           bagEntries.push({
-            key: 'cfish_' + fid, cat: 'food', icon: '🍖', name: 'Cooked ' + fs.name, qty: q, color: RARITY_COLORS[fs.rarity] || '#4ade80', unitGold: Math.round(fs.gold * 1.25),
-            short: 'Heals +' + fs.heal + ' HP · ' + fs.rarity.toUpperCase(),
-            desc: 'Perfectly roasted ' + fs.name + ' (Fishing Lv ' + fs.reqLv + ' · Cooking Lv ' + fs.cookLv + '). Eating restores +' + fs.heal + ' HP (boosted by Heal Power). Tap EAT on the HUD or Eat here. Merchant value: ' + Math.round(fs.gold * 1.25) + 'g each.',
+            key: 'cfish_' + fid, cat: 'food', icon: '🍖', name: 'Cooked ' + fs.name + (isEq ? ' [EQUIPPED]' : ''), qty: q, color: RARITY_COLORS[fs.rarity] || '#4ade80', unitGold: Math.round(fs.gold * 1.25),
+            short: 'Heals +' + fs.heal + ' HP · ' + fs.rarity.toUpperCase() + (isEq ? ' · Active EAT Fish' : ''),
+            desc: 'Perfectly roasted ' + fs.name + ' (Fishing Lv ' + fs.reqLv + ' · Cooking Lv ' + fs.cookLv + '). Equip it to your Quick-Eat Food Slot so pressing EAT (Y) always eats this fish! Eating restores +' + fs.heal + ' HP (boosted by Heal Power). Merchant value: ' + Math.round(fs.gold * 1.25) + 'g each.',
             actionLabel: 'Eat 1 (+' + fs.heal + ' HP)',
             onAction: function () {
               if (state.hp >= state.maxHp) { showToast('HP already full!'); return; }
               state.cookedFish[fid] -= 1; if (state.cookedFish[fid] <= 0) delete state.cookedFish[fid];
               state.hp = Math.min(state.maxHp, state.hp + Math.round(fs.heal * (1 + (buffs.potPower || 0) / 100)));
               saveGame(); updateHUD(); openModal('bag');
+            },
+            secondActionLabel: isEq ? '✓ Equipped' : '🍽️ Equip Food',
+            secondActionActive: isEq,
+            onSecondAction: function () {
+              equipCookedFish(fid);
+              openModal('bag');
             }
           });
         });
@@ -6119,8 +6317,8 @@
           var q = (state.seeds && state.seeds[sd.id]) || 0; if (q <= 0) return;
           bagEntries.push({
             key: 'seed_' + sd.id, cat: 'farm', icon: '🌱', name: sd.name, qty: q, color: sd.tint, unitGold: sd.gold,
-            short: 'Farm Lv ' + sd.reqLv + ' · Grows in ' + sd.growSec + 's',
-            desc: 'Plant ' + sd.name + ' in any Town or Castle Soil Plot (requires Farming Lv ' + sd.reqLv + '). Matures in ' + sd.growSec + ' seconds through 4 visual growth stages and yields ' + sd.minYield + '-' + sd.maxYield + ' fresh Herbs (+' + sd.xpHarvest + ' Farming XP). Merchant value: ' + sd.gold + 'g each.',
+            short: 'Farm Lv ' + sd.reqLv + ' · Grows in ' + formatDurationSec(sd.growSec),
+            desc: 'Plant ' + sd.name + ' in any Town or Castle Soil Plot (requires Farming Lv ' + sd.reqLv + '). Matures in ' + formatDurationSec(sd.growSec) + ' through 4 visual growth stages and yields ' + sd.minYield + '-' + sd.maxYield + ' fresh Herbs (+' + sd.xpHarvest + ' Farming XP). Merchant value: ' + sd.gold + 'g each.',
             actionLabel: '🌾 Farm Plots',
             onAction: function () { openModal('skills', 'farm'); }
           });
@@ -6295,6 +6493,13 @@
             aBtn.textContent = it.actionLabel;
             aBtn.onclick = it.onAction;
             row.appendChild(aBtn);
+          }
+          if (it.secondActionLabel && it.onSecondAction) {
+            var aBtn2 = document.createElement('button'); aBtn2.type = 'button';
+            aBtn2.style.background = it.secondActionActive ? '#15803d' : '#7c2d12';
+            aBtn2.textContent = it.secondActionLabel;
+            aBtn2.onclick = it.onSecondAction;
+            row.appendChild(aBtn2);
           }
           card.appendChild(row);
           bGrid.appendChild(card);
@@ -6791,8 +6996,12 @@
               var cq = state.cookedFish[cid]; if (!cq) return;
               var cs = (RS.FISH_SPECIES || []).find(function (f) { return f.id === cid; });
               if (!cs) return;
-              var cCard2 = document.createElement('div'); cCard2.className = 'card equipped';
-              cCard2.innerHTML = '<strong>🍖 Cooked ' + cs.name + ' x' + cq + '</strong><span style="font-size:11px;color:#4ade80">Heals +' + cs.heal + ' HP</span>';
+              var isEqFish = state.equippedFishId === cid;
+              var cCard2 = document.createElement('div'); cCard2.className = 'card' + (isEqFish ? ' equipped' : '');
+              cCard2.innerHTML = '<strong>🍖 Cooked ' + cs.name + ' x' + cq + (isEqFish ? ' <span style="color:#fde047">[Equipped]</span>' : '') + '</strong><span style="font-size:11px;color:#4ade80">Heals +' + cs.heal + ' HP</span>';
+              var eqFBtn = document.createElement('button'); eqFBtn.type = 'button';
+              eqFBtn.textContent = isEqFish ? '✓ Equipped for EAT' : '🍽️ Equip for EAT';
+              eqFBtn.onclick = function () { equipCookedFish(cid); openModal('skills', 'cook'); };
               var eBtn = document.createElement('button'); eBtn.type = 'button'; eBtn.textContent = 'Eat (+' + cs.heal + ' HP)';
               eBtn.onclick = function () {
                 if (state.hp >= state.maxHp) { showToast('HP already full!'); return; }
@@ -6800,7 +7009,7 @@
                 state.hp = Math.min(state.maxHp, state.hp + Math.round(cs.heal * (1 + (buffs.potPower || 0) / 100)));
                 saveGame(); openModal('skills', 'cook'); updateHUD();
               };
-              cCard2.appendChild(eBtn); fGridC.appendChild(cCard2);
+              cCard2.appendChild(eqFBtn); cCard2.appendChild(eBtn); fGridC.appendChild(cCard2);
             });
             cookSec.appendChild(fGridC);
             body.appendChild(cookSec);
@@ -6877,29 +7086,29 @@
                 } else {
                   availSeeds.slice(0, 3).forEach(function (sd) {
                     var pb = document.createElement('button'); pb.type = 'button';
-                    pb.textContent = 'Plant ' + sd.name + ' (' + (state.seeds[sd.id] || 0) + ')';
+                    pb.textContent = 'Plant ' + sd.name + ' (' + formatDurationSec(sd.growSec) + ' · ' + (state.seeds[sd.id] || 0) + ')';
                     pb.onclick = function () {
                       state.seeds[sd.id] -= 1;
                       state.farmSlots[idx] = { seedId: sd.id, plantedAt: Date.now() };
-                      if (RS && RS.grantSkillXp) RS.grantSkillXp(state.skills, 'farming', sd.xpPlant || 12);
+                      if (RS && RS.grantSkillXp) RS.grantSkillXp(state.skills, 'farming', sd.xpPlant || 18);
                       saveGame(); openModal('skills', 'farm'); updateHUD();
                     };
                     c.appendChild(pb);
                   });
                 }
               } else {
-                var sdMeta = (RS.SEEDS || []).find(function (s) { return s.id === sl.seedId; }) || { name: 'Herb', growSec: 20, minYield: 2, maxYield: 4, herbId: 'herb_meadowleaf' };
+                var sdMeta = (RS.SEEDS || []).find(function (s) { return s.id === sl.seedId; }) || { name: 'Herb', growSec: 180, minYield: 3, maxYield: 5, herbId: 'herb_meadowleaf' };
                 var elap = (nowMs - (sl.plantedAt || nowMs)) / 1000;
                 var ready = elap >= sdMeta.growSec;
                 c.classList.toggle('equipped', ready);
-                c.innerHTML = '<strong>Patch #' + (idx + 1) + ': ' + sdMeta.name + '</strong><span style="font-size:11px;color:' + (ready ? '#4ade80' : '#fde047') + '">' + (ready ? '✨ Mature & Ready to Harvest!' : ('Growing: ' + Math.ceil(sdMeta.growSec - elap) + 's left')) + '</span>';
+                c.innerHTML = '<strong>Patch #' + (idx + 1) + ': ' + sdMeta.name + '</strong><span style="font-size:11px;color:' + (ready ? '#4ade80' : '#fde047') + '">' + (ready ? '✨ Mature & Ready to Harvest!' : ('Growing: ' + formatDurationSec(Math.ceil(sdMeta.growSec - elap)) + ' left')) + '</span>';
                 var hbBtn = document.createElement('button'); hbBtn.type = 'button'; hbBtn.disabled = !ready;
                 hbBtn.textContent = ready ? 'Harvest Fresh Herbs' : 'Growing...';
                 hbBtn.onclick = function () {
                   var qty = sdMeta.minYield + Math.floor(Math.random() * (sdMeta.maxYield - sdMeta.minYield + 1));
                   state.herbs[sdMeta.herbId] = (state.herbs[sdMeta.herbId] || 0) + qty;
                   state.farmSlots[idx] = {};
-                  if (RS.grantSkillXp(state.skills, 'farming', sdMeta.xpHarvest || 24)) showToast('Farming Level Up -> Lv ' + state.skills.farming.level + '!');
+                  if (RS.grantSkillXp(state.skills, 'farming', sdMeta.xpHarvest || 48)) showToast('Farming Level Up -> Lv ' + state.skills.farming.level + '!');
                   advanceQuest('farm', 1, state.realm);
                   showToast('Harvested +' + qty + ' herbs!');
                   saveGame(); openModal('skills', 'farm'); updateHUD();
@@ -8227,19 +8436,16 @@
 
       var fishReelBtn = document.getElementById('fish-reel-btn');
       if (fishReelBtn) {
-        var setFishReeling = function (on) {
-          fishingMini.reeling = !!on;
-          fishReelBtn.classList.toggle('reeling', !!on);
-          if (on && fishingMini.active) fishingMini.zoneVel = Math.min(1.5, fishingMini.zoneVel + 0.16);
-        };
-        fishReelBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); setFishReeling(true); });
-        fishReelBtn.addEventListener('pointerup', function (e) { e.preventDefault(); e.stopPropagation(); setFishReeling(false); });
-        fishReelBtn.addEventListener('pointercancel', function () { setFishReeling(false); });
-        fishReelBtn.addEventListener('pointerleave', function () { setFishReeling(false); });
+        fishReelBtn.addEventListener('pointerdown', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          fishReelBtn.classList.add('reeling');
+          performFishingStrike();
+          setTimeout(function () { fishReelBtn.classList.remove('reeling'); }, 110);
+        });
       }
       var fishCancelBtn = document.getElementById('fish-mg-cancel');
       if (fishCancelBtn) {
-        fishCancelBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cancelFishingMinigame('Reeling cancelled.'); });
+        fishCancelBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cancelFishingMinigame('Fishing cancelled.'); });
       }
 
       document.querySelectorAll('.spell-btn').forEach(function (sb) {
@@ -8281,12 +8487,14 @@
         if (!state.running) return;
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
         if (fishingMini.active) {
-          if (e.code === 'Escape') { cancelFishingMinigame('Reeling cancelled.'); return; }
+          if (e.code === 'Escape') { cancelFishingMinigame('Fishing cancelled.'); return; }
           if (e.code === 'Space' || e.code === 'KeyE') {
             e.preventDefault();
-            fishingMini.reeling = true;
-            var rb = document.getElementById('fish-reel-btn');
-            if (rb) rb.classList.add('reeling');
+            if (!e.repeat) {
+              var rb = document.getElementById('fish-reel-btn');
+              if (rb) { rb.classList.add('reeling'); setTimeout(function () { rb.classList.remove('reeling'); }, 110); }
+              performFishingStrike();
+            }
             return;
           }
         }
@@ -8327,11 +8535,6 @@
       window.addEventListener('keyup', function (e) {
         keys[e.code] = false;
         if (e.code === 'KeyC') { state.blocking = false; blockBtn.classList.remove('active'); }
-        if (e.code === 'Space' || e.code === 'KeyE') {
-          fishingMini.reeling = false;
-          var rb = document.getElementById('fish-reel-btn');
-          if (rb) rb.classList.remove('reeling');
-        }
       });
 
       window.addEventListener('resize', function () { if (renderer && camera) initRendererAndCameraSafe(); });

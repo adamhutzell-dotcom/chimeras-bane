@@ -3,6 +3,7 @@
 
   var WORLD_HALF = 1440;     // 2,880m x 2,880m = 8.29 km^2 (~144x larger area than old 240x240)
   var CHUNK_SIZE = 120;      // 120m streamed chunks
+  var TERRAIN_SEGS = 36;     // 36x36 vertices per 120m chunk (~3.33m quads, exact barycentric match)
   var ACTIVE_RADIUS = 2;     // 5x5 = 600m x 600m active streamed radius around player
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -390,10 +391,39 @@
     return h;
   }
 
-  /* Walkable elevation (returns bridge deck surface when standing on a bridge, otherwise pure ground height) */
+  /* Exact barycentric elevation matching the rendered PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, TERRAIN_SEGS, TERRAIN_SEGS) triangles */
+  function getChunkMeshGroundHeight(x, z, realmIdx) {
+    var r = realmIdx !== undefined ? realmIdx : 0;
+    var cx = Math.round(x / CHUNK_SIZE);
+    var cz = Math.round(z / CHUNK_SIZE);
+    var x0 = cx * CHUNK_SIZE;
+    var z0 = cz * CHUNK_SIZE;
+    var halfC = CHUNK_SIZE * 0.5;
+    var cell = CHUNK_SIZE / TERRAIN_SEGS;
+    var fx = clamp((x - (x0 - halfC)) / cell, 0, TERRAIN_SEGS - 1e-6);
+    var fz = clamp((z - (z0 - halfC)) / cell, 0, TERRAIN_SEGS - 1e-6);
+    var ix = Math.floor(fx);
+    var iz = Math.floor(fz);
+    var u = fx - ix;
+    var v = fz - iz;
+    var gx0 = x0 - halfC + ix * cell;
+    var gz0 = z0 - halfC + iz * cell;
+    var gx1 = gx0 + cell;
+    var gz1 = gz0 + cell;
+    var h01 = getGroundHeight(gx0, gz1, r);
+    var h10 = getGroundHeight(gx1, gz0, r);
+    if (u + v <= 1.0) {
+      var h00 = getGroundHeight(gx0, gz0, r);
+      return h00 + u * (h10 - h00) + v * (h01 - h00);
+    }
+    var h11 = getGroundHeight(gx1, gz1, r);
+    return h11 + (1 - u) * (h01 - h11) + (1 - v) * (h10 - h11);
+  }
+
+  /* Walkable elevation (returns exact rendered triangle height, or bridge deck surface when standing on a bridge) */
   function getTerrainHeight(x, z, realmIdx) {
     var r = realmIdx !== undefined ? realmIdx : 0;
-    var h = getGroundHeight(x, z, r);
+    var h = getChunkMeshGroundHeight(x, z, r);
     var bridge = getBridgeDeckElevation(x, z, r);
     if (bridge && bridge.onBridge) {
       h = Math.max(h, h * (1 - bridge.blend) + bridge.y * bridge.blend);
@@ -706,8 +736,8 @@
       var halfC = CHUNK_SIZE * 0.5;
       var minTerrainY = 999;
 
-      // 1. 28x28 Terrain Mesh for this 120m x 120m chunk
-      var segs = 28;
+      // 1. 36x36 Terrain Mesh for this 120m x 120m chunk (exact match with getChunkMeshGroundHeight)
+      var segs = TERRAIN_SEGS;
       var geo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, segs, segs);
       geo.rotateX(-Math.PI / 2);
       var pos = geo.attributes.position;
@@ -787,6 +817,26 @@
             activeColliders.push({ type: 'circle', x: poi.x - 4.75, z: poi.z + 19.65, r: 1.9, chunkKey: key });
             activeColliders.push({ type: 'circle', x: poi.x + 4.75, z: poi.z + 19.65, r: 1.9, chunkKey: key });
             addBoxCollider(poi.x, poi.z - 10.6, 5.5, 4.2, key); // Grand Keep
+            // Interior Courtyard Building colliders (NW Barracks, NE Forge Hall, SE Tavern)
+            addBoxCollider(poi.x - 12.4, poi.z - 12.2, 3.8, 2.9, key);
+            addBoxCollider(poi.x + 12.4, poi.z - 12.2, 4.0, 3.0, key);
+            addBoxCollider(poi.x + 11.8, poi.z + 12.6, 4.6, 3.4, key);
+
+            // Outer Castle Town District buildings flanking the Citadel walls (grounded on exact terrain)
+            var placeCastleOuter = function (mesh, bx, bz, hx, hz) {
+              if (!mesh) return;
+              mesh.position.y = getTerrainHeight(bx, bz, rIdx);
+              cg.add(mesh);
+              addBoxCollider(bx, bz, hx, hz, key);
+            };
+            if (OM.buildTownGuildHouse) {
+              placeCastleOuter(OM.buildTownGuildHouse(poi.x + 28.5, poi.z - 2.0, -Math.PI / 2, 'chapel', poi.tint || realm.accent), poi.x + 28.5, poi.z - 2.0, 4.6, 3.5);
+              placeCastleOuter(OM.buildTownGuildHouse(poi.x - 28.5, poi.z + 2.0, Math.PI / 2, 'hall', poi.tint || realm.accent), poi.x - 28.5, poi.z + 2.0, 3.0, 3.9);
+            }
+            if (OM.buildOrganicCottage) {
+              placeCastleOuter(OM.buildOrganicCottage(poi.x - 15.5, poi.z + 29.5, 0.25), poi.x - 15.5, poi.z + 29.5, 3.1, 2.7);
+              placeCastleOuter(OM.buildOrganicCottage(poi.x + 15.5, poi.z + 29.5, -0.25), poi.x + 15.5, poi.z + 29.5, 3.1, 2.7);
+            }
 
             // Courtyard Stalls, Shrine, Cooking Hearth & Soil Plots
             addStallStation(cg, { id: poi.id + '_wep', stallKind: 'weapons', name: 'Citadel Arms & Temper Stall', x: poi.x + 11.2, z: poi.z - 2.5, rotY: -Math.PI / 2, color: '#a82828', trim: '#cbd5e1' }, key);
@@ -798,30 +848,57 @@
             addFarmStation(cg, poi.id + '_f0', (nextFarmSlot++) % 8, poi.x - 13.5, poi.z + 11.5, key);
             addFarmStation(cg, poi.id + '_f1', (nextFarmSlot++) % 8, poi.x - 13.5, poi.z + 14.5, key);
           } else {
-            if (poi.kind === 'hamlet' || poi.kind === 'village' || poi.kind === 'outpost') {
-              var c1 = OM.buildOrganicCottage(poi.x - 9, poi.z - 6, 0.45);
-              c1.position.y = py;
-              cg.add(c1);
-              addBoxCollider(poi.x - 9, poi.z - 6, 3.2, 2.8, key);
-              if (poi.kind === 'hamlet') {
-                var mill = OM.buildWindmill(poi.x + 12, poi.z - 9, -0.5);
-                mill.position.y = getTerrainHeight(poi.x + 12, poi.z - 9, rIdx) - 0.1;
+            var placeSettlementBldg = function (mesh, bx, bz, hx, hz) {
+              if (!mesh) return;
+              mesh.position.y = getTerrainHeight(bx, bz, rIdx);
+              cg.add(mesh);
+              addBoxCollider(bx, bz, hx, hz, key);
+            };
+            if (poi.kind === 'hamlet' || poi.kind === 'village') {
+              // Full medieval village street: Tavern/Inn, Blacksmith Forge Hall, Chapel/Guildhouse & 2 Cottages
+              if (OM.buildMedievalTavern) {
+                placeSettlementBldg(OM.buildMedievalTavern(poi.x - 11.5, poi.z - 10.5, 0.38, realm.accent), poi.x - 11.5, poi.z - 10.5, 4.6, 3.5);
+              }
+              if (OM.buildBlacksmithHall) {
+                placeSettlementBldg(OM.buildBlacksmithHall(poi.x + 12.5, poi.z + 2.5, -Math.PI * 0.55), poi.x + 12.5, poi.z + 2.5, 3.5, 4.1);
+              }
+              if (OM.buildTownGuildHouse) {
+                var vStyle = (p % 2 === 0) ? 'chapel' : 'apothecary';
+                placeSettlementBldg(OM.buildTownGuildHouse(poi.x + 1.5, poi.z - 15.5, 0.08, vStyle, realm.accent), poi.x + 1.5, poi.z - 15.5, 3.6, 4.4);
+              }
+              if (OM.buildOrganicCottage) {
+                placeSettlementBldg(OM.buildOrganicCottage(poi.x - 15.0, poi.z + 2.5, 1.35), poi.x - 15.0, poi.z + 2.5, 3.1, 2.8);
+                placeSettlementBldg(OM.buildOrganicCottage(poi.x + 9.5, poi.z + 14.5, -2.55), poi.x + 9.5, poi.z + 14.5, 3.1, 2.8);
+              }
+              if (poi.kind === 'hamlet' && OM.buildWindmill) {
+                var mill = OM.buildWindmill(poi.x + 15.5, poi.z - 12.5, -0.5);
+                mill.position.y = getTerrainHeight(poi.x + 15.5, poi.z - 12.5, rIdx) - 0.1;
                 cg.add(mill);
-                activeColliders.push({ type: 'circle', x: poi.x + 12, z: poi.z - 9, r: 2.35, chunkKey: key });
+                activeColliders.push({ type: 'circle', x: poi.x + 15.5, z: poi.z - 12.5, r: 2.35, chunkKey: key });
                 if (deps && deps.landmarks) deps.landmarks.push({ mesh: mill, kind: 'windmill', chunkKey: key });
               }
-            }
-            if (poi.kind === 'keep' || poi.kind === 'outpost') {
-              var wt = OM.buildStoneWatchtower(poi.x + 11, poi.z + 8, p * 0.7);
-              wt.position.y = getTerrainHeight(poi.x + 11, poi.z + 8, rIdx) - 0.2;
+            } else if (poi.kind === 'keep' || poi.kind === 'outpost') {
+              // Fortified Guardhouse Barracks, Stone Forge Hall, Watchtower & Supply Cottage
+              if (OM.buildTownGuildHouse) {
+                placeSettlementBldg(OM.buildTownGuildHouse(poi.x - 10.5, poi.z - 9.5, 0.35, 'barracks', realm.accent), poi.x - 10.5, poi.z - 9.5, 3.9, 3.0);
+              }
+              if (OM.buildBlacksmithHall) {
+                placeSettlementBldg(OM.buildBlacksmithHall(poi.x + 9.5, poi.z - 10.5, -0.42), poi.x + 9.5, poi.z - 10.5, 4.1, 3.1);
+              }
+              if (OM.buildOrganicCottage) {
+                placeSettlementBldg(OM.buildOrganicCottage(poi.x - 12.5, poi.z + 8.5, 1.25), poi.x - 12.5, poi.z + 8.5, 3.1, 2.8);
+              }
+              var wt = OM.buildStoneWatchtower(poi.x + 11.5, poi.z + 8.5, p * 0.7);
+              wt.position.y = getTerrainHeight(poi.x + 11.5, poi.z + 8.5, rIdx) - 0.2;
               cg.add(wt);
-              activeColliders.push({ type: 'circle', x: poi.x + 11, z: poi.z + 8, r: 2.65, chunkKey: key });
-            }
-            if (poi.kind === 'camp') {
-              var c2 = OM.buildOrganicCottage(poi.x - 6, poi.z - 6, 0.2);
-              c2.position.y = py;
-              cg.add(c2);
-              addBoxCollider(poi.x - 6, poi.z - 6, 3.0, 2.6, key);
+              activeColliders.push({ type: 'circle', x: poi.x + 11.5, z: poi.z + 8.5, r: 2.65, chunkKey: key });
+            } else if (poi.kind === 'camp') {
+              if (OM.buildOrganicCottage) {
+                placeSettlementBldg(OM.buildOrganicCottage(poi.x - 8.5, poi.z - 7.5, 0.35), poi.x - 8.5, poi.z - 7.5, 3.1, 2.7);
+              }
+              if (OM.buildTownGuildHouse) {
+                placeSettlementBldg(OM.buildTownGuildHouse(poi.x + 8.5, poi.z - 7.5, -0.4, 'apothecary', realm.accent), poi.x + 8.5, poi.z - 7.5, 3.4, 2.8);
+              }
             }
             // Add village Stall, Shrine, Hearth & Farm Patch in every frontier hamlet/outpost
             addStallStation(cg, { id: poi.id + '_stall', stallKind: p % 2 === 0 ? 'peddler' : 'weapons', name: poi.name + ' Supply Stall', x: poi.x - 3.5, z: poi.z + 7.5, rotY: 0.2, color: '#9a3412', trim: '#fde68a' }, key);

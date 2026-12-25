@@ -1230,25 +1230,49 @@
       left: 35%;
       width: 26%;
       border-radius: 7px;
-      background: rgba(34, 197, 94, 0.42);
-      border: 2px solid #4ade80;
-      box-shadow: 0 0 12px rgba(74, 222, 128, 0.55);
-      transition: background 0.1s;
+      background: rgba(34, 197, 94, 0.36);
+      border: 1.5px solid #4ade80;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
+      transition: left 0.14s ease, width 0.14s ease;
     }
-    .fish-zone.locked {
-      background: rgba(74, 222, 128, 0.68);
-      border-color: #fde047;
-      box-shadow: 0 0 16px rgba(250, 204, 21, 0.75);
+    .fish-crit-zone {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      left: 44%;
+      width: 9%;
+      border-radius: 5px;
+      background: linear-gradient(180deg, rgba(254, 240, 138, 0.92), rgba(245, 158, 11, 0.88));
+      border: 1.5px solid #fffbeb;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.95);
+      transition: left 0.14s ease, width 0.14s ease;
     }
     .fish-marker {
       position: absolute;
-      top: 50%;
+      top: -2px;
+      bottom: -2px;
       left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 18px;
-      line-height: 1;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
+      width: 8px;
+      transform: translateX(-50%);
+      border-radius: 4px;
+      background: linear-gradient(180deg, #ffffff, #38bdf8, #ffffff);
+      border: 1.5px solid #0f172a;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.95), 0 0 6px #38bdf8;
       pointer-events: none;
+      z-index: 4;
+    }
+    .fish-marker.in-crit {
+      background: linear-gradient(180deg, #fffbeb, #facc15, #fffbeb);
+      box-shadow: 0 0 16px #fde047, 0 0 8px #ffffff;
+      width: 10px;
+    }
+    .fish-track.crit-flash {
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+    }
+    .fish-track.miss-flash {
+      border-color: #ef4444;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.8);
     }
     .fish-prog-wrap {
       position: relative;
@@ -1261,9 +1285,9 @@
     }
     .fish-prog-fill {
       height: 100%;
-      width: 35%;
+      width: 25%;
       background: linear-gradient(90deg, #22c55e, #facc15);
-      transition: width 0.05s linear;
+      transition: width 0.12s ease-out;
     }
     .fish-prog-txt {
       position: absolute;
@@ -1292,6 +1316,6 @@
       -webkit-user-select: none;
     }
     #fish-reel-btn:active, #fish-reel-btn.reeling {
-      background: linear-gradient(135deg, #16a34a, #22c55e);
-      transform: scale(0.98);
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      transform: scale(0.97);
     }

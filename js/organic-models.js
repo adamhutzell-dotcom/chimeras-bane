@@ -837,10 +837,10 @@
       metalness: 0.12
     });
 
-    // Ashlar fieldstone foundation skirt + front stone threshold steps
-    var baseGeo = new THREE.BoxGeometry(5.55, 0.62, 4.65);
+    // Ashlar fieldstone foundation skirt (extends -0.95m underground so cottages never float on slopes) + front stone steps
+    var baseGeo = new THREE.BoxGeometry(5.6, 1.57, 4.7);
     var base = new THREE.Mesh(baseGeo, stoneMat);
-    base.position.y = 0.31;
+    base.position.y = -0.165;
     base.castShadow = true; base.receiveShadow = true;
     hg.add(base);
 
@@ -959,15 +959,6 @@
     var npc = new THREE.Group();
     npc.position.set(6, 0, -4);
 
-    // Subtle cobblestone ground welcome ring under the merchant
-    var ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.62, 0.78, 24),
-      new THREE.MeshBasicMaterial({ color: 0xffe29a, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.04;
-    npc.add(ring);
-
     loadCachedGltf('assets/cc0/village/merchant_npc.glb', function (gltf) {
       if (!gltf || !gltf.scene) return;
       var model = (gltf.animations && gltf.animations.length) ? cloneSkinnedGltf(gltf) : gltf.scene.clone();
@@ -983,7 +974,7 @@
       holder.rotation.y = -0.62;
       holder.add(model);
       npc.add(holder);
-      npc.userData.animCtrl = createAnimController(model, gltf.animations);
+      npc.userData.animCtrl = createAnimController(model, gltf.animations, holder);
     });
 
     return npc;
@@ -1510,12 +1501,24 @@
     return clone;
   }
 
-  function createAnimController(root, animations) {
+  function createAnimController(root, animations, visualPivot) {
     if (!animations || !animations.length || !THREE.AnimationMixer) return null;
     var mixer = new THREE.AnimationMixer(root);
     var actions = {};
+    var hipsBone = root.getObjectByName('Hips') || root.getObjectByName('Pelvis') || null;
+    var baseHipsY = hipsBone ? hipsBone.position.y : 0;
+
     for (var i = 0; i < animations.length; i++) {
-      var clip = animations[i];
+      var clip = animations[i].clone();
+      // Upgrade choppy linear keyframes to smooth Catmull-Rom spline curves for fluid, lifelike movement
+      if (THREE.InterpolateSmooth !== undefined && clip.tracks) {
+        for (var t = 0; t < clip.tracks.length; t++) {
+          var tr = clip.tracks[t];
+          if (tr && tr.times && tr.times.length >= 3 && tr.setInterpolation) {
+            tr.setInterpolation(THREE.InterpolateSmooth);
+          }
+        }
+      }
       var act = mixer.clipAction(clip);
       if (clip.name === 'Attack') {
         act.setLoop(THREE.LoopOnce, 1);
@@ -1525,51 +1528,92 @@
       }
       actions[clip.name] = act;
     }
+
+    var idleAct = actions.Idle || null;
+    var walkAct = actions.Walk || null;
+    var atkAct = actions.Attack || null;
+    if (idleAct) { idleAct.enabled = true; idleAct.setEffectiveWeight(1); idleAct.play(); }
+    if (walkAct) { walkAct.enabled = true; walkAct.setEffectiveWeight(0); walkAct.play(); }
+
     var ctrl = {
       mixer: mixer,
       actions: actions,
       current: 'Idle',
       attackTimer: 0,
+      walkWeight: 0,
+      smoothScale: 1.0,
+      phase: Math.random() * Math.PI * 2,
+      leanPitch: 0,
+      bankRoll: 0,
       setState: function (name, speedScale) {
-        if (!actions[name]) return;
-        if (name === 'Attack') {
-          ctrl.attackTimer = 0.58;
-          var atkAct = actions.Attack;
+        if (name === 'Attack' && atkAct) {
+          ctrl.attackTimer = 0.56;
           atkAct.reset().setEffectiveTimeScale(speedScale || 1.15).setEffectiveWeight(1).play();
-          if (actions[ctrl.current] && ctrl.current !== 'Attack') {
-            actions[ctrl.current].crossFadeTo(atkAct, 0.08, false);
-          }
+          if (idleAct) idleAct.setEffectiveWeight(0.15);
+          if (walkAct) walkAct.setEffectiveWeight(0.15);
           ctrl.current = 'Attack';
           return;
         }
         if (ctrl.attackTimer > 0) return;
-        var nextAct = actions[name];
-        if (speedScale) nextAct.setEffectiveTimeScale(speedScale);
-        if (ctrl.current === name && nextAct.isRunning()) return;
-        var prev = actions[ctrl.current];
-        nextAct.reset().setEffectiveWeight(1).play();
-        if (prev && prev !== nextAct) prev.crossFadeTo(nextAct, 0.16, true);
-        ctrl.current = name;
+        if (name === 'Walk' || name === 'Idle') ctrl.current = name;
       },
-      update: function (dt, moving, moveSpeedFactor) {
+      update: function (dt, moving, moveSpeedFactor, turnRate) {
+        var safeDt = Math.min(0.05, Math.max(0.0001, dt || 0.016));
+        var targetWalk = moving ? 1.0 : 0.0;
+        var blendRate = 1 - Math.exp(-(moving ? 10.5 : 8.5) * safeDt);
+        ctrl.walkWeight += (targetWalk - ctrl.walkWeight) * blendRate;
+        var tgtScale = moving ? Math.max(0.55, Math.min(1.85, moveSpeedFactor || 1.0)) : 1.0;
+        ctrl.smoothScale += (tgtScale - ctrl.smoothScale) * (1 - Math.exp(-9.0 * safeDt));
+
         if (ctrl.attackTimer > 0) {
-          ctrl.attackTimer = Math.max(0, ctrl.attackTimer - dt);
+          ctrl.attackTimer = Math.max(0, ctrl.attackTimer - safeDt);
+          var atkAlpha = Math.min(1, ctrl.attackTimer / 0.14);
+          if (atkAct) atkAct.setEffectiveWeight(atkAlpha);
+          if (idleAct) idleAct.setEffectiveWeight((1 - atkAlpha) * (1 - ctrl.walkWeight));
+          if (walkAct) walkAct.setEffectiveWeight((1 - atkAlpha) * ctrl.walkWeight);
           if (ctrl.attackTimer === 0) {
-            var target = moving ? 'Walk' : 'Idle';
-            ctrl.current = '';
-            ctrl.setState(target, moving ? (moveSpeedFactor || 1.1) : 1.0);
+            if (atkAct) atkAct.stop();
+            ctrl.current = moving ? 'Walk' : 'Idle';
           }
         } else {
-          ctrl.setState(moving ? 'Walk' : 'Idle', moving ? (moveSpeedFactor || 1.15) : 1.0);
+          if (idleAct) {
+            idleAct.enabled = true;
+            idleAct.setEffectiveWeight(Math.max(0.001, 1 - ctrl.walkWeight));
+            idleAct.setEffectiveTimeScale(0.92);
+          }
+          if (walkAct) {
+            walkAct.enabled = true;
+            walkAct.setEffectiveWeight(ctrl.walkWeight);
+            walkAct.setEffectiveTimeScale(ctrl.smoothScale);
+          }
         }
-        mixer.update(dt);
+
+        mixer.update(safeDt);
+
+        // Prevent skeletal Hips animation dip from ever pushing character feet below y = 0
+        if (hipsBone && hipsBone.position.y < baseHipsY - 0.015) {
+          hipsBone.position.y = baseHipsY - 0.015;
+        }
+
+        // Subtle, fluid forward momentum lean + turn banking on visual wrapper
+        if (visualPivot) {
+          ctrl.phase += safeDt * (moving ? (6.4 * ctrl.smoothScale) : 1.8);
+          var goalPitch = ctrl.walkWeight * Math.min(0.11, 0.055 * ctrl.smoothScale);
+          var goalBank = Math.max(-0.12, Math.min(0.12, -(turnRate || 0) * 0.055 * ctrl.walkWeight));
+          var pBlend = 1 - Math.exp(-9.5 * safeDt);
+          ctrl.leanPitch += (goalPitch - ctrl.leanPitch) * pBlend;
+          ctrl.bankRoll += (goalBank - ctrl.bankRoll) * pBlend;
+          visualPivot.rotation.x = ctrl.leanPitch;
+          visualPivot.rotation.z = ctrl.bankRoll + Math.sin(ctrl.phase) * 0.018 * ctrl.walkWeight;
+          // Gentle positive-only weight shift on stride (never drops below 0!)
+          visualPivot.position.y = Math.abs(Math.sin(ctrl.phase)) * 0.032 * ctrl.walkWeight;
+        }
       }
     };
-    if (actions.Idle) actions.Idle.play();
     return ctrl;
   }
 
-  /* ==================== REAL 3D SKELETAL MONSTER & DRAGON LOADER (29 SCULPTED CC0 GLBs) ==================== */
+  /* ==================== REAL 3D SKELETAL MONSTER & DRAGON LOADER (30 SCULPTED CC0 GLBs) ==================== */
   var MONSTER_GLB_SPECS = {
     treant:         { url: 'assets/cc0/monsters/treant.glb?v=16',         height: 2.05, rotY: 0 },
     wolf:           { url: 'assets/cc0/monsters/wolf.glb?v=16',           height: 1.28, rotY: 0 },
@@ -1604,7 +1648,28 @@
   };
 
   function normalizeGlbToHeight(root, targetHeight, groundOnY0) {
-    var box = new THREE.Box3().setFromObject(root);
+    root.position.set(0, 0, 0);
+    root.scale.setScalar(1);
+    root.updateMatrixWorld(true);
+    // Compute exact local bounding box directly from mesh geometries (bulletproof for SkinnedMeshes too!)
+    var box = new THREE.Box3();
+    var invRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    var tmpMat = new THREE.Matrix4();
+    var tmpBox = new THREE.Box3();
+    var foundMesh = false;
+    root.traverse(function (n) {
+      if (n.isMesh && n.geometry) {
+        if (!n.geometry.boundingBox) n.geometry.computeBoundingBox();
+        if (n.geometry.boundingBox && !n.geometry.boundingBox.isEmpty()) {
+          tmpBox.copy(n.geometry.boundingBox);
+          tmpMat.multiplyMatrices(invRoot, n.matrixWorld);
+          tmpBox.applyMatrix4(tmpMat);
+          box.union(tmpBox);
+          foundMesh = true;
+        }
+      }
+    });
+    if (!foundMesh || box.isEmpty()) box.setFromObject(root);
     var size = new THREE.Vector3();
     var center = new THREE.Vector3();
     box.getSize(size);
@@ -1614,7 +1679,7 @@
     root.scale.setScalar(sc);
     root.position.set(
       -center.x * sc,
-      groundOnY0 ? (-box.min.y * sc) : (-center.y * sc),
+      groundOnY0 ? (-box.min.y * sc + 0.025) : (-center.y * sc),
       -center.z * sc
     );
     return size.clone().multiplyScalar(sc);
@@ -2068,46 +2133,8 @@
       holder.rotation.y = spec.rotY || 0;
       holder.add(model);
       visualPivot.add(holder);
-      anim.ctrl = createAnimController(model, gltf.animations);
+      anim.ctrl = createAnimController(model, gltf.animations, visualPivot);
     });
-
-    if (def.boss && !isShadowAlly) {
-      var aura = new THREE.Mesh(
-        new THREE.RingGeometry(0.95, 1.22, 28),
-        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
-      );
-      aura.rotation.x = -Math.PI / 2;
-      aura.position.y = 0.05;
-      g.add(aura);
-    } else if (isShadowAlly) {
-      var sAura = new THREE.Mesh(
-        new THREE.RingGeometry(0.75, 1.0, 24),
-        new THREE.MeshBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false })
-      );
-      sAura.rotation.x = -Math.PI / 2;
-      sAura.position.y = 0.05;
-      g.add(sAura);
-    }
-
-    if (!omSharedContactShadowTex) {
-      var shadowC = document.createElement('canvas');
-      shadowC.width = 64; shadowC.height = 64;
-      var sctx = shadowC.getContext('2d');
-      var sg = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-      sg.addColorStop(0, 'rgba(12,10,18,0.48)');
-      sg.addColorStop(0.7, 'rgba(12,10,18,0.18)');
-      sg.addColorStop(1, 'rgba(12,10,18,0)');
-      sctx.fillStyle = sg;
-      sctx.fillRect(0, 0, 64, 64);
-      omSharedContactShadowTex = new THREE.CanvasTexture(shadowC);
-    }
-    var sh = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.0, 2.0),
-      new THREE.MeshBasicMaterial({ map: omSharedContactShadowTex, transparent: true, depthWrite: false })
-    );
-    sh.rotation.x = -Math.PI / 2;
-    sh.position.y = 0.03;
-    g.add(sh);
 
     g.scale.setScalar(def.scale || 1);
     g.userData.anim = anim;
@@ -2230,8 +2257,10 @@
       if (armL) armL.add(ctrlHolder.leftHandSocket);
       else model.add(ctrlHolder.leftHandSocket);
 
-      root.add(model);
-      ctrlHolder.ctrl = createAnimController(model, gltf.animations);
+      var heroPivot = new THREE.Group();
+      heroPivot.add(model);
+      root.add(heroPivot);
+      ctrlHolder.ctrl = createAnimController(model, gltf.animations, heroPivot);
     });
 
     return ctrlHolder;
@@ -2252,8 +2281,10 @@
           if (n.material && n.material.envMapIntensity !== undefined) n.material.envMapIntensity = 1.15;
         }
       });
-      holder.add(model);
-      ctrlRef.ctrl = createAnimController(model, gltf.animations);
+      var npcPivot = new THREE.Group();
+      npcPivot.add(model);
+      holder.add(npcPivot);
+      ctrlRef.ctrl = createAnimController(model, gltf.animations, npcPivot);
       holder.userData.animCtrl = ctrlRef.ctrl;
     });
     return ctrlRef;
@@ -2266,8 +2297,10 @@
       var model = cloneSkinnedGltf(gltf);
       normalizeGlbToHeight(model, 1.88, true);
       model.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-      av.add(model);
-      var c = createAnimController(model, gltf.animations);
+      var avPivot = new THREE.Group();
+      avPivot.add(model);
+      av.add(avPivot);
+      var c = createAnimController(model, gltf.animations, avPivot);
       if (c) av.userData.animCtrl = c;
     });
     return av;
@@ -2531,6 +2564,301 @@
     }
   }
 
+  /* ==================== MEDIEVAL TOWN, VILLAGE & CASTLE ARCHITECTURE (POLY HAVEN PBR) ==================== */
+  function makeArchMaterials(tintHex) {
+    var PA = global.PainterlyArt;
+    var sTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(3, 2) : {};
+    var cTex = PA ? PA.makeCottageTextures() : {};
+    var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 2) : {};
+    return {
+      stone: makePainterlyMat({
+        color: 0xf4f1ea, map: sTex.map || null, normalMap: sTex.normalMap || null,
+        normalScale: new THREE.Vector2(1.2, 1.2), roughnessMap: sTex.roughnessMap || null,
+        roughness: sTex.roughnessMap ? 1.0 : 0.92
+      }),
+      plaster: makePainterlyMat({
+        color: 0xfefaf0, map: cTex.wallMap || null, normalMap: cTex.wallNormal || null,
+        normalScale: new THREE.Vector2(0.95, 0.95), roughnessMap: cTex.wallRough || null,
+        roughness: cTex.wallRough ? 1.0 : 0.9
+      }),
+      roof: makePainterlyMat({
+        color: 0xffffff, map: cTex.roofMap || null, normalMap: cTex.roofNormal || null,
+        normalScale: new THREE.Vector2(1.15, 1.15), roughnessMap: cTex.roofRough || null,
+        roughness: cTex.roofRough ? 1.0 : 0.85
+      }),
+      timber: makePainterlyMat({
+        color: 0xffffff, map: tTex.map || null, normalMap: tTex.normalMap || null,
+        roughnessMap: tTex.roughnessMap || null, roughness: tTex.roughnessMap ? 1.0 : 0.88
+      }),
+      iron: makePainterlyMat({ color: 0x262930, roughness: 0.36, metalness: 0.86, envMapIntensity: 1.25 }),
+      glass: makePainterlyMat({ color: 0xffe49c, emissive: 0xff9f38, emissiveIntensity: 0.78, roughness: 0.22, metalness: 0.1 }),
+      ember: makePainterlyMat({ color: 0xff6a1a, emissive: 0xff4500, emissiveIntensity: 1.65, roughness: 0.4 }),
+      banner: makePainterlyMat({ color: tintHex || '#991b1b', roughness: 0.8, side: THREE.DoubleSide })
+    };
+  }
+
+  function addGableRoof(parent, w, d, wallTopY, ridgeH, roofMat, timberMat) {
+    var slopeLen = Math.hypot(w * 0.5 + 0.55, ridgeH);
+    var slopeAng = Math.atan2(ridgeH, w * 0.5 + 0.55);
+    [-1, 1].forEach(function (side) {
+      var slab = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.22, d + 0.95), roofMat);
+      slab.position.set(side * (w * 0.25 + 0.16), wallTopY + ridgeH * 0.5, 0);
+      slab.rotation.z = -side * slopeAng;
+      slab.castShadow = true; slab.receiveShadow = true;
+      parent.add(slab);
+    });
+    var ridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, d + 1.1), timberMat);
+    ridge.position.set(0, wallTopY + ridgeH + 0.08, 0);
+    ridge.castShadow = true;
+    parent.add(ridge);
+    // Triangular gable end walls
+    var gShape = new THREE.Shape();
+    gShape.moveTo(-w * 0.5, 0); gShape.lineTo(w * 0.5, 0); gShape.lineTo(0, ridgeH); gShape.closePath();
+    var gGeo = new THREE.ShapeGeometry(gShape);
+    [-d * 0.5 + 0.03, d * 0.5 - 0.03].forEach(function (gz, idx) {
+      var gm = new THREE.Mesh(gGeo, timberMat);
+      gm.position.set(0, wallTopY, gz);
+      if (idx === 0) gm.rotation.y = Math.PI;
+      parent.add(gm);
+    });
+  }
+
+  function buildMedievalTavern(x, z, rotY, tintHex) {
+    var m = makeArchMaterials(tintHex || '#b45309');
+    var g = new THREE.Group();
+    g.position.set(x || 0, 0, z || 0);
+    g.rotation.y = rotY || 0;
+
+    // Deep stone plinth foundation (never floats on hills)
+    var plinth = new THREE.Mesh(new THREE.BoxGeometry(8.8, 1.7, 6.4), m.stone);
+    plinth.position.y = -0.15;
+    plinth.castShadow = true; plinth.receiveShadow = true;
+    g.add(plinth);
+
+    // Ground floor ashlar stone tavern hall
+    var ground = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.0, 5.8), m.stone);
+    ground.position.y = 2.1;
+    ground.castShadow = true; ground.receiveShadow = true;
+    g.add(ground);
+
+    // Overhanging 2nd-story half-timbered jetty upper floor
+    var upper = new THREE.Mesh(new THREE.BoxGeometry(8.85, 2.75, 6.45), m.plaster);
+    upper.position.y = 4.95;
+    upper.castShadow = true; upper.receiveShadow = true;
+    g.add(upper);
+
+    // Heavy timber framing beams & corner posts
+    [-4.38, -1.5, 1.5, 4.38].forEach(function (bx) {
+      [-3.2, 3.2].forEach(function (bz) {
+        var post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.85, 0.24), m.timber);
+        post.position.set(bx, 4.95, bz);
+        post.castShadow = true;
+        g.add(post);
+      });
+    });
+    [3.62, 6.28].forEach(function (by) {
+      var beamF = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.24, 6.62), m.timber);
+      beamF.position.y = by;
+      beamF.castShadow = true;
+      g.add(beamF);
+    });
+
+    addGableRoof(g, 8.95, 6.5, 6.32, 2.85, m.roof, m.timber);
+
+    // Tall stone chimney stack on the side
+    var chim = new THREE.Mesh(new THREE.BoxGeometry(1.15, 9.8, 1.15), m.stone);
+    chim.position.set(3.5, 4.9, -2.55);
+    chim.castShadow = true; chim.receiveShadow = true;
+    g.add(chim);
+
+    // Oak tavern entrance door + timber porch awning + hanging inn sign
+    var door = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.45, 0.28), m.timber);
+    door.position.set(0, 1.9, 2.95);
+    g.add(door);
+    var awning = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 1.45), m.roof);
+    awning.position.set(0, 3.35, 3.55);
+    awning.rotation.x = 0.26;
+    awning.castShadow = true;
+    g.add(awning);
+    [-1.15, 1.15].forEach(function (px) {
+      var col = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.65, 0.18), m.timber);
+      col.position.set(px, 2.0, 4.1);
+      col.castShadow = true;
+      g.add(col);
+    });
+    var signArm = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.08), m.iron);
+    signArm.position.set(2.35, 3.65, 3.4);
+    var signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.68, 0.09), m.banner);
+    signBoard.position.set(2.55, 3.15, 3.4);
+    g.add(signArm, signBoard);
+
+    // Glowing paned tavern windows (front & back, 2 floors)
+    [-2.75, 2.75].forEach(function (wx) {
+      var w1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.14), m.glass);
+      w1.position.set(wx, 2.25, 2.92);
+      g.add(w1);
+    });
+    [-2.8, 0, 2.8].forEach(function (wx) {
+      var w2 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.18, 0.14), m.glass);
+      w2.position.set(wx, 5.0, 3.24);
+      var w2b = w2.clone();
+      w2b.position.z = -3.24;
+      g.add(w2, w2b);
+    });
+    return g;
+  }
+
+  function buildBlacksmithHall(x, z, rotY) {
+    var m = makeArchMaterials('#9a3412');
+    var g = new THREE.Group();
+    g.position.set(x || 0, 0, z || 0);
+    g.rotation.y = rotY || 0;
+
+    // Deep ashlar stone foundation
+    var plinth = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.65, 5.6), m.stone);
+    plinth.position.y = -0.18;
+    plinth.castShadow = true; plinth.receiveShadow = true;
+    g.add(plinth);
+
+    // Main stone smithy workshop
+    var mainHall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.6, 4.9), m.stone);
+    mainHall.position.set(-1.3, 2.4, 0);
+    mainHall.castShadow = true; mainHall.receiveShadow = true;
+    g.add(mainHall);
+    addGableRoof(g, 5.0, 5.1, 4.2, 2.1, m.roof, m.timber);
+
+    // Covered open-air timber forge bay on the right
+    var porchRoof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 4.8), m.roof);
+    porchRoof.position.set(2.35, 3.35, 0);
+    porchRoof.rotation.z = -0.28;
+    porchRoof.castShadow = true;
+    g.add(porchRoof);
+    [-2.0, 2.0].forEach(function (pz) {
+      var post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.05, 0.24), m.timber);
+      post.position.set(3.55, 1.75, pz);
+      post.castShadow = true;
+      g.add(post);
+    });
+
+    // Massive stone forge furnace & chimney with glowing embers
+    var furnace = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.2, 1.65), m.stone);
+    furnace.position.set(2.1, 1.55, -1.25);
+    furnace.castShadow = true; furnace.receiveShadow = true;
+    var stack = new THREE.Mesh(new THREE.BoxGeometry(1.1, 5.4, 1.1), m.stone);
+    stack.position.set(2.1, 4.9, -1.25);
+    stack.castShadow = true;
+    var coals = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.45, 0.7), m.ember);
+    coals.position.set(2.1, 1.45, -0.45);
+    var anvilBlock = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.65, 8), m.timber);
+    anvilBlock.position.set(2.25, 0.85, 0.95);
+    var anvilTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.28, 0.36), m.iron);
+    anvilTop.position.set(2.25, 1.30, 0.95);
+    g.add(furnace, stack, coals, anvilBlock, anvilTop);
+
+    // Door & warm workshop window
+    var door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.2, 0.24), m.timber);
+    door.position.set(-1.3, 1.7, 2.48);
+    var win = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.14), m.glass);
+    win.position.set(-2.55, 2.55, 2.48);
+    g.add(door, win);
+    return g;
+  }
+
+  function buildTownGuildHouse(x, z, rotY, variant, tintHex) {
+    var v = variant || 'hall';
+    var m = makeArchMaterials(tintHex || (v === 'chapel' ? '#2563eb' : v === 'barracks' ? '#b91c1c' : '#15803d'));
+    var g = new THREE.Group();
+    g.position.set(x || 0, 0, z || 0);
+    g.rotation.y = rotY || 0;
+
+    if (v === 'barracks') {
+      // Fortified Stone Guardhouse Barracks with crenellated parapet & heraldic banners
+      var plinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.6, 5.4), m.stone);
+      plinth.position.y = -0.18;
+      plinth.castShadow = true; plinth.receiveShadow = true;
+      var body = new THREE.Mesh(new THREE.BoxGeometry(6.8, 4.4, 5.0), m.stone);
+      body.position.y = 2.8;
+      body.castShadow = true; body.receiveShadow = true;
+      var parapet = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.36, 5.3), m.stone);
+      parapet.position.y = 5.1;
+      g.add(plinth, body, parapet);
+      for (var mx = -3.0; mx <= 3.01; mx += 1.5) {
+        [-2.45, 2.45].forEach(function (mz) {
+          var mer = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 0.38), m.stone);
+          mer.position.set(mx, 5.6, mz);
+          mer.castShadow = true;
+          g.add(mer);
+        });
+      }
+      var gDoor = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.5, 0.28), m.timber);
+      gDoor.position.set(0, 1.85, 2.52);
+      var bL = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 2.1), m.banner);
+      bL.position.set(-2.15, 3.25, 2.56);
+      var bR = bL.clone(); bR.position.x = 2.15;
+      g.add(gDoor, bL, bR);
+      return g;
+    }
+
+    if (v === 'chapel') {
+      // Stone Village Chapel & Bell Tower Spire
+      var cPlinth = new THREE.Mesh(new THREE.BoxGeometry(6.6, 1.65, 8.8), m.stone);
+      cPlinth.position.y = -0.18;
+      cPlinth.castShadow = true; cPlinth.receiveShadow = true;
+      var nave = new THREE.Mesh(new THREE.BoxGeometry(6.0, 4.2, 8.2), m.stone);
+      nave.position.y = 2.7;
+      nave.castShadow = true; nave.receiveShadow = true;
+      g.add(cPlinth, nave);
+      addGableRoof(g, 6.2, 8.3, 4.8, 2.55, m.roof, m.timber);
+      var belfry = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4.6, 2.4), m.stone);
+      belfry.position.set(0, 7.2, 2.4);
+      belfry.castShadow = true;
+      var spire = new THREE.Mesh(new THREE.ConeGeometry(1.95, 3.8, 4), m.roof);
+      spire.position.set(0, 11.4, 2.4);
+      spire.rotation.y = Math.PI / 4;
+      spire.castShadow = true;
+      var roseWin = new THREE.Mesh(new THREE.CircleGeometry(0.72, 16), m.glass);
+      roseWin.position.set(0, 4.65, 4.14);
+      var cDoor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.6, 0.28), m.timber);
+      cDoor.position.set(0, 1.9, 4.14);
+      g.add(belfry, spire, roseWin, cDoor);
+      return g;
+    }
+
+    // Default: Two-Story Timber & Plaster Guild Hall / Apothecary Shop
+    var w = v === 'apothecary' ? 6.0 : 7.4;
+    var d = v === 'apothecary' ? 4.8 : 5.4;
+    var hPlinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 1.65, d + 0.5), m.stone);
+    hPlinth.position.y = -0.18;
+    hPlinth.castShadow = true; hPlinth.receiveShadow = true;
+    var hWall = new THREE.Mesh(new THREE.BoxGeometry(w, 4.0, d), m.plaster);
+    hWall.position.y = 2.6;
+    hWall.castShadow = true; hWall.receiveShadow = true;
+    g.add(hPlinth, hWall);
+    [-w * 0.49, 0, w * 0.49].forEach(function (px) {
+      [-d * 0.49, d * 0.49].forEach(function (pz) {
+        var tm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.05, 0.22), m.timber);
+        tm.position.set(px, 2.6, pz);
+        g.add(tm);
+      });
+    });
+    var midBeam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.22, d + 0.24), m.timber);
+    midBeam.position.y = 2.8;
+    g.add(midBeam);
+    addGableRoof(g, w + 0.15, d + 0.1, 4.62, 2.35, m.roof, m.timber);
+    var hDoor = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.25, 0.24), m.timber);
+    hDoor.position.set(0, 1.72, d * 0.5 + 0.04);
+    var hBan = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.75), m.banner);
+    hBan.position.set(-w * 0.28, 3.45, d * 0.5 + 0.08);
+    g.add(hDoor, hBan);
+    [-w * 0.28, w * 0.28].forEach(function (wx) {
+      var wn = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 0.14), m.glass);
+      wn.position.set(wx, 1.95, d * 0.5 + 0.04);
+      var wn2 = wn.clone(); wn2.position.y = 3.7;
+      if (wx < 0) g.add(wn); else g.add(wn, wn2);
+    });
+    return g;
+  }
+
   /* ==================== CASTLE CITIES, STALLS, FISHING, FARMING, SHRINES ==================== */
   function buildCastleCityGroup(cfg) {
     cfg = cfg || {};
@@ -2731,6 +3059,11 @@
         g.add(ch);
       });
     });
+
+    // Interior Citadel Courtyard Buildings (NW Barracks, NE Blacksmith Hall, SE Royal Tavern)
+    g.add(buildTownGuildHouse(-12.4, -12.2, 0.35, 'barracks', tint));
+    g.add(buildBlacksmithHall(12.4, -12.2, -0.35));
+    g.add(buildMedievalTavern(11.8, 12.6, Math.PI + 0.32, tint));
 
     return g;
   }
@@ -3120,6 +3453,9 @@
     buildOrganicWeaponRig: buildOrganicWeaponRig,
     buildOrganicTree: buildOrganicTree,
     buildOrganicCottage: buildOrganicCottage,
+    buildMedievalTavern: buildMedievalTavern,
+    buildBlacksmithHall: buildBlacksmithHall,
+    buildTownGuildHouse: buildTownGuildHouse,
     buildTimberBuyerNpc: buildTimberBuyerNpc,
     buildOrganicPortal: buildOrganicPortal,
     buildGatherNode: buildGatherNode,
