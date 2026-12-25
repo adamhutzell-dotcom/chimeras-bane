@@ -7,36 +7,36 @@
     {
       "type": "SCALAR",
       "componentType": 5123,
-      "count": 5196,
+      "count": 4776,
       "bufferView": 0,
       "byteOffset": 0
     },
     {
       "type": "SCALAR",
       "componentType": 5123,
-      "count": 4752,
+      "count": 4434,
       "bufferView": 0,
-      "byteOffset": 10392
+      "byteOffset": 9552
     },
     {
       "type": "SCALAR",
       "componentType": 5123,
-      "count": 5196,
+      "count": 4800,
       "bufferView": 0,
-      "byteOffset": 19896
+      "byteOffset": 18420
     },
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 3049,
+      "count": 2877,
       "max": [
         0.12660439312458038,
         0.8467832803726196,
         0.8541004061698914
       ],
       "min": [
-        -0.34140241146087646,
-        -0.0037537929601967335,
+        -0.3348325490951538,
+        0.22604237496852875,
         0.2645845413208008
       ],
       "bufferView": 1,
@@ -45,21 +45,21 @@
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 3049,
+      "count": 2877,
       "bufferView": 1,
       "byteOffset": 12
     },
     {
       "type": "VEC2",
       "componentType": 5126,
-      "count": 3049,
+      "count": 2877,
       "bufferView": 1,
       "byteOffset": 24
     },
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 2732,
+      "count": 2616,
       "max": [
         0.2661757171154022,
         0.7259218692779541,
@@ -76,29 +76,29 @@
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 2732,
+      "count": 2616,
       "bufferView": 2,
       "byteOffset": 12
     },
     {
       "type": "VEC2",
       "componentType": 5126,
-      "count": 2732,
+      "count": 2616,
       "bufferView": 2,
       "byteOffset": 24
     },
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 3049,
+      "count": 2889,
       "max": [
         0.3643937110900879,
         0.8467832803726196,
         -0.17118015885353088
       ],
       "min": [
-        -0.22863605618476868,
-        -0.0037537929601967335,
+        -0.2202983796596527,
+        0.22604237496852875,
         -0.8300641775131226
       ],
       "bufferView": 3,
@@ -107,14 +107,14 @@
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 3049,
+      "count": 2889,
       "bufferView": 3,
       "byteOffset": 12
     },
     {
       "type": "VEC2",
       "componentType": 5126,
-      "count": 3049,
+      "count": 2889,
       "bufferView": 3,
       "byteOffset": 24
     }
@@ -123,27 +123,27 @@
     {
       "buffer": 0,
       "byteOffset": 0,
-      "byteLength": 30288,
+      "byteLength": 28020,
       "target": 34963
     },
     {
       "buffer": 0,
-      "byteOffset": 30288,
-      "byteLength": 97568,
+      "byteOffset": 28020,
+      "byteLength": 92064,
       "byteStride": 32,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteOffset": 127856,
-      "byteLength": 87424,
+      "byteOffset": 120084,
+      "byteLength": 83712,
       "byteStride": 32,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteOffset": 215280,
-      "byteLength": 97568,
+      "byteOffset": 203796,
+      "byteLength": 92448,
       "byteStride": 32,
       "target": 34962
     }
@@ -217,7 +217,7 @@
   "buffers": [
     {
       "uri": "outdoor_table_chair_set_01.bin",
-      "byteLength": 312848
+      "byteLength": 296244
     }
   ],
   "materials": [

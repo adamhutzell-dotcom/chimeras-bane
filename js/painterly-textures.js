@@ -68,11 +68,30 @@
     return tex;
   }
 
-  function attachPolyHavenImage(tex, url) {
-    if (!tex || !url || typeof THREE === 'undefined' || !THREE.ImageLoader) return tex;
+  var phBindings = [];
+  function getActiveQuality() {
+    if (global.__cbGfxQuality) return global.__cbGfxQuality;
+    return (typeof window !== 'undefined' && window.innerWidth && window.innerWidth < 900) ? 'fast' : 'high';
+  }
+
+  function resolveQualityUrl(url) {
+    if (!url) return url;
+    var q = getActiveQuality();
+    if (q === 'ultra') return url;
+    return String(url)
+      .replace('assets/ph/tex4k/', 'assets/ph/tex1k/')
+      .replace('assets/ph/sky4k/', 'assets/ph/sky2k/');
+  }
+
+  function loadPhImageInto(tex, baseUrl) {
+    if (!tex || !baseUrl || typeof THREE === 'undefined' || !THREE.ImageLoader) return;
+    var resolved = resolveQualityUrl(baseUrl);
+    if (tex._phLoadedUrl === resolved) return;
+    tex._phLoadedUrl = resolved;
     try {
       var il = new THREE.ImageLoader();
-      il.load(url, function (img) {
+      il.load(resolved, function (img) {
+        if (tex._phLoadedUrl !== resolved) return;
         tex.image = img;
         if (tex.generateMipmaps !== false && THREE.LinearMipmapLinearFilter) {
           tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -80,14 +99,17 @@
         tex.needsUpdate = true;
       });
     } catch (_) {}
-    return tex;
   }
 
-  function attachPolyHavenTiledMask(tex, targetCanvas, url, tilesX, tilesY, maskFn) {
-    if (!tex || !targetCanvas || !url || typeof THREE === 'undefined' || !THREE.ImageLoader) return tex;
+  function loadPhTiledInto(tex, targetCanvas, baseUrl, tilesX, tilesY, maskFn) {
+    if (!tex || !targetCanvas || !baseUrl || typeof THREE === 'undefined' || !THREE.ImageLoader) return;
+    var resolved = resolveQualityUrl(baseUrl);
+    if (tex._phLoadedUrl === resolved) return;
+    tex._phLoadedUrl = resolved;
     try {
       var il = new THREE.ImageLoader();
-      il.load(url, function (img) {
+      il.load(resolved, function (img) {
+        if (tex._phLoadedUrl !== resolved) return;
         var w = targetCanvas.width, h = targetCanvas.height;
         var tctx = targetCanvas.getContext('2d');
         tctx.clearRect(0, 0, w, h);
@@ -102,7 +124,29 @@
         tex.needsUpdate = true;
       });
     } catch (_) {}
+  }
+
+  function attachPolyHavenImage(tex, url) {
+    if (!tex || !url) return tex;
+    phBindings.push({ kind: 'img', tex: tex, url: url });
+    loadPhImageInto(tex, url);
     return tex;
+  }
+
+  function attachPolyHavenTiledMask(tex, targetCanvas, url, tilesX, tilesY, maskFn) {
+    if (!tex || !targetCanvas || !url) return tex;
+    phBindings.push({ kind: 'tiled', tex: tex, canvas: targetCanvas, url: url, tx: tilesX, ty: tilesY, maskFn: maskFn });
+    loadPhTiledInto(tex, targetCanvas, url, tilesX, tilesY, maskFn);
+    return tex;
+  }
+
+  function setQualityTier(tier) {
+    global.__cbGfxQuality = tier || 'fast';
+    for (var i = 0; i < phBindings.length; i++) {
+      var b = phBindings[i];
+      if (b.kind === 'img') loadPhImageInto(b.tex, b.url);
+      else loadPhTiledInto(b.tex, b.canvas, b.url, b.tx, b.ty, b.maskFn);
+    }
   }
 
   /* Synthesize seamless Sobel tangent-space normalMap + PBR roughnessMap from a height canvas */
@@ -196,12 +240,12 @@
     return tex;
   }
 
-  /* Painterly terrain ground map + bump map tailored per realm */
+  /* Painterly terrain ground map + bump map tailored per realm (tiny instant fallback; Poly Haven PBR swaps in immediately) */
   function makeTerrainTextures(realm) {
     var key = 'terrain_' + realm.id;
     if (texCache.has(key)) return texCache.get(key);
 
-    var size = 512;
+    var size = 64;
     var c = makeCanvas(size, size);
     var ctx = c.getContext('2d');
     var bc = makeCanvas(size, size);
@@ -217,65 +261,23 @@
     bctx.fillStyle = '#808080';
     bctx.fillRect(0, 0, size, size);
 
-    // Broad organic painterly turf/soil washes
-    for (var i = 0; i < 420; i++) {
-      var x = rand() * size;
-      var y = rand() * size;
-      var len = 28 + rand() * 58;
-      var thick = 8 + rand() * 18;
-      var ang = (rand() - 0.5) * 1.4 + (realm.id === 2 ? 0.15 : 0);
-      var col = mixRgb(base, alt, rand());
-      col = shiftRgb(col, 0.86 + rand() * 0.28);
-      drawWrappedStroke(ctx, size, size, x, y, len, thick, ang, rgbStr(col, 0.34));
+    for (var i = 0; i < 34; i++) {
+      var x = rand() * size, y = rand() * size;
+      var len = 6 + rand() * 14, thick = 2 + rand() * 5;
+      var ang = (rand() - 0.5) * 1.4;
+      var col = shiftRgb(mixRgb(base, alt, rand()), 0.86 + rand() * 0.28);
+      drawWrappedStroke(ctx, size, size, x, y, len, thick, ang, rgbStr(col, 0.38));
       var bVal = Math.round(105 + rand() * 50);
-      drawWrappedStroke(bctx, size, size, x, y, len * 0.9, thick * 0.8, ang, 'rgba(' + bVal + ',' + bVal + ',' + bVal + ',0.3)');
+      drawWrappedStroke(bctx, size, size, x, y, len, thick, ang, 'rgba(' + bVal + ',' + bVal + ',' + bVal + ',0.35)');
     }
-
-    // Fine grass blades / sand ripples / lava cracks / crystal flecks
-    for (var j = 0; j < 780; j++) {
-      var gx = rand() * size;
-      var gy = rand() * size;
-      var glen = 10 + rand() * 20;
-      var gthick = 2.5 + rand() * 4.5;
-      var gang = realm.id === 2 ? (0.1 + rand() * 0.2) : (-Math.PI * 0.5 + (rand() - 0.5) * 0.9);
-      var isHighlight = rand() > 0.45;
-      var gCol = isHighlight ? shiftRgb(base, 1.24, 10) : shiftRgb(alt, 0.72);
-      if (rand() < 0.06) gCol = mixRgb(gCol, acc, 0.6);
-      drawWrappedStroke(ctx, size, size, gx, gy, glen, gthick, gang, rgbStr(gCol, 0.42));
-      var bv = isHighlight ? 185 : 85;
-      drawWrappedStroke(bctx, size, size, gx, gy, glen, gthick, gang, 'rgba(' + bv + ',' + bv + ',' + bv + ',0.38)');
+    for (var k = 0; k < 16; k++) {
+      var sx = rand() * size, sy = rand() * size, sr = 0.8 + rand() * 1.6;
+      ctx.fillStyle = rgbStr(rand() < 0.35 ? acc : shiftRgb(alt, 0.7), 0.55);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
     }
-
-    // Tiny organic speckles (wildflowers, pebbles, embers, frost glint)
-    for (var k = 0; k < 120; k++) {
-      var sx = rand() * size;
-      var sy = rand() * size;
-      var sr = 1.6 + rand() * 3.4;
-      var sc = rand() < 0.38 ? mixRgb(acc, { r: 255, g: 248, b: 225 }, 0.35) : shiftRgb(alt, 0.65);
-      ctx.fillStyle = rgbStr(sc, 0.62);
-      ctx.beginPath();
-      ctx.ellipse(sx, sy, sr * 1.2, sr * 0.85, rand() * Math.PI, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // High-frequency pixel-level soil/grass micro-grain + earthy desaturation for crisp realism
-    var img = ctx.getImageData(0, 0, size, size);
-    var bImg = bctx.getImageData(0, 0, size, size);
-    var d = img.data, bd = bImg.data;
-    for (var p = 0; p < d.length; p += 4) {
-      var n = (rand() - 0.5) * 30;
-      var lum = d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114;
-      d[p]     = Math.max(0, Math.min(255, d[p] * 0.72 + lum * 0.22 + n));
-      d[p + 1] = Math.max(0, Math.min(255, d[p + 1] * 0.72 + lum * 0.20 + n));
-      d[p + 2] = Math.max(0, Math.min(255, d[p + 2] * 0.68 + lum * 0.16 + n));
-      var bn = Math.max(0, Math.min(255, bd[p] + n * 1.6));
-      bd[p] = bd[p + 1] = bd[p + 2] = bn;
-    }
-    ctx.putImageData(img, 0, 0);
-    bctx.putImageData(bImg, 0, 0);
 
     var rep = 24;
-    var pbr = buildPBRMapsFromHeight(bc, 2.8, 0.78, 0.96, rep, rep);
+    var pbr = buildPBRMapsFromHeight(bc, 2.4, 0.78, 0.96, rep, rep);
     var out = {
       map: finalizeTex(c, rep, rep, true),
       bumpMap: finalizeTex(bc, rep, rep, false),
@@ -283,32 +285,32 @@
       roughnessMap: pbr.roughnessMap
     };
     if (realm.id === 0) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex4k/grass/diff.webp?v=21');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/grass/nor.webp?v=21');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/grass/rough.webp?v=21');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/grass/diff.webp?v=23');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/grass/nor.webp?v=23');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/grass/rough.webp?v=23');
     } else if (realm.id === 1) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex4k/forest/diff.webp?v=21');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/forest/nor.webp?v=21');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/forest/rough.webp?v=21');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/forest/diff.webp?v=23');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/forest/nor.webp?v=23');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/forest/rough.webp?v=23');
     } else if (realm.id === 2) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex4k/sand/diff.webp?v=21');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/sand/nor.webp?v=21');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/sand/rough.webp?v=21');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/sand/diff.webp?v=23');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/sand/nor.webp?v=23');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/sand/rough.webp?v=23');
     } else if (realm.id === 3) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex4k/snow/diff.webp?v=21');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/snow/nor.webp?v=21');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/snow/rough.webp?v=21');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/snow/diff.webp?v=23');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/snow/nor.webp?v=23');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/snow/rough.webp?v=23');
     } else if (realm.id === 4) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex4k/volcanic/diff.webp?v=21');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/volcanic/nor.webp?v=21');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/volcanic/rough.webp?v=21');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/volcanic/diff.webp?v=23');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/volcanic/nor.webp?v=23');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/volcanic/rough.webp?v=23');
     } else if (realm.id === 5) {
-      attachPolyHavenImage(out.map, 'assets/ph/tex4k/swamp/diff.webp?v=21');
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/swamp/nor.webp?v=21');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/swamp/rough.webp?v=21');
+      attachPolyHavenImage(out.map, 'assets/ph/tex4k/swamp/diff.webp?v=23');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/swamp/nor.webp?v=23');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/swamp/rough.webp?v=23');
     } else {
-      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/volcanic/nor.webp?v=21');
-      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/volcanic/rough.webp?v=21');
+      attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/volcanic/nor.webp?v=23');
+      attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/volcanic/rough.webp?v=23');
     }
     texCache.set(key, out);
     return out;
@@ -318,75 +320,47 @@
   function makePlazaTexture() {
     var key = 'plaza_cobble';
     if (texCache.has(key)) return texCache.get(key);
-    var size = 512;
+    var size = 128;
     var c = makeCanvas(size, size);
     var ctx = c.getContext('2d');
     var bc = makeCanvas(size, size);
     var bctx = bc.getContext('2d');
     var rand = seededRand(777);
 
-    // Warm mossy mortar base
-    var grad = ctx.createRadialGradient(256, 256, 30, 256, 256, 256);
+    var grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 64);
     grad.addColorStop(0, '#5e5546');
     grad.addColorStop(0.78, '#4e473a');
     grad.addColorStop(0.94, '#3e5230');
     grad.addColorStop(1, 'rgba(62,82,48,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
-
     bctx.fillStyle = '#484848';
     bctx.fillRect(0, 0, size, size);
 
-    // Concentric rings of weathered cobblestones
-    var rings = 10;
+    var rings = 5;
     for (var r = 1; r <= rings; r++) {
-      var rad = (r / (rings + 0.5)) * 238;
-      var stones = Math.max(8, Math.round(r * 7.8));
+      var rad = (r / (rings + 0.5)) * 58;
+      var stones = Math.max(6, Math.round(r * 6));
       for (var s = 0; s < stones; s++) {
-        var ang = (s / stones) * Math.PI * 2 + (r % 2) * 0.15 + (rand() - 0.5) * 0.05;
-        var sx = 256 + Math.cos(ang) * rad;
-        var sy = 256 + Math.sin(ang) * rad;
-        var sw = 12 + rand() * 7;
-        var sh = 8.5 + rand() * 4.5;
+        var ang = (s / stones) * Math.PI * 2 + (r % 2) * 0.15;
+        var sx = 64 + Math.cos(ang) * rad, sy = 64 + Math.sin(ang) * rad;
         var tone = 0.78 + rand() * 0.34;
-        var stoneCol = { r: 168 * tone, g: 158 * tone, b: 140 * tone };
-        if (r === rings) stoneCol = mixRgb(stoneCol, { r: 96, g: 112, b: 74 }, 0.38);
-
-        ctx.save();
-        ctx.translate(sx, sy);
-        ctx.rotate(ang + Math.PI * 0.5);
-        ctx.fillStyle = rgbStr(stoneCol, 0.96);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, sw, sh, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(36,30,22,0.58)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = rgbStr(shiftRgb(stoneCol, 1.15, 8), 0.38);
-        ctx.beginPath();
-        ctx.ellipse(-sw * 0.2, -sh * 0.2, sw * 0.5, sh * 0.35, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        bctx.save();
-        bctx.translate(sx, sy);
-        bctx.rotate(ang + Math.PI * 0.5);
-        bctx.fillStyle = '#dcdcdc';
-        bctx.beginPath();
-        bctx.ellipse(0, 0, sw * 0.92, sh * 0.92, 0, 0, Math.PI * 2);
-        bctx.fill();
-        bctx.restore();
+        ctx.fillStyle = rgbStr({ r: 168 * tone, g: 158 * tone, b: 140 * tone }, 0.94);
+        ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+        bctx.fillStyle = '#d4d4d4';
+        bctx.beginPath(); bctx.arc(sx, sy, 4, 0, Math.PI * 2); bctx.fill();
       }
     }
 
-    var pbr = buildPBRMapsFromHeight(bc, 3.2, 0.52, 0.92, 0, 0);
+    var pbr = buildPBRMapsFromHeight(bc, 2.8, 0.52, 0.92, 0, 0);
     var out = {
       map: finalizeTex(c, 0, 0, true),
       bumpMap: finalizeTex(bc, 0, 0, false),
       normalMap: pbr.normalMap,
       roughnessMap: pbr.roughnessMap
     };
-    attachPolyHavenTiledMask(out.map, makeCanvas(2048, 2048), 'assets/ph/tex4k/cobble/diff.webp?v=20', 5, 5, function (tctx, w, h) {
+    var maskSz = getActiveQuality() === 'ultra' ? 2048 : 1024;
+    attachPolyHavenTiledMask(out.map, makeCanvas(maskSz, maskSz), 'assets/ph/tex4k/cobble/diff.webp?v=23', 5, 5, function (tctx, w, h) {
       tctx.save();
       tctx.globalCompositeOperation = 'destination-in';
       var rg = tctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.36, w * 0.5, h * 0.5, w * 0.5);
@@ -397,8 +371,8 @@
       tctx.fillRect(0, 0, w, h);
       tctx.restore();
     });
-    attachPolyHavenTiledMask(out.normalMap, makeCanvas(2048, 2048), 'assets/ph/tex4k/cobble/nor.webp?v=20', 5, 5);
-    attachPolyHavenTiledMask(out.roughnessMap, makeCanvas(2048, 2048), 'assets/ph/tex4k/cobble/rough.webp?v=20', 5, 5);
+    attachPolyHavenTiledMask(out.normalMap, makeCanvas(maskSz, maskSz), 'assets/ph/tex4k/cobble/nor.webp?v=23', 5, 5);
+    attachPolyHavenTiledMask(out.roughnessMap, makeCanvas(maskSz, maskSz), 'assets/ph/tex4k/cobble/rough.webp?v=23', 5, 5);
     texCache.set(key, out);
     return out;
   }
@@ -1176,7 +1150,7 @@
   function makeDirtRoadTextures(realm) {
     var key = 'road_' + (realm ? realm.id : 0);
     if (texCache.has(key)) return texCache.get(key);
-    var size = 256;
+    var size = 64;
     var c = makeCanvas(size, size);
     var ctx = c.getContext('2d');
     var bc = makeCanvas(size, size);
@@ -1187,7 +1161,6 @@
     var mid = shiftRgb(base, 0.85);
     var edge = shiftRgb(base, 0.64);
 
-    // Horizontal gradient with transparent feathered edges so road blends seamlessly into meadow grass
     var g = ctx.createLinearGradient(0, 0, size, 0);
     g.addColorStop(0.00, rgbStr(edge, 0));
     g.addColorStop(0.14, rgbStr(edge, 0.78));
@@ -1198,36 +1171,18 @@
     g.addColorStop(1.00, rgbStr(edge, 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
-
     bctx.fillStyle = '#888888';
     bctx.fillRect(0, 0, size, size);
 
-    // Subtle wagon ruts along u = 0.34 and 0.66
-    [size * 0.34, size * 0.66].forEach(function (rx) {
-      ctx.fillStyle = rgbStr(shiftRgb(base, 0.74), 0.38);
-      ctx.fillRect(rx - 10, 0, 20, size);
-      bctx.fillStyle = '#585858';
-      bctx.fillRect(rx - 9, 0, 18, size);
-    });
-
-    // Pebbles & organic soil grit
-    for (var i = 0; i < 320; i++) {
-      var px = 36 + rand() * (size - 72);
-      var py = rand() * size;
-      var pr = 1.5 + rand() * 3.5;
-      var col = rand() > 0.5 ? shiftRgb(base, 1.18, 8) : shiftRgb(base, 0.68);
-      ctx.fillStyle = rgbStr(col, 0.55);
-      ctx.beginPath();
-      ctx.ellipse(px, py, pr * 1.2, pr * 0.85, rand() * Math.PI, 0, Math.PI * 2);
-      ctx.fill();
-
-      bctx.fillStyle = rand() > 0.5 ? 'rgba(220,220,220,0.4)' : 'rgba(65,65,65,0.4)';
-      bctx.beginPath();
-      bctx.arc(px, py, pr, 0, Math.PI * 2);
-      bctx.fill();
+    for (var i = 0; i < 36; i++) {
+      var px = 8 + rand() * (size - 16), py = rand() * size, pr = 0.8 + rand() * 1.4;
+      ctx.fillStyle = rgbStr(rand() > 0.5 ? shiftRgb(base, 1.16, 6) : shiftRgb(base, 0.7), 0.55);
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+      bctx.fillStyle = rand() > 0.5 ? 'rgba(215,215,215,0.4)' : 'rgba(65,65,65,0.4)';
+      bctx.beginPath(); bctx.arc(px, py, pr, 0, Math.PI * 2); bctx.fill();
     }
 
-    var pbr = buildPBRMapsFromHeight(bc, 2.5, 0.76, 0.96, 1, 10);
+    var pbr = buildPBRMapsFromHeight(bc, 2.2, 0.76, 0.96, 1, 10);
     var tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.RepeatWrapping;
@@ -1241,7 +1196,8 @@
       normalMap: pbr.normalMap,
       roughnessMap: pbr.roughnessMap
     };
-    attachPolyHavenTiledMask(out.map, makeCanvas(1024, 1024), 'assets/ph/tex4k/dirt/diff.webp?v=20', 1, 1, function (tctx, w, h) {
+    var roadSz = getActiveQuality() === 'ultra' ? 1024 : 512;
+    attachPolyHavenTiledMask(out.map, makeCanvas(roadSz, roadSz), 'assets/ph/tex4k/dirt/diff.webp?v=23', 1, 1, function (tctx, w, h) {
       tctx.save();
       tctx.globalCompositeOperation = 'destination-in';
       var fg = tctx.createLinearGradient(0, 0, w, 0);
@@ -1255,8 +1211,8 @@
       tctx.fillRect(0, 0, w, h);
       tctx.restore();
     });
-    attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/dirt/nor.webp?v=20');
-    attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/dirt/rough.webp?v=20');
+    attachPolyHavenImage(out.normalMap, 'assets/ph/tex4k/dirt/nor.webp?v=23');
+    attachPolyHavenImage(out.roughnessMap, 'assets/ph/tex4k/dirt/rough.webp?v=23');
     texCache.set(key, out);
     return out;
   }
@@ -1482,6 +1438,8 @@
   }
 
   global.PainterlyArt = {
+    setQualityTier: setQualityTier,
+    resolveQualityUrl: resolveQualityUrl,
     makePainterlyGradient: makePainterlyGradient,
     makeTerrainTextures: makeTerrainTextures,
     makePlazaTexture: makePlazaTexture,

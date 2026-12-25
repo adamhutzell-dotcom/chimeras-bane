@@ -394,18 +394,33 @@
     var audioCtx = null;
     var camShake = 0;
     var hitStopTimer = 0;
-    var gfxQuality = 'ultra';
+    var isMobileViewport = (typeof window !== 'undefined' && window.innerWidth && window.innerWidth < 900);
+    var gfxQuality = isMobileViewport ? 'fast' : 'high';
     var minimapRotate = false;
     var cameraFov = 65;
     var settingsCoopOpen = false;
     var lastMinimapDrawAt = 0;
+    var lastHudDrawAt = 0;
     try {
       var savedGfx = localStorage.getItem('cb_gfx_quality');
-      if (savedGfx === 'ultra' || savedGfx === 'high' || savedGfx === 'fast') gfxQuality = savedGfx;
+      var gfxMigratedV23 = localStorage.getItem('cb_gfx_v23') === '1';
+      if (!gfxMigratedV23) {
+        // v23 auto-migrates phones previously defaulted to heavy 4K Ultra into smooth Fast mode (4K Ultra remains 1 tap away in Settings)
+        if (isMobileViewport && (!savedGfx || savedGfx === 'ultra')) {
+          gfxQuality = 'fast';
+          localStorage.setItem('cb_gfx_quality', 'fast');
+        } else if (savedGfx === 'ultra' || savedGfx === 'high' || savedGfx === 'fast') {
+          gfxQuality = savedGfx;
+        }
+        localStorage.setItem('cb_gfx_v23', '1');
+      } else if (savedGfx === 'ultra' || savedGfx === 'high' || savedGfx === 'fast') {
+        gfxQuality = savedGfx;
+      }
       minimapRotate = localStorage.getItem('cb_minimap_rot') === '1';
       var savedFov = parseInt(localStorage.getItem('cb_cam_fov'), 10);
       if (savedFov === 60 || savedFov === 65 || savedFov === 75) cameraFov = savedFov;
     } catch (_) {}
+    window.__cbGfxQuality = gfxQuality;
 
     /* Input & Fluid Motion states */
     var keys = {};
@@ -2111,10 +2126,14 @@
     }
 
     function applyGraphicsQuality(tier, silent) {
-      gfxQuality = (tier === 'ultra' || tier === 'high' || tier === 'fast') ? tier : 'ultra';
-      try { localStorage.setItem('cb_gfx_quality', gfxQuality); } catch (_) {}
+      gfxQuality = (tier === 'ultra' || tier === 'high' || tier === 'fast') ? tier : 'fast';
+      window.__cbGfxQuality = gfxQuality;
+      try {
+        localStorage.setItem('cb_gfx_quality', gfxQuality);
+        localStorage.setItem('cb_gfx_v23', '1');
+      } catch (_) {}
       var dpr = window.devicePixelRatio || 1;
-      var maxDpr = gfxQuality === 'ultra' ? 1.9 : (gfxQuality === 'high' ? 1.35 : 0.95);
+      var maxDpr = gfxQuality === 'ultra' ? 1.9 : (gfxQuality === 'high' ? 1.35 : 1.0);
       if (renderer) {
         renderer.setPixelRatio(Math.min(dpr, maxDpr));
         renderer.shadowMap.enabled = gfxQuality !== 'fast';
@@ -2132,14 +2151,17 @@
           if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
         }
       }
-      if (window.PainterlyArt && window.PainterlyArt.applyTextureAnisotropy) {
-        var maxA = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
-        var targetA = gfxQuality === 'ultra' ? Math.min(16, maxA) : (gfxQuality === 'high' ? Math.min(8, maxA) : 2);
-        window.PainterlyArt.applyTextureAnisotropy(targetA);
+      if (window.PainterlyArt) {
+        if (window.PainterlyArt.setQualityTier) window.PainterlyArt.setQualityTier(gfxQuality);
+        if (window.PainterlyArt.applyTextureAnisotropy) {
+          var maxA = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
+          var targetA = gfxQuality === 'ultra' ? Math.min(16, maxA) : (gfxQuality === 'high' ? Math.min(8, maxA) : 2);
+          window.PainterlyArt.applyTextureAnisotropy(targetA);
+        }
       }
       syncAudioQualityButtons();
       if (!silent) {
-        var lbl = gfxQuality === 'ultra' ? '4K Ultra (2048px Shadows · 16x Anisotropy)' : (gfxQuality === 'high' ? '2K High (Balanced)' : 'Fast Mode (Max Mobile FPS)');
+        var lbl = gfxQuality === 'ultra' ? '4K Ultra (4K PBR · 2048px Shadows)' : (gfxQuality === 'high' ? '2K High (1K PBR · 1024px Shadows)' : 'Fast Mode (1K PBR · Max Mobile FPS)');
         showToast('⚙️ Graphics Quality: ' + lbl, 2400);
       }
     }
@@ -2740,7 +2762,11 @@
               9: 'assets/ph/sky4k/night.webp?v=20'
             };
             var il = new THREE.ImageLoader();
-            il.load(envSkyMap[realm.id] || 'assets/ph/sky4k/day.webp?v=20', function (img) {
+            var rawEnvUrl = envSkyMap[realm.id] || 'assets/ph/sky4k/day.webp?v=23';
+            var envUrl = (window.PainterlyArt && window.PainterlyArt.resolveQualityUrl)
+              ? window.PainterlyArt.resolveQualityUrl(rawEnvUrl)
+              : rawEnvUrl;
+            il.load(envUrl, function (img) {
               if (!scene || !renderer || activeWG.parent !== scene) return;
               try {
                 var eqTex = new THREE.Texture(img);
@@ -5511,7 +5537,11 @@
       updateLootLabels();
       updateMonsterHpBars();
       renderLiveMinimap();
-      updateHUD();
+      var hudNow = performance.now();
+      if (hudNow - lastHudDrawAt >= 100) {
+        lastHudDrawAt = hudNow;
+        updateHUD();
+      }
 
       // Sync co-op player state (~16Hz internal throttle)
       if (window.CoopNet && window.CoopNet.isConnected()) {
@@ -5963,10 +5993,14 @@
         }
         if (state.questIdx < RS.QUEST_CHAPTERS.length) {
           var q = RS.QUEST_CHAPTERS[state.questIdx];
+          var goalNames = {
+            chop: 'Chop', mine: 'Mine', kill: 'Slay', fish: 'Fish', cook: 'Cook',
+            farm: 'Farm', forge: 'Forge', upgrade: 'Upgrade', realmKill: 'Kills', bossKill: 'Bosses'
+          };
           var parts = [];
           Object.keys(q.goals || {}).forEach(function (gk) {
             if (gk === 'realm') return;
-            parts.push(gk + ' ' + (state.questProg[gk] || 0) + '/' + q.goals[gk]);
+            parts.push((goalNames[gk] || gk) + ' ' + (state.questProg[gk] || 0) + '/' + q.goals[gk]);
           });
           qPill.textContent = '📜 ' + q.title.replace(/^[IVX]+\.\s*/, '') + ' · ' + parts.join(', ') + dailySuffix + clueSuffix;
         } else {
@@ -8644,9 +8678,9 @@
         body.appendChild(makeSectionHeader('🎨 Graphics Settings'));
         var gGrid = document.createElement('div'); gGrid.className = 'grid-cards';
         [
-          { id: 'ultra', name: '4K Ultra', desc: '2048px soft shadows · 16× texture clarity · 4K PBR' },
-          { id: 'high',  name: '2K High',  desc: '1024px shadows · 8× clarity · Balanced performance' },
-          { id: 'fast',  name: 'Fast Mode', desc: 'Shadows off · Lightweight DPR · Max mobile FPS' }
+          { id: 'ultra', name: '4K Ultra', desc: '4K PBR + 4K skies · 2048px soft shadows · 16× clarity' },
+          { id: 'high',  name: '2K High',  desc: '1K PBR + 2K skies · 1024px shadows · Balanced speed' },
+          { id: 'fast',  name: 'Fast Mode', desc: '1K PBR + 2K skies · Shadows off · Fastest mobile load & FPS' }
         ].forEach(function (opt) {
           var c = document.createElement('div');
           c.className = 'card' + (gfxQuality === opt.id ? ' equipped' : '');
@@ -8753,9 +8787,10 @@
         };
         sTop.appendChild(sToggle); sTop.appendChild(sTest);
         var volRow = document.createElement('div'); volRow.style.cssText = 'display:flex;gap:6px;margin-top:6px;';
+        var bestVol = curVol <= 0.52 ? 0.35 : (curVol >= 0.86 ? 1.0 : 0.70);
         [[0.35, 'Low 35%'], [0.70, 'Med 70%'], [1.0, 'Full 100%']].forEach(function (pair) {
           var vb = document.createElement('button'); vb.type = 'button'; vb.style.flex = '1';
-          var isCur = !isMutedNow && Math.abs(curVol - pair[0]) < 0.16;
+          var isCur = !isMutedNow && pair[0] === bestVol;
           vb.textContent = (isCur ? '✅ ' : '') + pair[1];
           vb.onclick = function () {
             if (window.SoundEngine) {

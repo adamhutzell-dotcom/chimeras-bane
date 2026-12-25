@@ -663,20 +663,21 @@
       };
     }
 
-    // Reflective physical water / glowing magma surface material (reflects 4K Poly Haven HDRI skies!)
+    // Reflective water / glowing magma surface material (physical clearcoat in 4K Ultra; lightweight Standard on Fast/High mobile)
+    var isUltraDesktop = (global.__cbGfxQuality === 'ultra') && !(typeof window !== 'undefined' && window.innerWidth && window.innerWidth < 900);
     var waterCol = rIdx === 4 ? 0xd93814 : (rIdx === 3 ? 0x99d6f2 : (rIdx === 5 ? 0x2b4032 : (rIdx === 8 ? 0x3b185f : (rIdx === 9 ? 0x1b2654 : 0x1f5c6b))));
-    var WaterMatCtor = (rIdx !== 4 && THREE.MeshPhysicalMaterial) ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+    var WaterMatCtor = (rIdx !== 4 && isUltraDesktop && THREE.MeshPhysicalMaterial) ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
     var waterMatOpts = {
       color: waterCol,
       normalMap: PA && PA.makeWaterNormalMap ? PA.makeWaterNormalMap() : null,
-      normalScale: new THREE.Vector2(0.62, 0.62),
-      roughness: rIdx === 4 ? 0.35 : (rIdx === 3 ? 0.04 : 0.07),
-      metalness: rIdx === 4 ? 0.1 : (rIdx === 3 ? 0.45 : 0.32),
-      envMapIntensity: rIdx === 4 ? 0.6 : 1.65,
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      roughness: rIdx === 4 ? 0.35 : (rIdx === 3 ? 0.05 : 0.08),
+      metalness: rIdx === 4 ? 0.1 : (rIdx === 3 ? 0.42 : 0.30),
+      envMapIntensity: rIdx === 4 ? 0.6 : 1.5,
       emissive: rIdx === 4 ? 0xff4500 : (rIdx === 6 ? 0x3b82f6 : (rIdx === 8 ? 0x7e22ce : 0x0a2530)),
       emissiveIntensity: rIdx === 4 ? 0.92 : (rIdx === 6 || rIdx === 8 ? 0.32 : 0.14),
       transparent: rIdx !== 4,
-      opacity: rIdx === 4 ? 1.0 : 0.84
+      opacity: rIdx === 4 ? 1.0 : 0.85
     };
     if (WaterMatCtor === THREE.MeshPhysicalMaterial) {
       waterMatOpts.clearcoat = 0.92;
@@ -1173,11 +1174,13 @@
       }
 
       // 7. Instanced Bushes, Rocks (with Solid Colliders), Fallen Logs & Meadow Grass Tufts
+      var isCompactChunk = (global.__cbGfxQuality !== 'ultra') || (typeof window !== 'undefined' && window.innerWidth && window.innerWidth < 900);
+      var gMax = isCompactChunk ? 40 : 75;
       var dummy = new THREE.Object3D();
       var bushIM = new THREE.InstancedMesh(bushGeo, bushMat, 14);
       var rockIM = new THREE.InstancedMesh(rockGeo, rockMat, 12);
       var logIM = new THREE.InstancedMesh(logGeo, barkMat, 5);
-      var tuftIM = new THREE.InstancedMesh(tuftGeo, tuftMat, 75);
+      var tuftIM = new THREE.InstancedMesh(tuftGeo, tuftMat, gMax);
       var bCnt = 0, rCnt = 0, lCnt = 0, gCnt = 0;
 
       for (var bi2 = 0; bi2 < 24 && bCnt < 14; bi2++) {
@@ -1225,7 +1228,8 @@
       logIM.count = lCnt; logIM.instanceMatrix.needsUpdate = true;
       cg.add(logIM);
 
-      for (var gi2 = 0; gi2 < 110 && gCnt < 75; gi2++) {
+      var gTries = isCompactChunk ? 62 : 110;
+      for (var gi2 = 0; gi2 < gTries && gCnt < gMax; gi2++) {
         var gx2 = x0 + (hash2(cx * 7 + gi2, cz * 5, 31) - 0.5) * (CHUNK_SIZE - 4);
         var gz2 = z0 + (hash2(cz * 7 + gi2, cx * 5, 32) - 0.5) * (CHUNK_SIZE - 4);
         var gy2 = getTerrainHeight(gx2, gz2, rIdx);
@@ -1274,14 +1278,19 @@
     function resolveCollision(nx, nz, radius) {
       var rad = radius || 0.55;
       var rx = nx, rz = nz;
+      var minTR = 0.68 + rad, minTR2 = minTR * minTR;
+      var minOR = 0.92 + rad, minOR2 = minOR * minOR;
       for (var pass = 0; pass < 2; pass++) {
-        // Static chunk colliders (Walls, Buildings, Stalls, Boulders)
+        // Static chunk colliders (Walls, Buildings, Stalls, Boulders) with fast scalar pre-reject
         for (var i = 0; i < activeColliders.length; i++) {
           var c = activeColliders[i];
           if (c.type === 'circle') {
-            var dx = rx - c.x, dz = rz - c.z;
-            var d2 = dx * dx + dz * dz;
             var minR = c.r + rad;
+            var dx = rx - c.x;
+            if (dx > minR || dx < -minR) continue;
+            var dz = rz - c.z;
+            if (dz > minR || dz < -minR) continue;
+            var d2 = dx * dx + dz * dz;
             if (d2 < minR * minR) {
               var d = Math.sqrt(d2) || 0.001;
               var push = (minR - d) / d;
@@ -1290,26 +1299,28 @@
             }
           } else {
             var minX = c.minX - rad, maxX = c.maxX + rad;
+            if (rx <= minX || rx >= maxX) continue;
             var minZ = c.minZ - rad, maxZ = c.maxZ + rad;
-            if (rx > minX && rx < maxX && rz > minZ && rz < maxZ) {
-              var penL = rx - minX, penR = maxX - rx;
-              var penT = rz - minZ, penB = maxZ - rz;
-              var minP = Math.min(penL, penR, penT, penB);
-              if (minP === penL) rx = minX;
-              else if (minP === penR) rx = maxX;
-              else if (minP === penT) rz = minZ;
-              else rz = maxZ;
-            }
+            if (rz <= minZ || rz >= maxZ) continue;
+            var penL = rx - minX, penR = maxX - rx;
+            var penT = rz - minZ, penB = maxZ - rz;
+            var minP = Math.min(penL, penR, penT, penB);
+            if (minP === penL) rx = minX;
+            else if (minP === penR) rx = maxX;
+            else if (minP === penT) rz = minZ;
+            else rz = maxZ;
           }
         }
         // Standing Trees
         for (var ti = 0; ti < activeChunkTrees.length; ti++) {
           var tr = activeChunkTrees[ti];
           if (tr.felled) continue;
-          var tdx = rx - tr.x, tdz = rz - tr.z;
+          var tdx = rx - tr.x;
+          if (tdx > minTR || tdx < -minTR) continue;
+          var tdz = rz - tr.z;
+          if (tdz > minTR || tdz < -minTR) continue;
           var td2 = tdx * tdx + tdz * tdz;
-          var minTR = 0.68 + rad;
-          if (td2 < minTR * minTR) {
+          if (td2 < minTR2) {
             var td = Math.sqrt(td2) || 0.001;
             rx = tr.x + (tdx / td) * minTR;
             rz = tr.z + (tdz / td) * minTR;
@@ -1319,10 +1330,12 @@
         for (var oi = 0; oi < activeChunkOres.length; oi++) {
           var ov = activeChunkOres[oi];
           if (!ov.active) continue;
-          var odx = rx - ov.x, odz = rz - ov.z;
+          var odx = rx - ov.x;
+          if (odx > minOR || odx < -minOR) continue;
+          var odz = rz - ov.z;
+          if (odz > minOR || odz < -minOR) continue;
           var od2 = odx * odx + odz * odz;
-          var minOR = 0.92 + rad;
-          if (od2 < minOR * minOR) {
+          if (od2 < minOR2) {
             var od = Math.sqrt(od2) || 0.001;
             rx = ov.x + (odx / od) * minOR;
             rz = ov.z + (odz / od) * minOR;
@@ -1340,7 +1353,7 @@
       activeColliders.push(col);
     }
 
-    var lastCx = 99999, lastCz = 99999;
+    var lastCx = 99999, lastCz = 99999, lastRad = -1;
     function updateStreaming(px, pz, dt, animClock) {
       if (waterMat && waterMat.normalMap) {
         waterMat.normalMap.offset.x = (waterMat.normalMap.offset.x + dt * 0.03) % 1;
@@ -1380,14 +1393,16 @@
         }
       }
 
+      var isMob = typeof window !== 'undefined' && window.innerWidth && window.innerWidth < 900;
+      var curRad = (global.__cbGfxQuality === 'ultra' && !isMob) ? ACTIVE_RADIUS : 1;
       var cx = Math.round(px / CHUNK_SIZE);
       var cz = Math.round(pz / CHUNK_SIZE);
-      if (cx === lastCx && cz === lastCz) return;
-      lastCx = cx; lastCz = cz;
+      if (cx === lastCx && cz === lastCz && curRad === lastRad) return;
+      lastCx = cx; lastCz = cz; lastRad = curRad;
 
       var needed = new Set();
-      for (var dx = -ACTIVE_RADIUS; dx <= ACTIVE_RADIUS; dx++) {
-        for (var dz = -ACTIVE_RADIUS; dz <= ACTIVE_RADIUS; dz++) {
+      for (var dx = -curRad; dx <= curRad; dx++) {
+        for (var dz = -curRad; dz <= curRad; dz++) {
           var ncx = cx + dx, ncz = cz + dz;
           var k = ncx + ',' + ncz;
           needed.add(k);
