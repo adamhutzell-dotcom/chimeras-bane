@@ -85,19 +85,23 @@
   ];
 
   var FORGE_RECIPES = [
-    { id: 'f_iron_hatchet', name: 'Iron Woodcutter Hatchet', slot: 'weapon', toolKind: 'axe', toolTier: 0, rarity: 'common', wood: 2, ore: 2, gold: 20, smithReq: 1, stats: { atk: 8, woodYield: 14 } },
-    { id: 'f_iron_pick', name: 'Iron Miner Pickaxe', slot: 'weapon', toolKind: 'pickaxe', toolTier: 0, rarity: 'common', wood: 2, ore: 2, gold: 20, smithReq: 1, stats: { atk: 8, oreYield: 14 } },
-    { id: 'f_steel_axe', name: 'Steel Felling Axe', slot: 'weapon', toolKind: 'axe', toolTier: 1, rarity: 'uncommon', wood: 5, ore: 6, gold: 85, smithReq: 2, stats: { atk: 15, woodYield: 24, armor: 3 } },
-    { id: 'f_steel_pick', name: 'Steel Prospect Pickaxe', slot: 'weapon', toolKind: 'pickaxe', toolTier: 1, rarity: 'uncommon', wood: 4, ore: 7, gold: 90, smithReq: 2, stats: { atk: 16, oreYield: 26, critChance: 3 } },
-    { id: 'f_oak_shield', name: 'Tempered Kite Shield', slot: 'shield', rarity: 'uncommon', wood: 6, ore: 5, gold: 75, smithReq: 2, stats: { armor: 14, maxHp: 35, blockGuard: 10 } },
-    { id: 'f_iron_hauberk', name: 'Vanguard Scale Mail', slot: 'armor', rarity: 'rare', wood: 5, ore: 9, gold: 160, smithReq: 3, stats: { armor: 22, maxHp: 75 } },
-    { id: 'f_mithril_axe', name: 'Mithril Cleaver Axe', slot: 'weapon', toolKind: 'axe', toolTier: 2, rarity: 'rare', wood: 8, ore: 12, gold: 240, smithReq: 4, stats: { atk: 29, woodYield: 36, critChance: 7, lifesteal: 2 } },
-    { id: 'f_mithril_pick', name: 'Mithril Deep-Delver Pick', slot: 'weapon', toolKind: 'pickaxe', toolTier: 2, rarity: 'rare', wood: 6, ore: 14, gold: 260, smithReq: 4, stats: { atk: 30, oreYield: 40, armor: 7 } },
-    { id: 'f_dragon_ward', name: 'Dragonscale Ward Shield', slot: 'shield', rarity: 'epic', wood: 8, ore: 14, gold: 380, smithReq: 5, stats: { armor: 30, maxHp: 95, blockGuard: 16, bossDmg: 10 } },
-    { id: 'f_runic_blade', name: 'Runic Bastion Longsword', slot: 'weapon', rarity: 'epic', wood: 9, ore: 16, gold: 420, smithReq: 5, stats: { atk: 44, critChance: 10, lifesteal: 3 } },
-    { id: 'f_astral_axe', name: 'Astralwood Greataxe', slot: 'weapon', toolKind: 'axe', toolTier: 3, rarity: 'legendary', wood: 14, ore: 20, gold: 780, smithReq: 7, stats: { atk: 60, woodYield: 55, critDmg: 28, lifesteal: 4 } },
-    { id: 'f_astral_pick', name: 'Astral Riftbreaker Pick', slot: 'weapon', toolKind: 'pickaxe', toolTier: 3, rarity: 'legendary', wood: 12, ore: 24, gold: 820, smithReq: 7, stats: { atk: 62, oreYield: 60, armor: 16, critChance: 10 } },
-    { id: 'f_aegis_plate', name: 'Sovereign Aegis Cuirass', slot: 'armor', rarity: 'cosmic', wood: 16, ore: 28, gold: 1400, smithReq: 9, stats: { armor: 52, maxHp: 220, spellPower: 22 } }
+    { id: 'f_iron_hatchet',  name: 'Iron Woodcutter Hatchet',  slot: 'axe',        toolKind: 'axe',        toolTier: 0, rarity: 'common',    wood: 2,  ore: 2,  gold: 35,   smithReq: 1, stats: { woodYield: 18 } },
+    { id: 'f_iron_pick',     name: 'Iron Miner Pickaxe',       slot: 'pickaxe',    toolKind: 'pickaxe',    toolTier: 0, rarity: 'common',    wood: 2,  ore: 2,  gold: 35,   smithReq: 1, stats: { oreYield: 18 } },
+    { id: 'f_willow_rod',    name: 'Willow Fly Fishing Pole',  slot: 'fishingRod', toolKind: 'fishingRod', toolTier: 0, rarity: 'common',    wood: 3,  ore: 1,  gold: 40,   smithReq: 1, stats: { fishBonus: 18 } },
+    { id: 'f_steel_axe',     name: 'Steel Felling Axe',        slot: 'axe',        toolKind: 'axe',        toolTier: 1, rarity: 'uncommon',  wood: 5,  ore: 6,  gold: 120,  smithReq: 2, stats: { woodYield: 32 } },
+    { id: 'f_steel_pick',    name: 'Steel Prospect Pickaxe',   slot: 'pickaxe',    toolKind: 'pickaxe',    toolTier: 1, rarity: 'uncommon',  wood: 4,  ore: 7,  gold: 125,  smithReq: 2, stats: { oreYield: 32 } },
+    { id: 'f_steel_rod',     name: 'Steel-Reel Fishing Pole',  slot: 'fishingRod', toolKind: 'fishingRod', toolTier: 1, rarity: 'uncommon',  wood: 6,  ore: 4,  gold: 130,  smithReq: 2, stats: { fishBonus: 32 } },
+    { id: 'f_oak_shield',    name: 'Tempered Kite Shield',     slot: 'shield',     rarity: 'uncommon',     wood: 6,  ore: 5,  gold: 95,   smithReq: 2, stats: { armor: 14, maxHp: 35, blockGuard: 10 } },
+    { id: 'f_iron_hauberk',  name: 'Vanguard Scale Mail',      slot: 'armor',      rarity: 'rare',         wood: 5,  ore: 9,  gold: 180,  smithReq: 3, stats: { armor: 22, maxHp: 75 } },
+    { id: 'f_mithril_axe',   name: 'Mithril Cleaver Axe',      slot: 'axe',        toolKind: 'axe',        toolTier: 2, rarity: 'rare',      wood: 8,  ore: 12, gold: 320,  smithReq: 4, stats: { woodYield: 52 } },
+    { id: 'f_mithril_pick',  name: 'Mithril Deep-Delver Pick', slot: 'pickaxe',    toolKind: 'pickaxe',    toolTier: 2, rarity: 'rare',      wood: 6,  ore: 14, gold: 340,  smithReq: 4, stats: { oreYield: 52 } },
+    { id: 'f_mithril_rod',   name: 'Mithril Tackle Pole',      slot: 'fishingRod', toolKind: 'fishingRod', toolTier: 2, rarity: 'rare',      wood: 10, ore: 8,  gold: 330,  smithReq: 4, stats: { fishBonus: 52 } },
+    { id: 'f_dragon_ward',   name: 'Dragonscale Ward Shield',  slot: 'shield',     rarity: 'epic',         wood: 8,  ore: 14, gold: 420,  smithReq: 5, stats: { armor: 30, maxHp: 95, blockGuard: 16, bossDmg: 10 } },
+    { id: 'f_runic_blade',   name: 'Runic Bastion Longsword',  slot: 'weapon',     rarity: 'epic',         wood: 9,  ore: 16, gold: 480,  smithReq: 5, stats: { atk: 44, critChance: 10, lifesteal: 3 } },
+    { id: 'f_astral_axe',    name: 'Astralwood Felling Axe',   slot: 'axe',        toolKind: 'axe',        toolTier: 3, rarity: 'legendary', wood: 14, ore: 20, gold: 920,  smithReq: 7, stats: { woodYield: 85 } },
+    { id: 'f_astral_pick',   name: 'Astral Riftbreaker Pick',  slot: 'pickaxe',    toolKind: 'pickaxe',    toolTier: 3, rarity: 'legendary', wood: 12, ore: 24, gold: 960,  smithReq: 7, stats: { oreYield: 85 } },
+    { id: 'f_astral_rod',    name: 'Astral Sovereign Rod',     slot: 'fishingRod', toolKind: 'fishingRod', toolTier: 3, rarity: 'legendary', wood: 16, ore: 14, gold: 940,  smithReq: 7, stats: { fishBonus: 85 } },
+    { id: 'f_aegis_plate',   name: 'Sovereign Aegis Cuirass',  slot: 'armor',      rarity: 'cosmic',       wood: 16, ore: 28, gold: 1650, smithReq: 9, stats: { armor: 52, maxHp: 220, spellPower: 22 } }
   ];
 
   var FISHING_METHODS = [
@@ -293,7 +297,59 @@
     { id: 'ml_runic_comp',  cat: 'treasure', icon: '🧭', name: 'Gilded Wayfarer Compass',tier: 2, gold: 62, color: '#fbbf24', useKind: 'trade', short: 'Merchant Treasure · Sell at Town Stalls (62g)', desc: 'Brass-and-lapis navigator compass coveted by Castle Guild traders. Sell at any Town Stall for 62 Gold.' },
     { id: 'ml_jade_idol',   cat: 'treasure', icon: '🗿', name: 'Carved Jade Idol',       tier: 3, gold: 105,color: '#34d399', useKind: 'trade', short: 'Merchant Treasure · Sell at Town Stalls (105g)', desc: 'Ancient carved idol unearthed by dungeon guardians. Town Stalls pay 105 Gold for intact pieces.' },
     { id: 'ml_astral_orb',  cat: 'treasure', icon: '🔮', name: 'Astral Orrery Sphere',   tier: 4, gold: 175,color: '#c084fc', useKind: 'trade', short: 'Merchant Treasure · Sell at Town Stalls (175g)', desc: 'Spinning celestial brass sphere dropped in high realms. Sell at any Citadel Stall for 175 Gold.' },
-    { id: 'ml_hoard_crown', cat: 'treasure', icon: '👑', name: 'Dragon Hoard Diadem',    tier: 5, gold: 310,color: '#fde047', useKind: 'trade', short: 'Rare Hoard Relic · Sell at Town Stalls (310g)', desc: 'Jeweled crown plucked from an Elder Dragon hoard. Commands a massive 310 Gold price at Castle Market Stalls!' }
+    { id: 'ml_hoard_crown', cat: 'treasure', icon: '👑', name: 'Dragon Hoard Diadem',    tier: 5, gold: 310,color: '#fde047', useKind: 'trade', short: 'Rare Hoard Relic · Sell at Town Stalls (310g)', desc: 'Jeweled crown plucked from an Elder Dragon hoard. Commands a massive 310 Gold price at Castle Market Stalls!' },
+
+    // Smelted Metal Bars & Coal — Refine into Ore + Smithing XP, or Sell at Shops! (10)
+    { id: 'ml_bar_copper',  cat: 'bar', icon: '🟧', name: 'Copper Ingot Bar',        tier: 1, gold: 14, color: '#ea580c', useKind: 'smelt', oreQty: 2, smithXp: 24, short: 'Work at Forge/Bag: +2 Ore & +24 Smith XP', desc: 'Refined copper bar cast from frontier veins. Break down into +2 Forging Ore & +24 Smithing XP or sell to Blacksmiths.' },
+    { id: 'ml_bar_bronze',  cat: 'bar', icon: '🟫', name: 'Bronze Alloy Bar',        tier: 1, gold: 19, color: '#b45309', useKind: 'smelt', oreQty: 3, smithXp: 34, short: 'Work: +3 Ore & +34 Smithing XP', desc: 'Tin-and-copper bronze ingot used for starter tools and armor rivets. Yields +3 Ore & +34 Smithing XP.' },
+    { id: 'ml_coal_lump',   cat: 'bar', icon: '⚫', name: 'Anthracite Coal Lump',    tier: 1, gold: 16, color: '#64748b', useKind: 'smelt', oreQty: 2, smithXp: 30, short: 'Forge Fuel: +2 Ore & +30 Smithing XP', desc: 'Hot-burning forge coal dropped by cavern beasts and mined veins. Fuels smelting for +2 Ore & +30 Smithing XP.' },
+    { id: 'ml_bar_iron',    cat: 'bar', icon: '⬜', name: 'Wrought Iron Bar',        tier: 2, gold: 28, color: '#cbd5e1', useKind: 'smelt', oreQty: 4, smithXp: 48, short: 'Work: +4 Ore & +48 Smithing XP', desc: 'Solid iron ingot prized by village smiths. Convert into +4 Forging Ore & +48 Smithing XP.' },
+    { id: 'ml_bar_silver',  cat: 'bar', icon: '🩶', name: 'Sanctified Silver Bar',   tier: 2, gold: 44, color: '#e2e8f0', useKind: 'prayerXp', xpVal: 65, short: 'Consecrate: +65 Prayer XP & +30 Spirit', desc: 'Pure silver bar blessed against undead and liches. Consecrate for +65 Prayer XP or sell for 44g.' },
+    { id: 'ml_bar_gold',    cat: 'bar', icon: '🟨', name: 'Refined Gold Bullion',    tier: 3, gold: 88, color: '#facc15', useKind: 'gold', minGold: 85, maxGold: 135, short: 'Mint into 85–135 Gold coins immediately', desc: 'Stamped royal bullion bar. Mint directly into 85–135 Gold coins or trade at City Shops.' },
+    { id: 'ml_bar_mithril', cat: 'bar', icon: '🟦', name: 'Mithril Bar',             tier: 3, gold: 76, color: '#38bdf8', useKind: 'smelt', oreQty: 7, smithXp: 95, matId: 'mat_shard', matQty: 1, short: 'Work: +7 Ore, +1 Shard & +95 Smith XP', desc: 'Feather-light blue-steel alloy bar. Grants +7 Forging Ore, +1 Tempered Shard & +95 Smithing XP!' },
+    { id: 'ml_bar_adamant', cat: 'bar', icon: '🟩', name: 'Adamantite Bar',          tier: 4, gold: 128,color: '#22c55e', useKind: 'smelt', oreQty: 10,smithXp: 145,matId: 'mat_core', matQty: 1, short: 'Work: +10 Ore, +1 Runic Core & +145 Smith XP', desc: 'Dense emerald-green fortress metal. Yields +10 Ore, +1 Runic Core & +145 Smithing XP!' },
+    { id: 'ml_bar_runite',  cat: 'bar', icon: '💠', name: 'Runite Sovereign Bar',    tier: 4, gold: 210,color: '#06b6d4', useKind: 'smelt', oreQty: 14,smithXp: 210,matId: 'mat_bone', matQty: 1, short: 'Work: +14 Ore, +1 Wyrmbone & +210 Smith XP', desc: 'Legendary cyan-blue high-realm metal bar. Yields +14 Ore, +1 Wyrmbone Plate & +210 Smithing XP!' },
+    { id: 'ml_bar_astral',  cat: 'bar', icon: '🌌', name: 'Astral Sovereign Ingot',  tier: 5, gold: 380,color: '#e879f9', useKind: 'smelt', oreQty: 20,smithXp: 340,matId: 'mat_essence', matQty: 1, short: 'Work: +20 Ore, +1 Astral Essence & +340 Smith XP', desc: 'Star-forged mythic ingot from the highest Rare Drop Table. Grants +20 Ore, +1 Astral Essence & +340 Smithing XP!' },
+
+    // Elemental & Arcane Runes — Channel for Instant Mana, Spell Power, Prayer & XP! (8)
+    { id: 'ml_rune_ember',  cat: 'rune', icon: '🔥', name: 'Ember Spell Rune',       tier: 1, gold: 14, color: '#f97316', useKind: 'buff', buffKey: 'furyBuff', dur: 65, short: 'Channel: +25% ATK & +10% Crit (65s)', desc: 'Fire-inscribed runestone dropped by frontier casters. Channel for a 65s damage & crit surge.' },
+    { id: 'ml_rune_frost',  cat: 'rune', icon: '❄️', name: 'Glacial Ward Rune',      tier: 1, gold: 14, color: '#38bdf8', useKind: 'buff', buffKey: 'wardBuff', dur: 65, short: 'Channel: +28% Armor & +40 Max HP (65s)', desc: 'Frost-etched ward stone. Channel to encase armor in protective rime (+28% Armor & +40 Max HP).' },
+    { id: 'ml_rune_storm',  cat: 'rune', icon: '⚡', name: 'Tempest Haste Rune',     tier: 2, gold: 22, color: '#fde047', useKind: 'buff', buffKey: 'hasteBuff', dur: 70, short: 'Channel: +22% Move & +18% Atk Spd (70s)', desc: 'Crackling storm glyph. Channel to surge with +22% Move Speed and +18% Attack Speed.' },
+    { id: 'ml_rune_nature', cat: 'rune', icon: '🌿', name: 'Nature Harvest Rune',    tier: 2, gold: 24, color: '#4ade80', useKind: 'skillXp', xpVal: 65, short: 'Channel: +65 XP to a Gathering Skill', desc: 'Verdant druidic glyph. Channel to infuse +65 XP into Fishing, Mining, Woodcutting, or Farming.' },
+    { id: 'ml_rune_soul',   cat: 'rune', icon: '💠', name: 'Soul Devotion Rune',     tier: 2, gold: 28, color: '#67e8f9', useKind: 'prayer', val: 85, short: 'Channel: Full Prayer Spirit + +35 Prayer XP', desc: 'Luminous spirit glyph used by clerics. Restores full Prayer Spirit and awards +35 Prayer XP.' },
+    { id: 'ml_rune_blood',  cat: 'rune', icon: '🩸', name: 'Blood Conduit Rune',     tier: 3, gold: 52, color: '#ef4444', useKind: 'astral', buffKey: 'astralBuff', dur: 60, short: 'Channel: Full Vitals + +25% All Dmg (60s)', desc: 'Crimson combat rune from high realms & the Rare Drop Table. Refills HP/MP/Prayer + +25% Damage!' },
+    { id: 'ml_rune_chaos',  cat: 'rune', icon: '🌀', name: 'Chaos Surge Rune',       tier: 3, gold: 46, color: '#c084fc', useKind: 'mana', buffKey: 'manaBuff', dur: 90, short: 'Channel: Full Mana + +25% Spell Power (90s)', desc: 'Volatile spell glyph that refills Mana and amplifies spells by +25% for 90s.' },
+    { id: 'ml_rune_astral', cat: 'rune', icon: '✨', name: 'Astral Insight Rune',    tier: 4, gold: 92, color: '#f472b6', useKind: 'heroXp', xpVal: 220, short: 'Channel: +220 Hero Combat XP', desc: 'Celestial glyph radiating ancient mastery. Channel to claim +220 Character XP.' },
+
+    // Additional Socketable Gemstones (3 -> 9 total gems!)
+    { id: 'ml_gem_opal',    cat: 'gem', icon: '⚪', name: 'Moonlit Opal',            tier: 1, gold: 24, color: '#e2e8f0', useKind: 'infuse', statKey: 'moveSpeed', statVal: 2, slotPref: 'boots', short: 'Infuse Boots/Gear: +2% permanent Move Speed', desc: 'Iridescent stone that lightens stride. Infuse into equipped Boots (or Weapon) for +2% permanent Move Speed.' },
+    { id: 'ml_gem_jade',    cat: 'gem', icon: '🟢', name: 'Verdant Jade Stone',      tier: 1, gold: 28, color: '#34d399', useKind: 'infuse', statKey: 'armor',     statVal: 2, slotPref: 'armor', short: 'Infuse Armor/Gear: +2 permanent Armor', desc: 'Dense green stone prized by fortress armorers. Infuse into equipped Armor for +2 permanent Armor.' },
+    { id: 'ml_gem_onyx',    cat: 'gem', icon: '🖤', name: 'Onyx Bloodstone',         tier: 5, gold: 185,color: '#a855f7', useKind: 'infuse', statKey: 'critDmg',   statVal: 5, slotPref: 'weapon', short: 'Infuse Weapon: +5% permanent Crit Damage', desc: 'Ultra-rare volcanic obsidian gem from the Rare Drop Table. Infuses +5% permanent Crit Damage!' },
+
+    // Dedicated Gathering Consumables: Fishing Bait, Mining Oil & Woodcutting Resin (5)
+    { id: 'ml_angler_bait', cat: 'relic', icon: '🪱', name: 'Spiced River Bait',     tier: 1, gold: 16, color: '#38bdf8', useKind: 'buff', buffKey: 'fishBuff', dur: 150, short: '+35% Fishing Yield & Wider Crit Spot (150s)', desc: 'Aromatic angler bait sold at Tackle Shops & dropped by marsh foes. Boosts Fishing Yield by +35% for 2.5 minutes!' },
+    { id: 'ml_feather_pack',cat: 'relic', icon: '🪶', name: 'Fine Fly Feathers',     tier: 1, gold: 14, color: '#e2e8f0', useKind: 'buff', buffKey: 'fishBuff', dur: 120, short: '+35% Fishing Yield & Fly Speed (120s)', desc: 'Bright plumage tied onto fly hooks & fletched arrows. Activates +35% Fishing Yield for 2 minutes.' },
+    { id: 'ml_miner_oil',   cat: 'relic', icon: '⛏️', name: 'Vein-Seeker Pick Oil',  tier: 2, gold: 26, color: '#fbbf24', useKind: 'buff', buffKey: 'mineBuff', dur: 150, short: '+35% Mining Ore Yield (150s)', desc: 'Alchemical pickaxe lubricant that cleaves ore veins cleanly (+35% Mining Yield for 2.5 minutes).' },
+    { id: 'ml_wood_resin',  cat: 'relic', icon: '🪓', name: 'Forester Edge Resin',   tier: 2, gold: 26, color: '#86efac', useKind: 'buff', buffKey: 'woodBuff', dur: 150, short: '+35% Woodcutting Log Yield (150s)', desc: 'Treated pine resin rubbed onto hatchet blades for +35% Woodcutting Yield for 2.5 minutes.' },
+    { id: 'ml_prayer_inc',  cat: 'relic', icon: '🕯️', name: 'Sanctuary Incense Cone',tier: 2, gold: 34, color: '#67e8f9', useKind: 'prayerXp', xpVal: 80, short: 'Burn: +80 Prayer XP & +40 Spirit', desc: 'Fragrant chapel incense. Burn from Bag to earn +80 Prayer XP and restore +40 Spirit.' },
+
+    // Additional Monster Species Parts (Troll, Ogre, Lich, Griffin, Cerberus, Manticore — ALL refine into Upgrade Mats!) (6)
+    { id: 'ml_troll_blood', cat: 'parts', icon: '🧪', name: 'Regenerating Troll Ichors',tier: 2, gold: 34, color: '#4ade80', useKind: 'refine', matId: 'mat_shard', matQty: 2, short: 'Refine -> +2 Tempered Shards, or Sell (34g)', desc: 'Thick regenerating blood harvested from Forest Trolls. Refine into +2 Tempered Shards or sell.' },
+    { id: 'ml_ogre_sinew',  cat: 'parts', icon: '🦴', name: 'Thick Ogre Hide',       tier: 2, gold: 38, color: '#a8a29e', useKind: 'refine', matId: 'mat_core',  matQty: 1, short: 'Refine -> +1 Runic Core, or Sell (38g)', desc: 'Tough brute leather from Ogres. Refine into +1 Runic Core for mid-tier tempering.' },
+    { id: 'ml_lich_phyl',   cat: 'parts', icon: '💀', name: 'Cracked Lich Phylactery',tier: 3, gold: 66, color: '#a78bfa', useKind: 'refine', matId: 'mat_core',  matQty: 2, short: 'Refine -> +2 Runic Cores, or Sell (66g)', desc: 'Necromantic soul vessel shattered off a Lich. Condense into +2 Runic Cores or trade.' },
+    { id: 'ml_griff_plume', cat: 'parts', icon: '🦅', name: 'Stormwing Talon Plume', tier: 3, gold: 58, color: '#fde68a', useKind: 'refine', matId: 'mat_core',  matQty: 1, short: 'Refine -> +1 Runic Core, or Sell (58g)', desc: 'Razor-edged golden feather from a Stormwing Griffin. Refine into +1 Runic Core or trade.' },
+    { id: 'ml_cerb_fang',   cat: 'parts', icon: '🔥', name: 'Hellhound Ember Fang',  tier: 4, gold: 92, color: '#fb7185', useKind: 'refine', matId: 'mat_bone',  matQty: 1, short: 'Refine -> +1 Wyrmbone Plate, or Sell (92g)', desc: 'Searing canine from a Three-Headed Cerberus. Refine into +1 Wyrmbone Plate.' },
+    { id: 'ml_mant_sting',  cat: 'parts', icon: '🦂', name: 'Manticore Venom Stinger',tier: 4, gold: 86, color: '#f97316', useKind: 'refine', matId: 'mat_bone',  matQty: 1, short: 'Refine -> +1 Wyrmbone Plate, or Sell (86g)', desc: 'Barbed scorpion tail tip from a Manticore. Refine into +1 Wyrmbone Plate or sell.' },
+
+    // Equipment Upgrade & Enchantment Catalysts (8)
+    { id: 'ml_cat_flux',    cat: 'gem', icon: '🔥', name: 'Master Tempering Flux',   tier: 2, gold: 55, color: '#fb923c', useKind: 'refine', matId: 'mat_core', matQty: 2, short: 'Use: +2 Runic Cores for Forge Tempering', desc: 'Purified blacksmith flux that accelerates high-level gear tempering (+2 Runic Cores).' },
+    { id: 'ml_cat_rivet',   cat: 'gem', icon: '🔩', name: 'Fortress Armor Rivets',   tier: 2, gold: 48, color: '#94a3b8', useKind: 'infuse', statKey: 'maxHp', statVal: 18, slotPref: 'armor', short: 'Infuse Armor: +18 permanent Max HP', desc: 'Tempered steel reinforcement rivets. Apply directly to equipped Armor for +18 Max HP.' },
+    { id: 'ml_cat_wax',     cat: 'gem', icon: '🛡️', name: 'Sanctified Shield Wax',   tier: 2, gold: 52, color: '#38bdf8', useKind: 'infuse', statKey: 'blockGuard', statVal: 2, slotPref: 'shield', short: 'Infuse Shield: +2% permanent Block Guard', desc: 'Blessed beeswax and iron filings. Polish onto your Shield for +2% permanent Block Guard.' },
+    { id: 'ml_cat_hone',    cat: 'gem', icon: '⚔️', name: 'Razor Honing Stone',      tier: 3, gold: 78, color: '#facc15', useKind: 'infuse', statKey: 'atk', statVal: 3, slotPref: 'weapon', short: 'Infuse Weapon: +3 permanent ATK', desc: 'Fine whetstone shard dropped by elite warriors. Infuses +3 permanent Attack Power into your Weapon.' },
+    { id: 'ml_cat_siphon',  cat: 'gem', icon: '🧪', name: 'Lifesteal Siphon Vial',   tier: 4, gold: 135,color: '#f43f5e', useKind: 'infuse', statKey: 'lifesteal', statVal: 1, slotPref: 'weapon', short: 'Infuse Weapon: +1% permanent Lifesteal', desc: 'Rare crimson catalyst from the Rare Drop Table. Infuses +1% permanent Lifesteal into your Weapon!' },
+    { id: 'ml_cat_boss',    cat: 'gem', icon: '🐉', name: 'Wyrmslayer Etching Kit',  tier: 4, gold: 140,color: '#f97316', useKind: 'infuse', statKey: 'bossDmg', statVal: 4, slotPref: 'weapon', short: 'Infuse Weapon: +4% permanent Boss Dmg', desc: 'Engraves anti-dragon glyphs onto your equipped Weapon for +4% permanent Boss & Dragon Damage.' },
+    { id: 'ml_satchel',     cat: 'treasure', icon: '🎒', name: 'Merchant Coin Satchel', tier: 2, gold: 65, color: '#fbbf24', useKind: 'gold', minGold: 60, maxGold: 115, short: 'Open for 60–115 Gold immediately', desc: 'Heavy canvas satchel stamped with guild seals. Open right from Bag for 60–115 Gold!' },
+    { id: 'ml_royal_coffer',cat: 'treasure', icon: '👑', name: 'Royal Treasury Coffer', tier: 5, gold: 240,color: '#fde047', useKind: 'gold', minGold: 220, maxGold: 420, short: 'Open for 220–420 Gold + Materials', desc: 'Locked sovereign treasury box from Named Bosses & Clue Caskets. Open for 220–420 Gold!' }
   ];
 
   /* Protection Prayers gated by Prayer Skill Level (starts at Lv 0; bury Souls & finish Quests to level!) */
@@ -1008,6 +1064,73 @@
     };
   }
 
+  /* ==================== 2-STAGE WEIGHTED RARE DROP TABLE (RDT) ====================
+     Monsters first roll a small access chance; ONLY on access do they roll this table! */
+  var RARE_DROP_TABLE = [
+    { id: 'ml_bar_mithril',   weight: 18, minQty: 1, maxQty: 2, minTier: 1, name: 'Mithril Bar',           icon: '🟦' },
+    { id: 'ml_gem_sapph',     weight: 16, minQty: 1, maxQty: 1, minTier: 1, name: 'Sapphire Frostgem',     icon: '💎' },
+    { id: 'ml_gem_emrld',     weight: 15, minQty: 1, maxQty: 1, minTier: 1, name: 'Emerald Vitality Gem',  icon: '❇️' },
+    { id: 'ml_gem_ruby',      weight: 14, minQty: 1, maxQty: 1, minTier: 1, name: 'Ruby Emberstone',       icon: '♦️' },
+    { id: 'ml_bar_adamant',   weight: 12, minQty: 1, maxQty: 2, minTier: 2, name: 'Adamantite Bar',        icon: '🟩' },
+    { id: 'ml_rune_blood',    weight: 12, minQty: 2, maxQty: 4, minTier: 2, name: 'Blood Conduit Rune',    icon: '🩸' },
+    { id: 'ml_skill_scroll',  weight: 11, minQty: 1, maxQty: 1, minTier: 1, name: 'Artisan Skill Scroll',  icon: '📜' },
+    { id: 'ml_cat_flux',      weight: 10, minQty: 1, maxQty: 2, minTier: 1, name: 'Master Tempering Flux', icon: '🔥' },
+    { id: 'ml_gem_topaz',     weight: 9,  minQty: 1, maxQty: 1, minTier: 2, name: 'Sunfire Topaz',         icon: '🔶' },
+    { id: 'ml_bar_runite',    weight: 8,  minQty: 1, maxQty: 1, minTier: 3, name: 'Runite Sovereign Bar',  icon: '💠' },
+    { id: 'ml_gem_amethyst',  weight: 7,  minQty: 1, maxQty: 1, minTier: 3, name: 'Amethyst Soulstone',    icon: '🟣' },
+    { id: 'ml_war_manual',    weight: 7,  minQty: 1, maxQty: 1, minTier: 2, name: 'Tome of Combat Mastery',icon: '📕' },
+    { id: 'ml_royal_chest',   weight: 6,  minQty: 1, maxQty: 1, minTier: 2, name: 'Dragon Hoard Strongbox',icon: '🧰' },
+    { id: 'ml_cat_siphon',    weight: 5,  minQty: 1, maxQty: 1, minTier: 3, name: 'Lifesteal Siphon Vial', icon: '🧪' },
+    { id: 'ml_gem_onyx',      weight: 4,  minQty: 1, maxQty: 1, minTier: 3, name: 'Onyx Bloodstone',       icon: '🖤' },
+    { id: 'ml_bar_astral',    weight: 3,  minQty: 1, maxQty: 1, minTier: 4, name: 'Astral Sovereign Ingot',icon: '🌌' },
+    { id: 'ml_gem_diamond',   weight: 2.5,minQty: 1, maxQty: 1, minTier: 3, name: 'Starlight Prism Gem',   icon: '💠' },
+    { id: 'ml_talent_orb',    weight: 1.5,minQty: 1, maxQty: 1, minTier: 2, name: 'Starspark Insight Orb', icon: '🌟' },
+    { id: 'ml_hoard_crown',   weight: 1.0,minQty: 1, maxQty: 1, minTier: 4, name: 'Dragon Hoard Diadem',   icon: '👑' }
+  ];
+
+  function rollRareDropTableEntry(realmIdx, isBoss) {
+    var maxTier = isBoss ? 4 : Math.min(4, 1 + Math.floor((realmIdx || 0) / 2));
+    var pool = RARE_DROP_TABLE.filter(function (e) { return e.minTier <= maxTier; });
+    if (!pool.length) pool = RARE_DROP_TABLE.slice(0, 6);
+    var totalW = 0;
+    for (var i = 0; i < pool.length; i++) totalW += pool[i].weight;
+    var roll = Math.random() * totalW;
+    var acc = 0;
+    for (var j = 0; j < pool.length; j++) {
+      acc += pool[j].weight;
+      if (roll <= acc) {
+        var e = pool[j];
+        var qty = e.minQty + Math.floor(Math.random() * (e.maxQty - e.minQty + 1));
+        return { id: e.id, qty: qty, name: e.name, icon: e.icon };
+      }
+    }
+    var last = pool[pool.length - 1];
+    return { id: last.id, qty: last.minQty, name: last.name, icon: last.icon };
+  }
+
+  /* ==================== 12 ULTRA-RARE USEFUL 3D COMPANION PETS (ZERO COSMETIC-ONLY!) ==================== */
+  var PET_CATALOG = [
+    { id: 'pet_wolf_pup',     name: 'Timber Wolf Pup',       icon: '🐺', arch: 'wolf',           scale: 0.42, color: '#94a3b8', sources: ['wolf', 'werewolf', 'boar'],        perkLabel: '+6% Move Speed & +5% Hero XP',       buffs: { moveSpeed: 6, xpGain: 5 } },
+    { id: 'pet_sproutling',   name: 'Barkheart Sproutling',  icon: '🌿', arch: 'treant',         scale: 0.34, color: '#4ade80', sources: ['treant', 'goblin', 'troll'],       perkLabel: '+10% Wood Yield & +15% Seed Drops',  buffs: { woodYield: 10, seedDrop: 15 } },
+    { id: 'pet_pebble_golem', name: 'Runic Pebble Golem',    icon: '🪨', arch: 'golem',          scale: 0.34, color: '#a8a29e', sources: ['golem', 'gargoyle', 'orc', 'ogre'],perkLabel: '+10% Mining Yield & +8 Armor',       buffs: { oreYield: 10, armor: 8 } },
+    { id: 'pet_gold_mimic',   name: 'Gilded Mimicling',      icon: '🧰', arch: 'mimic',          scale: 0.36, color: '#fbbf24', sources: ['mimic', 'skeleton'],               perkLabel: '+14% Gold Find & +4% Loot Luck',     buffs: { goldFind: 14, lootLuck: 4 } },
+    { id: 'pet_silk_spider',  name: 'Crystalline Spiderling',icon: '🕷️', arch: 'spider',         scale: 0.42, color: '#c084fc', sources: ['spider', 'manticore'],             perkLabel: '+5% Crit Chance & +6% Attack Speed', buffs: { critChance: 5, atkSpeed: 6 } },
+    { id: 'pet_storm_griffin',name: 'Stormwing Fledgling',   icon: '🦅', arch: 'griffin',        scale: 0.35, color: '#fde68a', sources: ['griffin', 'wyvern', 'minotaur'],   perkLabel: '+8% Fish Yield & +6% Move Speed',    buffs: { fishBonus: 8, moveSpeed: 6 } },
+    { id: 'pet_hellhound',    name: 'Ember Cerberus Pup',    icon: '🔥', arch: 'cerberus',       scale: 0.36, color: '#fb7185', sources: ['cerberus', 'abyssal'],             perkLabel: '+3% Lifesteal & +8% Crit Damage',    buffs: { lifesteal: 3, critDmg: 8 } },
+    { id: 'pet_lich_wisp',    name: 'Soulbound Phylactery',  icon: '💀', arch: 'lich',           scale: 0.36, color: '#a78bfa', sources: ['lich'],                            perkLabel: '+12% Spell Power & +12% Prayer XP',  buffs: { spellPower: 12, prayerXpBonus: 12 } },
+    { id: 'pet_emerald_drake',name: 'Emerald Hatchling',     icon: '🐉', arch: 'dragon_emerald', scale: 0.32, color: '#34d399', sources: ['dragon_emerald', 'dragon_venom'],  perkLabel: '+10% Heal Power & +8% Herb/Wood',    buffs: { potPower: 10, woodYield: 8 } },
+    { id: 'pet_crimson_drake',name: 'Crimson Emberling',     icon: '🔥', arch: 'dragon_crimson', scale: 0.32, color: '#f97316', sources: ['dragon_crimson', 'dragon_solar'],  perkLabel: '+8% Boss Damage & +6% Hero XP',      buffs: { bossDmg: 8, xpGain: 6 } },
+    { id: 'pet_frost_drake',  name: 'Glacial Wyrmling',      icon: '❄️', arch: 'dragon_frost',   scale: 0.32, color: '#38bdf8', sources: ['dragon_frost', 'dragon_storm'],    perkLabel: '+10% Fishing Yield & +10% Mana Save',buffs: { fishBonus: 10, manaSave: 10 } },
+    { id: 'pet_elder_drake',  name: 'Astral Sovereign Drake',icon: '👑', arch: 'dragon_elder',   scale: 0.30, color: '#ff2bd6', sources: ['dragon_elder', 'dragon_shadow', 'dragon_undead', 'chimera'], perkLabel: '+5% Loot Luck, +8% Boss Dmg & +8% XP', buffs: { lootLuck: 5, bossDmg: 8, xpGain: 8 } }
+  ];
+
+  function pickCompanionPetForMonster(archetype) {
+    for (var i = 0; i < PET_CATALOG.length; i++) {
+      if (PET_CATALOG[i].sources.indexOf(archetype) !== -1) return PET_CATALOG[i];
+    }
+    return PET_CATALOG[Math.floor(Math.random() * PET_CATALOG.length)];
+  }
+
   global.RpgSystems = {
     HUNTER_RANKS: HUNTER_RANKS,
     SOUL_REMAINS: SOUL_REMAINS,
@@ -1022,6 +1145,10 @@
     BREW_RECIPES: BREW_RECIPES,
     UPGRADE_MATS: UPGRADE_MATS,
     MONSTER_LOOT_CATALOG: MONSTER_LOOT_CATALOG,
+    RARE_DROP_TABLE: RARE_DROP_TABLE,
+    rollRareDropTableEntry: rollRareDropTableEntry,
+    PET_CATALOG: PET_CATALOG,
+    pickCompanionPetForMonster: pickCompanionPetForMonster,
     NAMED_WORLD_BOSSES: NAMED_WORLD_BOSSES,
     DAILY_MODIFIERS: DAILY_MODIFIERS,
     generateDailyChallenges: generateDailyChallenges,

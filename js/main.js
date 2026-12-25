@@ -29,14 +29,17 @@
     ];
 
     var SLOT_DEFS = [
-      { id: 'weapon', label: 'Weapon', icon: '⚔️', base: { atk: 6 } },
-      { id: 'shield', label: 'Shield', icon: '🛡️', base: { armor: 4 } },
-      { id: 'helmet', label: 'Helmet', icon: '🪖', base: { armor: 3, maxHp: 12 } },
-      { id: 'armor',  label: 'Armor',  icon: '🧥', base: { armor: 5, maxHp: 22 } },
-      { id: 'gloves', label: 'Gloves', icon: '🧤', base: { atk: 2, critChance: 2 } },
-      { id: 'boots',  label: 'Boots',  icon: '👢', base: { armor: 2, moveSpeed: 3 } },
-      { id: 'ring',   label: 'Ring',   icon: '💍', base: { maxMp: 10, spellPower: 4 } },
-      { id: 'amulet', label: 'Amulet', icon: '📿', base: { maxHp: 14, critDmg: 6 } }
+      { id: 'weapon',     label: 'Weapon',       icon: '⚔️', base: { atk: 6 } },
+      { id: 'shield',     label: 'Shield',       icon: '🛡️', base: { armor: 4 } },
+      { id: 'helmet',     label: 'Helmet',       icon: '🪖', base: { armor: 3, maxHp: 12 } },
+      { id: 'armor',      label: 'Armor',        icon: '🧥', base: { armor: 5, maxHp: 22 } },
+      { id: 'gloves',     label: 'Gloves',       icon: '🧤', base: { atk: 2, critChance: 2 } },
+      { id: 'boots',      label: 'Boots',        icon: '👢', base: { armor: 2, moveSpeed: 3 } },
+      { id: 'ring',       label: 'Ring',         icon: '💍', base: { maxMp: 10, spellPower: 4 } },
+      { id: 'amulet',     label: 'Amulet',       icon: '📿', base: { maxHp: 14, critDmg: 6 } },
+      { id: 'pickaxe',    label: 'Pickaxe',      icon: '⛏️', isTool: true, base: { oreYield: 14 } },
+      { id: 'axe',        label: 'Axe',          icon: '🪓', isTool: true, base: { woodYield: 14 } },
+      { id: 'fishingRod', label: 'Fishing Pole', icon: '🎣', isTool: true, base: { fishBonus: 14 } }
     ];
 
     var RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'cosmic'];
@@ -232,6 +235,7 @@
       { key: 'jumpBoost',  label: 'Jump Boost',      cat: 'Mobility',    unit: '%', step: 2.5, icon: '🦘' },
       { key: 'woodYield',  label: 'Wood Yield',      cat: 'Gathering',   unit: '%', step: 5,   icon: '🪓' },
       { key: 'oreYield',   label: 'Mining Yield',    cat: 'Gathering',   unit: '%', step: 5,   icon: '⛏️' },
+      { key: 'fishBonus',  label: 'Fishing Yield',   cat: 'Gathering',   unit: '%', step: 5,   icon: '🎣' },
       { key: 'goldFind',   label: 'Gold Find',       cat: 'Economy',     unit: '%', step: 4,   icon: '🪙' },
       { key: 'xpGain',     label: 'XP Gain',         cat: 'Economy',     unit: '%', step: 3,   icon: '📈' },
       { key: 'bossDmg',    label: 'Boss Damage',     cat: 'Luck & Boss', unit: '%', step: 3.5, icon: '👑' },
@@ -263,8 +267,9 @@
         { uid: 'start_helm', kind: 'gear', name: 'Traveler Leather Cap', slot: 'helmet', rarity: 'common', level: 1, upgradeLv: 0, stats: { armor: 3, maxHp: 12 } },
         { uid: 'start_armor', kind: 'gear', name: 'Traveler Leather Tunic', slot: 'armor', rarity: 'common', level: 1, upgradeLv: 0, stats: { armor: 5, maxHp: 20 } },
         { uid: 'start_boots', kind: 'gear', name: 'Worn Leather Boots', slot: 'boots', rarity: 'common', level: 1, upgradeLv: 0, stats: { armor: 2, moveSpeed: 3 } },
-        { uid: 'start_hatchet', kind: 'gear', name: 'Iron Woodcutter Hatchet', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'axe', toolTier: 0, stats: { atk: 8, woodYield: 12 } },
-        { uid: 'start_pick', kind: 'gear', name: 'Iron Miner Pickaxe', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 0, stats: { atk: 8, oreYield: 12 } },
+        { uid: 'start_hatchet', kind: 'gear', name: 'Iron Woodcutter Hatchet', slot: 'axe', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'axe', toolTier: 0, stats: { woodYield: 14 } },
+        { uid: 'start_pick', kind: 'gear', name: 'Iron Miner Pickaxe', slot: 'pickaxe', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 0, stats: { oreYield: 14 } },
+        { uid: 'start_rod', kind: 'gear', name: 'Willow Fishing Pole', slot: 'fishingRod', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'fishingRod', toolTier: 0, stats: { fishBonus: 14 } },
         { uid: 'start_wand', kind: 'gear', name: 'Apprentice Wand', slot: 'weapon', rarity: 'uncommon', level: 1, upgradeLv: 0, stats: { atk: 7, spellPower: 14, maxMp: 12 } }
       ];
     }
@@ -332,6 +337,8 @@
       lootBag: { ml_whetstone: 1, ml_coin_pouch: 1 },
       farmSlots: [{}, {}, {}, {}, {}, {}, {}, {}],
       capturedSouls: [],
+      unlockedPets: [],
+      activePetId: null,
       activeBuffs: {},
       villagerWaresSeed: 1,
       cameraMode: 'third',
@@ -343,7 +350,7 @@
       activeClue: null,
       cluesCompleted: 0,
       inventory: makeStarterItems(),
-      equipped: { weapon: 'start_sword', shield: 'start_shield', helmet: 'start_helm', armor: 'start_armor', gloves: null, boots: 'start_boots', ring: null, amulet: null },
+      equipped: { weapon: 'start_sword', shield: 'start_shield', helmet: 'start_helm', armor: 'start_armor', gloves: null, boots: 'start_boots', ring: null, amulet: null, pickaxe: 'start_pick', axe: 'start_hatchet', fishingRod: 'start_rod' },
       talents: {},
       bestiaryKills: {},
       uidCounter: 120
@@ -549,10 +556,14 @@
     }
 
     function getBestToolTier(toolKind) {
+      var eqTool = getEquippedItem(toolKind);
+      if (eqTool && (eqTool.slot === toolKind || eqTool.toolKind === toolKind)) {
+        return { tier: typeof eqTool.toolTier === 'number' ? eqTool.toolTier : 0, item: eqTool };
+      }
       var bestTier = -1, bestItem = null;
       for (var i = 0; i < state.inventory.length; i++) {
         var it = state.inventory[i];
-        if (!it || it.toolKind !== toolKind) continue;
+        if (!it || (it.toolKind !== toolKind && it.slot !== toolKind)) continue;
         var t = typeof it.toolTier === 'number' ? it.toolTier : 0;
         if (t > bestTier) { bestTier = t; bestItem = it; }
       }
@@ -1049,6 +1060,7 @@
           seeds: state.seeds, herbs: state.herbs, logsByTier: state.logsByTier,
           upgradeMats: state.upgradeMats, soulRemains: state.soulRemains, lootBag: state.lootBag, farmSlots: state.farmSlots,
           capturedSouls: state.capturedSouls,
+          unlockedPets: state.unlockedPets, activePetId: state.activePetId,
           cameraMode: state.cameraMode, discoveredWaystones: state.discoveredWaystones,
           worldTime: state.worldTime, daily: state.daily, namedBossKills: state.namedBossKills,
           clueScrolls: state.clueScrolls, activeClue: state.activeClue, cluesCompleted: state.cluesCompleted,
@@ -1098,6 +1110,8 @@
         if (Array.isArray(d.farmSlots)) state.farmSlots = d.farmSlots.slice(0, 8);
         while (state.farmSlots.length < 8) state.farmSlots.push({});
         if (Array.isArray(d.capturedSouls)) state.capturedSouls = d.capturedSouls;
+        if (Array.isArray(d.unlockedPets)) state.unlockedPets = d.unlockedPets;
+        if (typeof d.activePetId === 'string') state.activePetId = d.activePetId;
         if (d.discoveredWaystones && typeof d.discoveredWaystones === 'object') state.discoveredWaystones = d.discoveredWaystones;
         if (Array.isArray(d.inventory) && d.inventory.length) state.inventory = d.inventory;
         if (d.equipped && typeof d.equipped === 'object') state.equipped = Object.assign({}, state.equipped, d.equipped);
@@ -1138,12 +1152,31 @@
           state.talents = connected;
           if (refunded > 0) state.tp += refunded;
         }
-        // Guarantee existing saves hold an Iron Hatchet & Iron Pickaxe
+
+        // Migrate any legacy weapon-slot Pickaxes / Woodcutting Axes / Fishing Poles into dedicated Non-Combat Tool Slots!
+        for (var mi = 0; mi < state.inventory.length; mi++) {
+          var mit = state.inventory[mi];
+          if (!mit || !mit.toolKind) continue;
+          if (mit.toolKind === 'pickaxe') {
+            mit.slot = 'pickaxe';
+            mit.stats = { oreYield: Math.max(12, (mit.stats && mit.stats.oreYield) || (12 + (mit.toolTier || 0) * 14)) };
+          } else if (mit.toolKind === 'axe') {
+            mit.slot = 'axe';
+            mit.stats = { woodYield: Math.max(12, (mit.stats && mit.stats.woodYield) || (12 + (mit.toolTier || 0) * 14)) };
+          } else if (mit.toolKind === 'fishingRod') {
+            mit.slot = 'fishingRod';
+            mit.stats = { fishBonus: Math.max(12, (mit.stats && mit.stats.fishBonus) || (12 + (mit.toolTier || 0) * 14)) };
+          }
+        }
+        // Guarantee existing saves hold dedicated Starter Axe, Pickaxe & Fishing Pole
         if (getBestToolTier('axe').tier < 0) {
-          state.inventory.push({ uid: 'mig_hatchet', kind: 'gear', name: 'Iron Woodcutter Hatchet', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'axe', toolTier: 0, stats: { atk: 8, woodYield: 12 } });
+          state.inventory.push({ uid: 'mig_hatchet', kind: 'gear', name: 'Iron Woodcutter Hatchet', slot: 'axe', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'axe', toolTier: 0, stats: { woodYield: 14 } });
         }
         if (getBestToolTier('pickaxe').tier < 0) {
-          state.inventory.push({ uid: 'mig_pick', kind: 'gear', name: 'Iron Miner Pickaxe', slot: 'weapon', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 0, stats: { atk: 8, oreYield: 12 } });
+          state.inventory.push({ uid: 'mig_pick', kind: 'gear', name: 'Iron Miner Pickaxe', slot: 'pickaxe', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 0, stats: { oreYield: 14 } });
+        }
+        if (getBestToolTier('fishingRod').tier < 0) {
+          state.inventory.push({ uid: 'mig_rod', kind: 'gear', name: 'Willow Fishing Pole', slot: 'fishingRod', rarity: 'common', level: 1, upgradeLv: 0, toolKind: 'fishingRod', toolTier: 0, stats: { fishBonus: 14 } });
         }
         reconcileEquippedSlots();
       } catch (_) {}
@@ -1196,10 +1229,18 @@
         maxShadows: 0, soulCapture: 0, summonDmg: 0
       };
       for (var s = 0; s < SLOT_DEFS.length; s++) {
-        var it = getEquippedItem(SLOT_DEFS[s].id);
+        var sd = SLOT_DEFS[s];
+        var it = getEquippedItem(sd.id);
         if (!it || !it.stats) continue;
         var effStats = getItemEffectiveStats(it);
-        Object.keys(effStats).forEach(function (k) { if (out[k] !== undefined) out[k] += effStats[k]; });
+        if (sd.isTool) {
+          // Dedicated Pickaxe, Axe, and Fishing Pole slots NEVER grant combat stats — strictly gathering yield!
+          if (sd.id === 'pickaxe' && effStats.oreYield) out.oreYield += effStats.oreYield;
+          else if (sd.id === 'axe' && effStats.woodYield) out.woodYield += effStats.woodYield;
+          else if (sd.id === 'fishingRod' && effStats.fishBonus) out.fishBonus += effStats.fishBonus;
+        } else {
+          Object.keys(effStats).forEach(function (k) { if (out[k] !== undefined) out[k] += effStats[k]; });
+        }
       }
       var tree = getSkillTreeNodes();
       for (var i = 0; i < tree.length; i++) {
@@ -1210,12 +1251,21 @@
           });
         }
       }
+      // Active Companion Pet passive gameplay perks (zero cosmetic-only pets!)
+      if (state.activePetId && window.RpgSystems && window.RpgSystems.PET_CATALOG) {
+        var petDef = window.RpgSystems.PET_CATALOG.find(function (p) { return p.id === state.activePetId; });
+        if (petDef && petDef.buffs) {
+          Object.keys(petDef.buffs).forEach(function (pk) {
+            if (out[pk] !== undefined) out[pk] += petDef.buffs[pk];
+          });
+        }
+      }
       // Active Prayers passive offensive/lifesteal buffs (gated by Prayer Lv)
       if (state.activePrayers.p_harvest && pLv >= 8) {
         out.lifesteal += 4;
         out.lootLuck += 3;
       }
-      // Active Herblore Potions & Relic Consumable buffs
+      // Active Herblore Potions, Runes, Oils, Baits & Relic Consumable buffs
       if (state.activeBuffs) {
         if ((state.activeBuffs.wardBuff || 0) > 0) { out.armor = Math.round(out.armor * 1.28); out.maxHp += 40; }
         if ((state.activeBuffs.furyBuff || 0) > 0) { out.atk = Math.round(out.atk * 1.25); out.critChance += 10; }
@@ -1223,6 +1273,9 @@
         if ((state.activeBuffs.hasteBuff || 0) > 0) { out.moveSpeed += 22; out.atkSpeed += 18; }
         if ((state.activeBuffs.luckBuff || 0) > 0) { out.lootLuck += 6; out.goldFind += 20; }
         if ((state.activeBuffs.astralBuff || 0) > 0) { out.atk = Math.round(out.atk * 1.25); out.spellPower += 25; }
+        if ((state.activeBuffs.mineBuff || 0) > 0) { out.oreYield += 35; }
+        if ((state.activeBuffs.woodBuff || 0) > 0) { out.woodYield += 35; }
+        if ((state.activeBuffs.fishBuff || 0) > 0) { out.fishBonus += 35; }
       }
       // Safe caps
       out.critChance = clamp(out.critChance, 0, 85);
@@ -1326,41 +1379,69 @@
       return chosen;
     }
 
-    var WEAPON_VARIANTS = ['Broadsword', 'Longsword', 'Claymore', 'Arcane Wand', 'Crystal Staff', 'Battleaxe', 'Felling Axe', 'Miner Pickaxe', 'Elven Dagger', 'Magic Saber'];
+    var WEAPON_VARIANTS = ['Broadsword', 'Longsword', 'Claymore', 'Arcane Wand', 'Crystal Staff', 'War Battleaxe', 'Warhammer', 'Elven Dagger', 'Magic Saber'];
+    var PICKAXE_VARIANTS = ['Iron Miner Pickaxe', 'Steel Prospect Pickaxe', 'Mithril Deep-Delver Pick', 'Astral Rift Pickaxe'];
+    var AXE_VARIANTS = ['Iron Woodcutter Hatchet', 'Steel Felling Hatchet', 'Mithril Timber Axe', 'Astral Grove Hatchet'];
+    var ROD_VARIANTS = ['Willow Fishing Pole', 'Ashwood Fly Pole', 'Mithril-Reel Master Pole', 'Astral Tide Fishing Pole'];
     var SHIELD_VARIANTS = ['Round Shield', 'Steel Buckler', 'Norman Kite Shield', 'Heater Shield'];
     var HELM_VARIANTS = ['Knight Helmet', 'Great Helm', 'War Crown'];
+
+    function getDiminishingLuckMult() {
+      // Diminishing capped luck scaling so stacking buffs/talents/pets helps without breaking the grind!
+      var luck = Math.max(0, buffs.lootLuck || 0);
+      return 1 + Math.min(0.85, luck * 0.015);
+    }
 
     function rollLootDrop(monsterDef, opts) {
       var isBoss = !!(monsterDef && monsterDef.boss);
       var lv = monsterDef ? monsterDef.level : state.level;
       var maxRarity = (opts && opts.maxRarity) ? opts.maxRarity : null;
       var forceGear = !!(opts && opts.forceGear);
-      if (!isBoss && !forceGear && Math.random() < 0.28) {
-        return { kind: 'potion', name: 'Health Potion', rarity: 'uncommon', count: 1 + (Math.random() < 0.25 ? 1 : 0) };
+      if (!isBoss && !forceGear && Math.random() < 0.20) {
+        return { kind: 'potion', name: 'Health Potion', rarity: 'uncommon', count: 1 };
+      }
+      var rarity = pickRarity(isBoss, maxRarity);
+      var slotDef;
+      if (opts && opts.slotId) {
+        slotDef = SLOT_DEFS.find(function (s) { return s.id === opts.slotId; }) || SLOT_DEFS[0];
       } else {
-        var rarity = pickRarity(isBoss, maxRarity);
-        var slotDef = SLOT_DEFS[Math.floor(Math.random() * SLOT_DEFS.length)];
-        var mult = RARITY_MULT[rarity] * (1 + lv * 0.12);
-        var stats = {};
+        // 82% combat gear, 18% dedicated gathering tool (pickaxe / axe / fishingRod)
+        var combatSlots = SLOT_DEFS.filter(function (s) { return !s.isTool; });
+        var toolSlots = SLOT_DEFS.filter(function (s) { return !!s.isTool; });
+        var pool = (toolSlots.length && Math.random() < 0.18) ? toolSlots : combatSlots;
+        slotDef = pool[Math.floor(Math.random() * pool.length)];
+      }
+      var mult = RARITY_MULT[rarity] * (1 + lv * 0.10);
+      var stats = {};
+      var label = slotDef.label;
+      var extraProps = { upgradeLv: 0 };
+
+      if (slotDef.isTool) {
+        // Dedicated Gathering Tools: ONLY gathering yield & toolTier — ZERO combat stats ever!
+        var rIdx = RARITY_ORDER.indexOf(rarity);
+        var tTier = clamp(Math.floor((rIdx + Math.floor(lv / 18)) / 2), 0, 3);
+        var yieldVal = Math.max(10, Math.round((12 + tTier * 14 + rIdx * 5) * (0.92 + Math.random() * 0.18)));
+        extraProps.toolKind = slotDef.id;
+        extraProps.toolTier = tTier;
+        if (slotDef.id === 'pickaxe') {
+          label = PICKAXE_VARIANTS[tTier] || PICKAXE_VARIANTS[0];
+          stats.oreYield = yieldVal;
+        } else if (slotDef.id === 'axe') {
+          label = AXE_VARIANTS[tTier] || AXE_VARIANTS[0];
+          stats.woodYield = yieldVal;
+        } else {
+          label = ROD_VARIANTS[tTier] || ROD_VARIANTS[0];
+          stats.fishBonus = yieldVal;
+        }
+      } else {
         Object.keys(slotDef.base).forEach(function (k) {
           stats[k] = Math.max(1, Math.round(slotDef.base[k] * mult * (0.9 + Math.random() * 0.25)));
         });
-        var label = slotDef.label;
-        var extraProps = { upgradeLv: 0 };
         if (slotDef.id === 'weapon') {
           label = WEAPON_VARIANTS[Math.floor(Math.random() * WEAPON_VARIANTS.length)];
-          var tTier = Math.min(3, Math.floor((RARITY_ORDER.indexOf(rarity) + Math.floor(lv / 12)) / 2));
           if (label.indexOf('Wand') !== -1 || label.indexOf('Staff') !== -1) {
             stats.spellPower = (stats.spellPower || 0) + Math.max(6, Math.round(8 * RARITY_MULT[rarity]));
             stats.maxMp = (stats.maxMp || 0) + Math.max(6, Math.round(6 * RARITY_MULT[rarity]));
-          } else if (label.indexOf('Axe') !== -1) {
-            extraProps.toolKind = 'axe';
-            extraProps.toolTier = Math.max(1, tTier);
-            stats.woodYield = (stats.woodYield || 0) + Math.max(10, Math.round(8 * RARITY_MULT[rarity]));
-          } else if (label.indexOf('Pickaxe') !== -1) {
-            extraProps.toolKind = 'pickaxe';
-            extraProps.toolTier = Math.max(1, tTier);
-            stats.oreYield = (stats.oreYield || 0) + Math.max(10, Math.round(8 * RARITY_MULT[rarity]));
           } else if (label.indexOf('Dagger') !== -1) {
             stats.critChance = (stats.critChance || 0) + Math.max(2, Math.round(2 * RARITY_MULT[rarity]));
           }
@@ -1370,21 +1451,23 @@
           label = HELM_VARIANTS[Math.floor(Math.random() * HELM_VARIANTS.length)];
         }
         if (rarity === 'cosmic' || rarity === 'mythic' || rarity === 'legendary') {
-          var bonusKey = BUFF_DEFS[Math.floor(Math.random() * BUFF_DEFS.length)].key;
+          var combatBuffs = BUFF_DEFS.filter(function (b) { return b.key !== 'oreYield' && b.key !== 'woodYield' && b.key !== 'fishBonus'; });
+          var bonusKey = (combatBuffs.length ? combatBuffs : BUFF_DEFS)[Math.floor(Math.random() * (combatBuffs.length || BUFF_DEFS.length))].key;
           stats[bonusKey] = (stats[bonusKey] || 0) + Math.max(2, Math.round(2 * RARITY_MULT[rarity]));
         }
-        var adjs = GEAR_ADJS[rarity] || ['Fine'];
-        var item = Object.assign({
-          uid: 'it_' + (++state.uidCounter) + '_' + Date.now().toString(36).slice(-3),
-          kind: 'gear',
-          name: adjs[Math.floor(Math.random() * adjs.length)] + ' ' + label,
-          slot: slotDef.id,
-          rarity: rarity,
-          level: lv,
-          stats: stats
-        }, extraProps);
-        return item;
       }
+
+      var adjs = GEAR_ADJS[rarity] || ['Fine'];
+      var item = Object.assign({
+        uid: 'it_' + (++state.uidCounter) + '_' + Date.now().toString(36).slice(-3),
+        kind: 'gear',
+        name: adjs[Math.floor(Math.random() * adjs.length)] + ' ' + label,
+        slot: slotDef.id,
+        rarity: rarity,
+        level: lv,
+        stats: stats
+      }, extraProps);
+      return item;
     }
 
     function getSoulCaptureChancePct(monsterDef) {
@@ -1440,7 +1523,7 @@
         var gAmt = item.minGold + Math.floor(Math.random() * (item.maxGold - item.minGold + 1));
         state.gold += gAmt;
         var extraMsg = '';
-        if (item.id === 'ml_royal_chest') {
+        if (item.id === 'ml_royal_chest' || item.id === 'ml_royal_coffer') {
           state.upgradeMats.mat_bone = (state.upgradeMats.mat_bone || 0) + 1;
           extraMsg = ' + 1 Wyrmbone Plate';
         }
@@ -1449,15 +1532,15 @@
         var pKeys = ['fishing', 'mining', 'woodcutting', 'smithing', 'farming', 'herblore', 'summoning'];
         var pickK = pKeys[Math.floor(Math.random() * pKeys.length)];
         RS.grantSkillXp(state.skills, pickK, item.xpVal || 75);
-        showToast('Read ' + item.name + ': +' + (item.xpVal || 75) + ' ' + pickK.toUpperCase() + ' XP!', 2500);
+        showToast('Used ' + item.name + ': +' + (item.xpVal || 75) + ' ' + pickK.toUpperCase() + ' XP!', 2500);
       } else if (item.useKind === 'heroXp') {
         state.xp += (item.xpVal || 140);
         checkLevelUp();
-        showToast('Read ' + item.name + ': +' + (item.xpVal || 140) + ' Hero XP!', 2400);
+        showToast('Used ' + item.name + ': +' + (item.xpVal || 140) + ' Hero XP!', 2400);
       } else if (item.useKind === 'prayerXp') {
         grantPrayerXp(item.xpVal || 95, 'Tome');
         state.prayer = Math.min(state.maxPrayer, (state.prayer || 0) + 40);
-        showToast('Read ' + item.name + ': +' + (item.xpVal || 95) + ' Prayer XP & +40 Spirit!', 2400);
+        showToast('Used ' + item.name + ': +' + (item.xpVal || 95) + ' Prayer XP & +40 Spirit!', 2400);
       } else if (item.useKind === 'tp') {
         state.tp += (item.tpVal || 1);
         showToast('Absorbed ' + item.name + ': +' + (item.tpVal || 1) + ' Talent Point!', 2800);
@@ -1465,100 +1548,160 @@
         state.upgradeMats[item.matId] = (state.upgradeMats[item.matId] || 0) + (item.matQty || 1);
         var mDef = (RS.UPGRADE_MATS || []).find(function (u) { return u.id === item.matId; });
         showToast('Refined ' + item.name + ' -> +' + (item.matQty || 1) + ' ' + (mDef ? mDef.name : item.matId) + '!', 2300);
+      } else if (item.useKind === 'smelt') {
+        var oq = item.oreQty || 2;
+        var sxp = item.smithXp || 28;
+        state.ore = (state.ore || 0) + oq;
+        var matBonus = '';
+        if (item.matId && item.matQty) {
+          state.upgradeMats[item.matId] = (state.upgradeMats[item.matId] || 0) + item.matQty;
+          var smDef = (RS.UPGRADE_MATS || []).find(function (u) { return u.id === item.matId; });
+          matBonus = ', +' + item.matQty + ' ' + (smDef ? smDef.name : item.matId);
+        }
+        if (RS.grantSkillXp && state.skills) {
+          if (RS.grantSkillXp(state.skills, 'smithing', sxp)) {
+            showToast('Smithing Level Up -> Lv ' + state.skills.smithing.level + '!', 2400);
+          }
+        }
+        showToast('Worked ' + item.name + ' -> +' + oq + ' Ore' + matBonus + ' & +' + sxp + ' Smithing XP!', 2500);
       }
       playTone(660, 0.14, 'triangle', 0.07);
       saveGame(); updateHUD();
       return true;
     }
 
+    /* ==================== 4-TABLE GRINDY MONSTER DROP SYSTEM ====================
+       1. Regular Drop Table (100% roll): Soul Remains + 1 species resource/part/bar/rune/seed/herb
+       2. 2-Stage Rare Drop Table: Small access roll (3.5% normal / 10% boss / 18% Named Boss x capped luck) -> roll weighted RDT item
+       3. Equipment Drop Table (in killMonster): Grindy independent roll (5% normal / 20% boss / 48% Named Boss x capped luck)
+       4. Ultra-Rare Companion Pet Table: Prestigious tiny chance (0.20% normal / 0.83% boss / 2.0% Named Boss & Elder Dragon) */
     function grantMonsterMaterialDrops(def) {
       var RS = window.RpgSystems;
       if (!RS) return;
       if (!state.lootBag) state.lootBag = {};
+      if (!state.soulRemains) state.soulRemains = {};
       var arch = def.archetype || 'goblin';
       var isDragon = arch.indexOf('dragon_') === 0 || arch === 'wyvern';
       var r = def.realm || 0;
+      var nightOn = isNightTime();
+      var luckMult = getDiminishingLuckMult();
+      var nightDropMult = nightOn ? 1.15 : 1.0;
       var lootHighlights = [];
 
-      // 1. Upgrade Materials (generous & scaled by foe)
-      var matId = 'mat_fang';
-      if (arch === 'dragon_elder' || def.boss || arch === 'chimera') matId = (Math.random() < 0.58 || r >= 4) ? 'mat_essence' : 'mat_bone';
-      else if (isDragon) matId = (Math.random() < 0.30 && r >= 5) ? 'mat_essence' : 'mat_bone';
-      else if (arch === 'abyssal' || arch === 'minotaur' || r >= 6) matId = Math.random() < 0.48 ? 'mat_bone' : 'mat_core';
-      else if (arch === 'treant' || arch === 'golem' || arch === 'gargoyle' || r >= 3) matId = Math.random() < 0.58 ? 'mat_core' : 'mat_shard';
-      else if (arch === 'orc' || arch === 'skeleton' || arch === 'spider' || r >= 1) matId = Math.random() < 0.68 ? 'mat_shard' : 'mat_fang';
-
-      var nightOn = isNightTime();
-      var matChance = (def.boss || isDragon) ? 1.0 : clamp(0.72 + (nightOn ? 0.14 : 0) + (buffs.lootLuck || 0) * 0.008, 0.65, 0.99);
-      if (Math.random() < matChance) {
-        var matAmt = def.namedBoss ? 4 : ((def.boss || arch === 'dragon_elder') ? 3 : (isDragon ? 2 : 1));
-        if (nightOn && Math.random() < 0.35) matAmt += 1;
-        state.upgradeMats[matId] = (state.upgradeMats[matId] || 0) + matAmt;
-        var mObj = (RS.UPGRADE_MATS || []).find(function (u) { return u.id === matId; });
-        lootHighlights.push('+' + matAmt + ' ' + (mObj ? mObj.name : matId));
-      }
-
-      // 2. Buryable Soul Remains & Dragon Bones (always drops for Prayer leveling!)
-      if (!state.soulRemains) state.soulRemains = {};
+      // ---- TABLE 1: REGULAR DROP TABLE (100% Guaranteed Base + Species Resource) ----
       var soulId = 'soul_wisp';
       if (arch === 'dragon_elder' || (def.boss && (isDragon || r >= 4))) soulId = 'soul_elder';
       else if (isDragon) soulId = 'soul_dragon';
       else if (def.boss || arch === 'abyssal' || arch === 'minotaur' || arch === 'chimera' || r >= 5) soulId = 'soul_abyss';
       else if (arch === 'orc' || arch === 'skeleton' || arch === 'golem' || arch === 'treant' || arch === 'werewolf' || r >= 2) soulId = 'soul_feral';
-      state.soulRemains[soulId] = (state.soulRemains[soulId] || 0) + (def.namedBoss ? 3 : (def.boss ? 2 : 1));
+      state.soulRemains[soulId] = (state.soulRemains[soulId] || 0) + (def.namedBoss ? 2 : 1);
 
-      // 3. Rich Useful Monster Loot Rolls (2–3 rolls normal, 4–6 rolls Dragon/Boss, boosted at Night!)
+      // Species-matched Upgrade Material roll (modest grindy odds on normals, guaranteed on bosses/dragons)
+      var matId = 'mat_fang';
+      if (arch === 'dragon_elder' || def.boss || arch === 'chimera') matId = (Math.random() < 0.45 || r >= 5) ? 'mat_essence' : 'mat_bone';
+      else if (isDragon) matId = (Math.random() < 0.20 && r >= 5) ? 'mat_essence' : 'mat_bone';
+      else if (arch === 'abyssal' || arch === 'minotaur' || arch === 'cerberus' || arch === 'manticore' || r >= 6) matId = Math.random() < 0.40 ? 'mat_bone' : 'mat_core';
+      else if (arch === 'treant' || arch === 'golem' || arch === 'gargoyle' || arch === 'lich' || arch === 'griffin' || r >= 3) matId = Math.random() < 0.50 ? 'mat_core' : 'mat_shard';
+      else if (arch === 'orc' || arch === 'skeleton' || arch === 'spider' || arch === 'troll' || arch === 'ogre' || r >= 1) matId = Math.random() < 0.55 ? 'mat_shard' : 'mat_fang';
+
+      var matChance = (def.boss || isDragon) ? 0.90 : clamp(0.32 * luckMult * nightDropMult, 0.25, 0.65);
+      if (Math.random() < matChance) {
+        var matAmt = def.namedBoss ? 3 : (def.boss ? 2 : 1);
+        state.upgradeMats[matId] = (state.upgradeMats[matId] || 0) + matAmt;
+        var mObj = (RS.UPGRADE_MATS || []).find(function (u) { return u.id === matId; });
+        lootHighlights.push('+' + matAmt + ' ' + (mObj ? mObj.name : matId));
+      }
+
+      // Guaranteed 1 Regular Drop Table item: Species Part, Smeltable Bar, Elemental Rune, Seed, Herb, or Bait/Oil
       var cat = RS.MONSTER_LOOT_CATALOG || [];
-      if (cat.length) {
-        // Guaranteed signature part/scale drop matching monster species!
-        var sigMap = {
-          wolf: 'ml_wolf_pelt', werewolf: 'ml_wolf_pelt', cerberus: 'ml_wolf_pelt', griffin: 'ml_wolf_pelt',
-          boar: 'ml_boar_tusk', troll: 'ml_boar_tusk', ogre: 'ml_iron_scrap', manticore: 'ml_spider_silk',
-          spider: 'ml_spider_silk', golem: 'ml_iron_scrap', orc: 'ml_iron_scrap',
-          treant: 'ml_runic_dust', gargoyle: 'ml_runic_dust', abyssal: 'ml_runic_dust', lich: 'ml_runic_dust',
-          dragon_emerald: 'ml_emerald_sc', dragon_venom: 'ml_emerald_sc',
-          dragon_crimson: 'ml_crimson_sc', dragon_solar: 'ml_crimson_sc', dragon_frost: 'ml_crimson_sc',
-          dragon_storm: 'ml_crimson_sc', dragon_shadow: 'ml_crimson_sc', dragon_undead: 'ml_crimson_sc',
-          wyvern: 'ml_emerald_sc', dragon_elder: 'ml_elder_heart', chimera: 'ml_elder_heart'
-        };
-        var sigId = sigMap[arch];
-        if (sigId && (isDragon || def.boss || Math.random() < (nightOn ? 0.84 : 0.72))) {
-          state.lootBag[sigId] = (state.lootBag[sigId] || 0) + (def.namedBoss ? 3 : (def.boss ? 2 : 1));
-          var sigObj = cat.find(function (x) { return x.id === sigId; });
-          if (sigObj) lootHighlights.push(sigObj.icon + ' ' + sigObj.name);
-        }
-
-        // Extra varied useful loot rolls (buff oils, gems, pouches, scrolls, treasures!)
-        var maxTier = clamp(Math.floor(r / 2) + (def.boss ? 2 : (isDragon ? 2 : 1)), 1, 5);
-        var eligible = cat.filter(function (x) { return x.tier <= maxTier && (x.id !== 'ml_talent_orb' || def.boss || isDragon); });
-        var extraRolls = (def.namedBoss ? 5 : (def.boss ? 4 : (isDragon ? 3 : 2))) + (nightOn && Math.random() < 0.45 ? 1 : 0);
-        var luckBonus = (buffs.lootLuck || 0) * 0.01 + (nightOn ? 0.15 : 0);
-        for (var er = 0; er < extraRolls; er++) {
-          if (er > 0 && Math.random() > clamp(0.68 + luckBonus, 0.65, 0.98)) continue;
-          var pick = eligible[Math.floor(Math.random() * eligible.length)];
-          if (!pick) continue;
-          if (pick.id === 'ml_talent_orb' && Math.random() > (def.namedBoss ? 0.42 : 0.22)) continue;
-          state.lootBag[pick.id] = (state.lootBag[pick.id] || 0) + 1;
-          if (lootHighlights.length < 3) lootHighlights.push(pick.icon + ' ' + pick.name);
-        }
-      }
-
-      // 4. Seeds, Herbs & Bonus Ore/Fish rations
-      var seedChance = (def.boss || isDragon) ? 0.92 : clamp(0.48 + (buffs.seedDrop || 0) * 0.004 + (buffs.lootLuck || 0) * 0.005, 0.42, 0.90);
-      if (Math.random() < seedChance && RS.SEEDS && RS.SEEDS.length) {
+      var sigMap = {
+        wolf: 'ml_wolf_pelt', werewolf: 'ml_wolf_pelt', boar: 'ml_boar_tusk',
+        spider: 'ml_spider_silk', golem: 'ml_iron_scrap', orc: 'ml_iron_scrap',
+        treant: 'ml_runic_dust', gargoyle: 'ml_runic_dust', abyssal: 'ml_runic_dust',
+        troll: 'ml_troll_blood', ogre: 'ml_ogre_sinew', lich: 'ml_lich_phyl',
+        griffin: 'ml_griff_plume', cerberus: 'ml_cerb_fang', manticore: 'ml_mant_sting',
+        dragon_emerald: 'ml_emerald_sc', dragon_venom: 'ml_emerald_sc', wyvern: 'ml_emerald_sc',
+        dragon_crimson: 'ml_crimson_sc', dragon_solar: 'ml_crimson_sc', dragon_frost: 'ml_crimson_sc',
+        dragon_storm: 'ml_crimson_sc', dragon_shadow: 'ml_crimson_sc', dragon_undead: 'ml_crimson_sc',
+        dragon_elder: 'ml_elder_heart', chimera: 'ml_elder_heart'
+      };
+      var regRoll = Math.random();
+      if (regRoll < 0.34 && sigMap[arch]) {
+        var sid = sigMap[arch];
+        state.lootBag[sid] = (state.lootBag[sid] || 0) + (def.namedBoss ? 2 : 1);
+        var sObj = cat.find(function (x) { return x.id === sid; });
+        if (sObj) lootHighlights.push(sObj.icon + ' ' + sObj.name);
+      } else if (regRoll < 0.56) {
+        // Metal Bar or Coal
+        var barPool = r >= 6 ? ['ml_bar_iron', 'ml_bar_mithril', 'ml_bar_adamant'] : (r >= 3 ? ['ml_bar_bronze', 'ml_bar_iron', 'ml_bar_silver', 'ml_coal_lump'] : ['ml_bar_copper', 'ml_bar_bronze', 'ml_coal_lump']);
+        var bPick = barPool[Math.floor(Math.random() * barPool.length)];
+        state.lootBag[bPick] = (state.lootBag[bPick] || 0) + 1;
+        var bObj = cat.find(function (x) { return x.id === bPick; });
+        if (bObj) lootHighlights.push(bObj.icon + ' ' + bObj.name);
+      } else if (regRoll < 0.74) {
+        // Elemental / Arcane Rune or Gathering Oil/Bait
+        var runePool = r >= 4 ? ['ml_rune_storm', 'ml_rune_nature', 'ml_rune_soul', 'ml_rune_chaos', 'ml_miner_oil', 'ml_wood_resin'] : ['ml_rune_ember', 'ml_rune_frost', 'ml_angler_bait', 'ml_feather_pack', 'ml_whetstone', 'ml_ironbark'];
+        var rPick = runePool[Math.floor(Math.random() * runePool.length)];
+        state.lootBag[rPick] = (state.lootBag[rPick] || 0) + 1;
+        var rObj = cat.find(function (x) { return x.id === rPick; });
+        if (rObj) lootHighlights.push(rObj.icon + ' ' + rObj.name);
+      } else if (regRoll < 0.88 && RS.SEEDS && RS.SEEDS.length) {
         var maxIdx = Math.min(RS.SEEDS.length - 1, Math.floor((r + 2) * 0.85));
-        var sPick = RS.SEEDS[Math.floor(Math.random() * (maxIdx + 1))];
-        var sQty = def.boss ? 2 : 1;
-        state.seeds[sPick.id] = (state.seeds[sPick.id] || 0) + sQty;
-      }
-      if (Math.random() < 0.42 && RS.HERBS && RS.HERBS.length) {
+        var sdPick = RS.SEEDS[Math.floor(Math.random() * (maxIdx + 1))];
+        state.seeds[sdPick.id] = (state.seeds[sdPick.id] || 0) + (def.boss ? 2 : 1);
+        lootHighlights.push('🌱 ' + sdPick.name);
+      } else if (RS.HERBS && RS.HERBS.length) {
         var hMax = Math.min(RS.HERBS.length - 1, Math.floor((r + 2) * 0.8));
         var hPick = RS.HERBS[Math.floor(Math.random() * (hMax + 1))];
         state.herbs[hPick.id] = (state.herbs[hPick.id] || 0) + (def.boss ? 2 : 1);
+        lootHighlights.push('🌿 ' + hPick.name);
       }
-      if (Math.random() < 0.32) {
-        state.potions = (state.potions || 0) + 1;
+
+      // ---- TABLE 2: 2-STAGE RARE DROP TABLE (RDT: Access % -> Weighted Item Roll %) ----
+      if (RS.rollRareDropTableEntry) {
+        var rdtBase = def.namedBoss ? 0.18 : (def.boss ? 0.10 : (def.isMimic ? 0.25 : (isDragon ? 0.065 : 0.035)));
+        var rdtAccessChance = clamp(rdtBase * luckMult * nightDropMult, 0.02, 0.42);
+        if (Math.random() < rdtAccessChance) {
+          var rdtHit = RS.rollRareDropTableEntry(r, !!(def.boss || def.namedBoss));
+          if (rdtHit && rdtHit.id) {
+            state.lootBag[rdtHit.id] = (state.lootBag[rdtHit.id] || 0) + (rdtHit.qty || 1);
+            var rdtStr = '💎 RARE DROP TABLE: ' + rdtHit.icon + ' ' + rdtHit.name + (rdtHit.qty > 1 ? (' x' + rdtHit.qty) : '') + '!';
+            showToast(rdtStr, 3400);
+            spawnFloatText('💎 RDT: ' + rdtHit.name + '!', '#38bdf8', window.innerWidth * 0.5, window.innerHeight * 0.29);
+            playTone(784, 0.16, 'triangle', 0.08);
+          }
+        }
       }
+
+      // ---- TABLE 4: ULTRA-RARE COMPANION PET TABLE (Small Prestigious Odds, Every Pet Gives Real Buffs!) ----
+      if (RS.pickCompanionPetForMonster) {
+        var petLuckMult = 1 + Math.min(0.50, (buffs.lootLuck || 0) * 0.008);
+        var petBase = (def.namedBoss || arch === 'dragon_elder') ? 0.020 : (def.boss ? 0.0083 : (def.isMimic ? 0.015 : (isDragon ? 0.004 : 0.002)));
+        var petChance = clamp(petBase * petLuckMult * (nightOn ? 1.10 : 1.0), 0.001, 0.04);
+        if (Math.random() < petChance) {
+          var petDef = RS.pickCompanionPetForMonster(arch);
+          if (petDef) {
+            if (!Array.isArray(state.unlockedPets)) state.unlockedPets = [];
+            if (state.unlockedPets.indexOf(petDef.id) === -1) {
+              state.unlockedPets.push(petDef.id);
+              if (!state.activePetId) state.activePetId = petDef.id;
+              recomputeBuffs();
+              syncActivePetVisual(true);
+              showToast('🐾 ULTRA-RARE PET DROP: ' + petDef.icon + ' ' + petDef.name + '! (' + petDef.perkLabel + ')', 5000);
+              spawnFloatText('🐾 PET UNLOCKED: ' + petDef.name + '!', '#fde047', window.innerWidth * 0.5, window.innerHeight * 0.22);
+              playTone(659, 0.16, 'triangle', 0.09);
+              setTimeout(function () { playTone(880, 0.18, 'triangle', 0.09); }, 110);
+              setTimeout(function () { playTone(1174, 0.28, 'sine', 0.10); }, 230);
+            } else {
+              // Duplicate pet roll grants a prestigious Starspark Insight Orb + gold blessing!
+              state.lootBag.ml_talent_orb = (state.lootBag.ml_talent_orb || 0) + 1;
+              state.gold += 300;
+              showToast('🐾 Duplicate ' + petDef.name + ' roll! Converted into 🌟 Starspark Insight Orb + 300g!', 4200);
+            }
+          }
+        }
+      }
+
       if (lootHighlights.length) {
         spawnFloatText(lootHighlights.slice(0, 2).join(' · '), '#7ef7a5', window.innerWidth * 0.5, window.innerHeight * 0.34);
       }
@@ -1724,6 +1867,7 @@
         state.shadowCharges = Math.min(8, (state.shadowCharges || 0) + (m.def.namedBoss ? 2 : 1));
       }
 
+      // Tables 1, 2 & 4 (Regular Drop, 2-Stage Rare Drop Table, Ultra-Rare Companion Pet)
       grantMonsterMaterialDrops(m.def);
       spawnPostKillSoulOpportunity(m.def, m.group.position.x, m.group.position.z);
 
@@ -1751,16 +1895,29 @@
         }
       }
 
-      // Abundant physical ground loot drops (Named Bosses drop 3–4 items; Night grants slightly higher drop chance!)
-      var drops = m.def.namedBoss ? 4 : (m.def.boss ? 3 : (m.def.isDragon ? 2 : (Math.random() < clamp(0.86 + (nightOn ? 0.08 : 0) + (buffs.lootLuck || 0) * 0.006, 0, 1) ? 1 : 0)));
-      if (nightOn && Math.random() < 0.14) drops += 1;
-      for (var i = 0; i < drops; i++) {
-        var dropOpts = (m.def.namedBoss && i === 0) ? { forceGear: true } : undefined;
-        var it = rollLootDrop(m.def, dropOpts);
-        if (it) spawnGroundLoot(it, m.group.position.x + (i - 0.5) * 0.9, m.group.position.z + (Math.random() - 0.5) * 0.8);
+      // ---- TABLE 3: GRINDY EQUIPMENT DROP TABLE (Diminishing Capped Luck) ----
+      var luckM = getDiminishingLuckMult();
+      var nightEqM = nightOn ? 1.12 : 1.0;
+      var eqChance = m.def.namedBoss
+        ? clamp(0.48 * luckM * nightEqM, 0.40, 0.75)
+        : (m.def.isMimic
+            ? clamp(0.65 * luckM, 0.55, 0.85)
+            : (m.def.boss
+                ? clamp(0.20 * luckM * nightEqM, 0.16, 0.38)
+                : (m.def.isDragon
+                    ? clamp(0.11 * luckM * nightEqM, 0.08, 0.22)
+                    : clamp(0.05 * luckM * nightEqM, 0.04, 0.12))));
+      if (Math.random() < eqChance) {
+        var it = rollLootDrop(m.def, { forceGear: true });
+        if (it) spawnGroundLoot(it, m.group.position.x + (Math.random() - 0.5) * 0.9, m.group.position.z + (Math.random() - 0.5) * 0.9);
+        // Named Bosses get a secondary 22% chance at a 2nd equipment piece!
+        if (m.def.namedBoss && Math.random() < 0.22) {
+          var it2 = rollLootDrop(m.def, { forceGear: true });
+          if (it2) spawnGroundLoot(it2, m.group.position.x + 0.9, m.group.position.z - 0.6);
+        }
       }
-      if (m.def.boss && Math.random() < 0.85) {
-        spawnGroundLoot({ kind: 'potion', name: 'Health Potion', rarity: 'rare', count: m.def.namedBoss ? 3 : 2 }, m.group.position.x, m.group.position.z);
+      if ((m.def.boss && Math.random() < 0.55) || (!m.def.boss && Math.random() < 0.10)) {
+        spawnGroundLoot({ kind: 'potion', name: 'Health Potion', rarity: m.def.boss ? 'rare' : 'uncommon', count: m.def.namedBoss ? 2 : 1 }, m.group.position.x - 0.5, m.group.position.z + 0.4);
       }
       saveGame();
       updateHUD();
@@ -2115,8 +2272,80 @@
       updateHUD();
     }
 
-    /* ==================== REALM / WORLD BUILDER ==================== */
+    /* ==================== REALM / WORLD BUILDER & 3D COMPANION PET ==================== */
     var skyDomeGroup = null;
+    var activePetVisual = null;
+
+    function syncActivePetVisual(forceRebuild) {
+      if (!worldGroup) return;
+      var RS = window.RpgSystems;
+      var OM = window.OrganicModels;
+      var wantId = state.activePetId || null;
+      if (!wantId || !RS || !RS.PET_CATALOG || !OM || !OM.buildOrganicMonsterMesh) {
+        if (activePetVisual && activePetVisual.group && worldGroup) worldGroup.remove(activePetVisual.group);
+        activePetVisual = null;
+        return;
+      }
+      if (!forceRebuild && activePetVisual && activePetVisual.petId === wantId) return;
+      if (activePetVisual && activePetVisual.group && worldGroup) worldGroup.remove(activePetVisual.group);
+      activePetVisual = null;
+      var petDef = RS.PET_CATALOG.find(function (p) { return p.id === wantId; });
+      if (!petDef) return;
+      var meshGrp = OM.buildOrganicMonsterMesh({
+        archetype: petDef.arch,
+        color: petDef.color,
+        scale: petDef.scale || 0.36,
+        boss: false
+      }, false);
+      if (!meshGrp) return;
+      var sx = playerPos.x - Math.cos(camYaw) * 2.4;
+      var sz = playerPos.z + Math.sin(camYaw) * 2.4;
+      meshGrp.position.set(sx, getTerrainHeight(sx, sz), sz);
+      worldGroup.add(meshGrp);
+      activePetVisual = { petId: wantId, def: petDef, group: meshGrp };
+    }
+
+    function stepActivePet(dt) {
+      if (!activePetVisual || !activePetVisual.group) {
+        if (state.activePetId && worldGroup) syncActivePetVisual(false);
+        return;
+      }
+      if (activePetVisual.petId !== state.activePetId) {
+        syncActivePetVisual(true);
+        return;
+      }
+      var grp = activePetVisual.group;
+      var px = grp.position.x, pz = grp.position.z;
+      var flAng = camYaw - Math.PI * 0.55;
+      var tx = playerPos.x + Math.cos(flAng) * 2.6;
+      var tz = playerPos.z + Math.sin(flAng) * 2.6;
+      var dx = tx - px, dz = tz - pz;
+      var dist = Math.hypot(dx, dz);
+      var moving = false;
+      var turnRate = 0;
+      if (dist > 28) {
+        grp.position.x = tx;
+        grp.position.z = tz;
+      } else if (dist > 0.85) {
+        var spd = clamp(dist * 2.6, 2.2, 11.5);
+        grp.position.x += (dx / dist) * spd * dt;
+        grp.position.z += (dz / dist) * spd * dt;
+        turnRate = smoothYawTowards(grp, Math.atan2(dx, dz), dt, 10.5);
+        moving = true;
+      }
+      // Keep pet outside Hero body cylinder
+      var hdx = grp.position.x - playerPos.x, hdz = grp.position.z - playerPos.z;
+      var hd = Math.hypot(hdx, hdz);
+      if (hd < 1.35) {
+        var pa = hd > 0.01 ? Math.atan2(hdz, hdx) : flAng;
+        grp.position.x = playerPos.x + Math.cos(pa) * 1.35;
+        grp.position.z = playerPos.z + Math.sin(pa) * 1.35;
+      }
+      grp.position.y = getTerrainHeight(grp.position.x, grp.position.z);
+      var pAnim = grp.userData && grp.userData.anim;
+      var actualSpd = Math.hypot(grp.position.x - px, grp.position.z - pz) / Math.max(0.004, dt);
+      if (pAnim && pAnim.ctrl) pAnim.ctrl.update(dt, moving && actualSpd > 0.25, clamp(actualSpd / 3.8, 0.75, 1.65), turnRate);
+    }
 
     function clearWorld() {
       if (worldGroup) {
@@ -2127,7 +2356,7 @@
         if (d.labelEl && d.labelEl.parentNode) d.labelEl.parentNode.removeChild(d.labelEl);
       });
       trees = []; gatherNodes = []; monsters = []; guards = []; villagerNpcs = []; shadowAllies = []; telegraphs = [];
-      activeRaid = null; activeStreamedWorld = null; skyDomeGroup = null;
+      activeRaid = null; activeStreamedWorld = null; skyDomeGroup = null; activePetVisual = null;
       groundDrops = []; pendingSoulOrbs = []; projectiles = []; particles = []; vfxEffects = []; landmarks = []; campfires = [];
       portalMesh = null; buyerNpc = null; blacksmithNpc = null; waterMat = null;
       targetMonster = null; nearestLoot = null; nearestInteract = null;
@@ -2141,6 +2370,11 @@
         -0.42, 0, 0,  0.42, 0, 0,  0.42, 0.68, 0,  -0.42, 0.68, 0,
         0, 0, -0.42,  0, 0, 0.42,  0, 0.68, 0.42,  0, 0.68, -0.42
       ];
+      // Upward sky-facing vertex normals prevent double-sided grass blades from shading pitch-black!
+      var normals = [
+        0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0,
+        0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0
+      ];
       var uvs = [
         0, 0,  1, 0,  1, 1,  0, 1,
         0, 0,  1, 0,  1, 1,  0, 1
@@ -2148,9 +2382,9 @@
       var indices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7];
       var g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       g.setIndex(indices);
-      g.computeVertexNormals();
       return g;
     }
 
@@ -2426,7 +2660,7 @@
         plaza.receiveShadow = true;
         worldGroup.add(plaza);
 
-        // Sunlit Haven Village Medieval Buildings (Cottages, Grand Tavern/Inn, Stone Blacksmith Hall & Chapel)
+        // Sunlit Haven Village Medieval Town: 4 Walk-In Enterable Labeled Shops + Cottages + Chapel!
         var placeHavenBldg = function (mesh, bx, bz, hx, hz) {
           if (!mesh) return;
           mesh.position.y = getTerrainHeight(bx, bz);
@@ -2435,18 +2669,48 @@
             activeStreamedWorld.addStaticCollider({ type: 'box', minX: bx - hx, maxX: bx + hx, minZ: bz - hz, maxZ: bz + hz });
           }
         };
-        [[-10.5, -7.2, 0.48], [10.8, -8.2, -0.45]].forEach(function (c) {
+        var placeHavenEnterableShop = function (sCfg) {
+          if (!OM || !OM.buildEnterableShopBuilding) return;
+          var sy = getTerrainHeight(sCfg.x, sCfg.z);
+          var built = OM.buildEnterableShopBuilding(Object.assign({}, sCfg, { y: sy }));
+          worldGroup.add(built.group);
+          if (activeStreamedWorld && activeStreamedWorld.addStaticCollider && built.colliders) {
+            for (var ci = 0; ci < built.colliders.length; ci++) {
+              activeStreamedWorld.addStaticCollider({ type: 'circle', x: built.colliders[ci].x, z: built.colliders[ci].z, r: built.colliders[ci].r });
+            }
+          }
+          if (OM.buildAnimatedGuardOrNpc && built.interiorNpcPos) {
+            var glbUrl = sCfg.shopType === 'blacksmith' ? 'assets/cc0/village/blacksmith_npc.glb' : 'assets/cc0/village/merchant_npc.glb';
+            var keeper = OM.buildAnimatedGuardOrNpc(glbUrl, 1.84, built.interiorNpcPos.facingYaw);
+            keeper.group.position.set(built.interiorNpcPos.x, sy + 0.08, built.interiorNpcPos.z);
+            worldGroup.add(keeper.group);
+            villagerNpcs.push({
+              id: sCfg.id + '_keeper', name: sCfg.keeperName || 'Shopkeeper', title: sCfg.signTitle, role: sCfg.stallKind || 'peddler',
+              greeting: sCfg.greeting || ('Welcome inside ' + sCfg.signTitle + '! Browse our wares or sell your loot.'),
+              tip: sCfg.tip || 'Dedicated Pickaxes, Axes, and Fishing Poles boost gathering yields without changing combat stats.',
+              ref: keeper, waypoints: [[built.interiorNpcPos.x, built.interiorNpcPos.z]], wpIdx: 0, waitTimer: 99, moving: false
+            });
+          }
+          if (activeStreamedWorld && activeStreamedWorld.activeStations && built.interactPos) {
+            activeStreamedWorld.activeStations.push({
+              id: sCfg.id, kind: 'stall', stallKind: sCfg.stallKind || 'peddler',
+              name: sCfg.signTitle,
+              x: built.interactPos.x, y: sy, z: built.interactPos.z,
+              group: built.group, chunkKey: 'haven_static'
+            });
+          }
+        };
+        // 4 Labeled Walk-In Shops facing the Cobblestone Village Plaza
+        placeHavenEnterableShop({ id: 'haven_shop_armory', shopType: 'armory', stallKind: 'weapons', signTitle: 'HAVEN ARMORY & TOOLS', signSub: 'Blades · Pickaxes · Axes', keeperName: 'Master Torin', x: 18.8, z: -4.2, rotY: -Math.PI * 0.52, accent: '#dc2626' });
+        placeHavenEnterableShop({ id: 'haven_shop_inn', shopType: 'tavern', stallKind: 'angler', signTitle: 'GOLDEN FLAGON INN', signSub: 'Fishing Poles · Bait · Meals', keeperName: 'Innkeeper Bram', x: -18.8, z: -13.5, rotY: 0.52, accent: '#d97706' });
+        placeHavenEnterableShop({ id: 'haven_shop_apoth', shopType: 'apothecary', stallKind: 'herbalist', signTitle: 'APOTHECARY & HERBS', signSub: 'Seeds · Potions · Incense', keeperName: 'Herbalist Mira', x: -19.5, z: 10.5, rotY: 1.25, accent: '#15803d' });
+        placeHavenEnterableShop({ id: 'haven_shop_gen', shopType: 'general', stallKind: 'peddler', signTitle: 'HAVEN GENERAL STORE', signSub: 'Bars · Runes · Supplies', keeperName: 'Trader Elowen', x: 18.5, z: 10.8, rotY: -1.32, accent: '#eab308' });
+        // Residential Medieval Cottages & Village Stone Chapel
+        [[-10.5, -14.2, 0.35], [10.8, -14.8, -0.35]].forEach(function (c) {
           if (OM && OM.buildOrganicCottage) placeHavenBldg(OM.buildOrganicCottage(c[0], c[1], c[2]), c[0], c[1], 3.1, 2.7);
         });
-        if (OM && OM.buildMedievalTavern) {
-          placeHavenBldg(OM.buildMedievalTavern(-19.5, -15.5, 0.52, '#b45309'), -19.5, -15.5, 4.6, 3.5);
-        }
-        if (OM && OM.buildBlacksmithHall) {
-          placeHavenBldg(OM.buildBlacksmithHall(19.5, -4.5, -1.25), 19.5, -4.5, 3.6, 4.1);
-        }
         if (OM && OM.buildTownGuildHouse) {
-          placeHavenBldg(OM.buildTownGuildHouse(18.5, -17.5, -0.55, 'chapel', '#2563eb'), 18.5, -17.5, 3.6, 4.5);
-          placeHavenBldg(OM.buildTownGuildHouse(-20.5, 11.5, 1.15, 'apothecary', '#15803d'), -20.5, 11.5, 3.3, 2.9);
+          placeHavenBldg(OM.buildTownGuildHouse(17.5, -19.5, -0.55, 'chapel', '#2563eb'), 17.5, -19.5, 3.6, 4.5);
         }
 
         // Warm glowing village lantern posts
@@ -2706,6 +2970,7 @@
         heroCtrl.group.visible = (state.cameraMode === 'third');
       }
       if (activeStreamedWorld) activeStreamedWorld.updateStreaming(playerPos.x, playerPos.z, 0.016);
+      syncActivePetVisual(true);
 
       // Refresh remote peer visibility for realm
       remoteAvatars.forEach(function (av) { av.visible = false; });
@@ -3184,6 +3449,11 @@
       var xpGain = Math.round((16 + reqTier * 12) * (1 + (buffs.xpGain || 0) / 100));
       state.ore = (state.ore || 0) + amt;
       state.xp += xpGain;
+      if (Math.random() < clamp(0.20 + (buffs.oreYield || 0) * 0.002, 0.20, 0.55)) {
+        if (!state.lootBag) state.lootBag = {};
+        var veinBar = reqTier >= 3 ? 'ml_bar_runite' : (reqTier === 2 ? 'ml_bar_mithril' : (reqTier === 1 ? 'ml_bar_iron' : (Math.random() < 0.5 ? 'ml_coal_lump' : 'ml_bar_copper')));
+        state.lootBag[veinBar] = (state.lootBag[veinBar] || 0) + 1;
+      }
       if (window.RpgSystems && window.RpgSystems.grantSkillXp && state.skills) {
         if (window.RpgSystems.grantSkillXp(state.skills, 'mining', 18 + reqTier * 10)) {
           showToast('Mining Level Up -> Lv ' + state.skills.mining.level + '!', 2400);
@@ -3290,9 +3560,14 @@
       var RS = window.RpgSystems;
       cancelFishingMinigame(null);
       if (!RS || !caught) return;
-      state.rawFish[caught.id] = (state.rawFish[caught.id] || 0) + 1;
+      var fBonus = buffs.fishBonus || 0;
+      var extraFish = Math.floor(fBonus / 80);
+      if (Math.random() < clamp((fBonus % 80) / 80, 0, 0.9)) extraFish += 1;
+      if (critHits >= 2 && Math.random() < 0.35) extraFish += 1;
+      var catchQty = 1 + extraFish;
+      state.rawFish[caught.id] = (state.rawFish[caught.id] || 0) + catchQty;
       var critBonus = critHits > 0 ? (1 + Math.min(0.45, critHits * 0.22)) : 1.0;
-      var xpAmt = Math.round(caught.xp * (mSpec ? mSpec.xpMult : 1) * (1 + (buffs.fishBonus || 0) / 100) * critBonus);
+      var xpAmt = Math.round(caught.xp * (mSpec ? mSpec.xpMult : 1) * (1 + fBonus / 100) * critBonus);
       state.xp += Math.round(xpAmt * 0.45);
       if (RS.grantSkillXp(state.skills, 'fishing', xpAmt)) {
         showToast('Fishing Level Up -> Lv ' + state.skills.fishing.level + '!', 2400);
@@ -3300,9 +3575,10 @@
       if (spot) spawnPainterlyBurst(spot.x, spot.y + 0.35, spot.z, critHits > 0 ? '#fde047' : '#67e8f9', 16, 2.2);
       playTone(critHits > 0 ? 740 : 587, 0.14, 'sine', 0.08);
       setTimeout(function () { playTone(critHits > 0 ? 1046 : 880, 0.18, 'triangle', 0.08); }, 95);
-      spawnFloatText((critHits > 0 ? '⚡ CRIT CATCH: ' : '🎣 Caught ') + caught.name + '!', critHits > 0 ? '#fde047' : '#67e8f9');
-      showToast((critHits > 0 ? '⚡ Critical Catch! ' : 'Caught ') + caught.name + '! (+' + xpAmt + ' Fishing XP)', 2400);
-      advanceQuest('fish', 1, state.realm);
+      var qtyStr = catchQty > 1 ? (' x' + catchQty) : '';
+      spawnFloatText((critHits > 0 ? '⚡ CRIT CATCH: ' : '🎣 Caught ') + caught.name + qtyStr + '!', critHits > 0 ? '#fde047' : '#67e8f9');
+      showToast((critHits > 0 ? '⚡ Critical Catch! ' : 'Caught ') + caught.name + qtyStr + '! (+' + xpAmt + ' Fishing XP)', 2400);
+      advanceQuest('fish', catchQty, state.realm);
       maybeSpawnGatheringMimic('Fishing Waters', playerPos.x, playerPos.z);
       if (RS.rollClueScrollTier && Math.random() < (critHits > 0 ? 0.055 : 0.035)) {
         grantClueScroll(RS.rollClueScrollTier(state.level, state.realm, false), 'Sunken Bottle');
@@ -3441,13 +3717,15 @@
       var hooked = eligible[Math.min(eligible.length - 1, idxRoll)];
 
       var diffTier = Math.max(1, Math.ceil((hooked.reqLv || 1) / 16));
+      var rodBonus = Math.min(0.08, (buffs.fishBonus || 0) * 0.0008);
+      var critRodBonus = Math.min(0.045, (buffs.fishBonus || 0) * 0.00045);
       fishingMini.active = true;
       fishingMini.spot = spot;
       fishingMini.fish = hooked;
       fishingMini.method = mSpec;
-      fishingMini.zoneW = clamp(0.30 - diffTier * 0.02 + Math.min(0.07, fLv * 0.001), 0.18, 0.34);
-      fishingMini.critW = clamp(0.11 - diffTier * 0.007 + Math.min(0.03, fLv * 0.0004), 0.065, 0.13);
-      fishingMini.cursorSpeed = clamp(0.76 + diffTier * 0.12 - Math.min(0.12, fLv * 0.0015), 0.70, 1.48);
+      fishingMini.zoneW = clamp(0.30 - diffTier * 0.02 + Math.min(0.07, fLv * 0.001) + rodBonus, 0.18, 0.42);
+      fishingMini.critW = clamp(0.11 - diffTier * 0.007 + Math.min(0.03, fLv * 0.0004) + critRodBonus, 0.065, 0.175);
+      fishingMini.cursorSpeed = clamp(0.76 + diffTier * 0.12 - Math.min(0.12, fLv * 0.0015) - Math.min(0.08, (buffs.fishBonus || 0) * 0.0008), 0.65, 1.48);
       fishingMini.cursorPos = 0.05;
       fishingMini.cursorDir = 1;
       fishingMini.progress = 26;
@@ -4571,6 +4849,9 @@
         if (aAnim && aAnim.ctrl) aAnim.ctrl.update(dt, al.moving && alActualSpd > 0.25, clamp(alActualSpd / 4.2, 0.75, 1.55), alTurnRate);
       }
 
+      // Active 3D Companion Pet Follower (grounded cleanly at Hero's left flank, zero foot circles)
+      stepActivePet(dt);
+
       // Monsters AI, Telegraphed Fight Styles, Real Skeletal Animations & Solid Body Separation
       var inVillage = (state.realm === 0 && Math.hypot(playerPos.x, playerPos.z) < VILLAGE_SAFE_R);
       var nightOn = isNightTime();
@@ -5165,41 +5446,58 @@
           if (!trees[ti2].felled && Math.hypot(trees[ti2].x - playerPos.x, trees[ti2].z - playerPos.z) < 5.2) { nearTree = true; break; }
         }
       }
+      var tapBtn = document.getElementById('interact-tap-btn');
+      var tapLabel = '';
       if (isNearActiveClueDig()) {
         gBtn.textContent = 'DIG CLUE (E)';
         gBtn.classList.add('loot-ready');
+        tapLabel = '🗺️ Tap: Dig Clue Site!';
       } else if (nearestLoot) {
         gBtn.textContent = 'LOOT (E)';
         gBtn.classList.add('loot-ready');
+        tapLabel = '✨ Tap: Loot ' + (nearestLoot.label || 'Drop');
       } else if (nearestInteract === 'buyer') {
         gBtn.textContent = 'TIMBER';
         gBtn.classList.add('loot-ready');
+        tapLabel = '🪵 Tap: Timber Buyer';
       } else if (nearestInteract === 'blacksmith') {
         gBtn.textContent = 'FORGE (E)';
         gBtn.classList.add('loot-ready');
+        tapLabel = '🔨 Tap: Blacksmith Forge';
       } else if (nearestInteract === 'portal') {
         gBtn.textContent = 'PORTAL';
         gBtn.classList.remove('loot-ready');
+        tapLabel = '🌀 Tap: Realm Portal';
       } else if (nearestInteract && typeof nearestInteract === 'object') {
         var knd = nearestInteract.kind;
-        if (knd === 'gate') gBtn.textContent = 'GATE';
-        else if (knd === 'npc') gBtn.textContent = 'TALK (E)';
-        else if (knd === 'stall') gBtn.textContent = 'STALL';
-        else if (knd === 'shrine') gBtn.textContent = 'SHRINE';
-        else if (knd === 'hearth' || knd === 'campfire') gBtn.textContent = 'COOK';
-        else if (knd === 'farm') gBtn.textContent = 'FARM';
-        else if (knd === 'fish') gBtn.textContent = 'FISH';
-        else if (knd === 'waystone') gBtn.textContent = 'STONE';
+        if (knd === 'gate') { gBtn.textContent = 'GATE'; tapLabel = '⚔️ Tap: Enter Raid Gate'; }
+        else if (knd === 'npc') { gBtn.textContent = 'TALK (E)'; tapLabel = '💬 Tap: Talk to ' + ((nearestInteract.npc && nearestInteract.npc.name) || 'Townsfolk'); }
+        else if (knd === 'stall') { gBtn.textContent = 'SHOP'; tapLabel = '🛒 Tap: ' + (nearestInteract.name || nearestInteract.label || 'Market Shop'); }
+        else if (knd === 'shrine') { gBtn.textContent = 'SHRINE'; tapLabel = '🙏 Tap: Pray at Shrine'; }
+        else if (knd === 'hearth' || knd === 'campfire') { gBtn.textContent = 'COOK'; tapLabel = '🔥 Tap: Cook at Hearth'; }
+        else if (knd === 'farm') { gBtn.textContent = 'FARM'; tapLabel = '🌱 Tap: Tend Herb Plot'; }
+        else if (knd === 'fish') { gBtn.textContent = 'FISH'; tapLabel = '🎣 Tap: Cast Fishing Line'; }
+        else if (knd === 'waystone') { gBtn.textContent = 'STONE'; tapLabel = '🪨 Tap: Waystone Travel'; }
         gBtn.classList.add('loot-ready');
       } else if (nearOre) {
         gBtn.textContent = 'MINE';
         gBtn.classList.add('loot-ready');
+        tapLabel = '⛏️ Tap: Mine Ore Vein';
       } else if (nearTree) {
         gBtn.textContent = 'CHOP';
         gBtn.classList.add('loot-ready');
+        tapLabel = '🪓 Tap: Chop Tree';
       } else {
         gBtn.textContent = 'GATHER';
         gBtn.classList.remove('loot-ready');
+      }
+      if (tapBtn) {
+        if (tapLabel && !activeModal && !(fishingMini && fishingMini.active)) {
+          if (tapBtn.textContent !== tapLabel) tapBtn.textContent = tapLabel;
+          tapBtn.classList.add('visible');
+        } else {
+          tapBtn.classList.remove('visible');
+        }
       }
 
       var tb = document.getElementById('target-bar');
@@ -5594,15 +5892,17 @@
         return;
       }
 
-      // ---- BUY WARES TAB (High Merchant Prices, Level-Gated, Zero Mythic/Cosmic from Stalls or NPCs) ----
+      // ---- BUY WARES TAB (High Merchant Prices, Level-Gated, Dedicated Non-Combat Tools, Zero Mythic/Cosmic) ----
       var wares = [];
       if (kind === 'weapons') {
         wares = [
           { name: 'Iron Hunter Blade', desc: 'Balanced starter steel-edged sword · +10 ATK · +2% Crit (Uncommon)', price: 280, reqLv: 1, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Iron Hunter Blade', slot: 'weapon', rarity: 'uncommon', level: 2, upgradeLv: 0, stats: { atk: 10, critChance: 2 } }); } },
-          { name: 'Steel Woodcutter Axe', desc: 'Tool Tier 2 · Chops Ironwood · +14 ATK (Req Lv 4)', price: 750, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Woodcutter Axe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'axe', toolTier: 1, stats: { atk: 14, woodYield: 22 } }); } },
-          { name: 'Steel Prospect Pickaxe', desc: 'Tool Tier 2 · Mines Iron & Copper · +15 ATK (Req Lv 4)', price: 790, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Prospect Pickaxe', slot: 'weapon', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 1, stats: { atk: 15, oreYield: 24 } }); } },
-          { name: 'Mithril Broadaxe', desc: 'Tool Tier 3 · Chops Ashen Cedar · +28 ATK (Req Lv 12)', price: 2450, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Broadaxe', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'axe', toolTier: 2, stats: { atk: 28, woodYield: 36, critChance: 6 } }); } },
-          { name: 'Mithril Deep-Delver Pick', desc: 'Tool Tier 3 · Mines Mithril Ore · +29 ATK (Req Lv 12)', price: 2650, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Deep-Delver Pick', slot: 'weapon', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 2, stats: { atk: 29, oreYield: 38, armor: 6 } }); } },
+          { name: 'Steel Woodcutter Hatchet', desc: 'Dedicated Axe Tool (Tier 2) · Chops Ironwood · +24% Wood Yield (Non-Combat · Req Lv 4)', price: 750, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Woodcutter Hatchet', slot: 'axe', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'axe', toolTier: 1, stats: { woodYield: 24 } }); } },
+          { name: 'Steel Prospect Pickaxe', desc: 'Dedicated Pickaxe Tool (Tier 2) · Mines Iron & Copper · +26% Ore Yield (Non-Combat · Req Lv 4)', price: 790, reqLv: 4, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Steel Prospect Pickaxe', slot: 'pickaxe', rarity: 'uncommon', level: 4, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 1, stats: { oreYield: 26 } }); } },
+          { name: 'Mithril Felling Axe', desc: 'Dedicated Axe Tool (Tier 3) · Chops Ashen Cedar · +40% Wood Yield (Non-Combat · Req Lv 12)', price: 2450, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Felling Axe', slot: 'axe', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'axe', toolTier: 2, stats: { woodYield: 40 } }); } },
+          { name: 'Mithril Deep-Delver Pick', desc: 'Dedicated Pickaxe Tool (Tier 3) · Mines Mithril Ore · +42% Ore Yield (Non-Combat · Req Lv 12)', price: 2650, reqLv: 12, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril Deep-Delver Pick', slot: 'pickaxe', rarity: 'rare', level: 12, upgradeLv: 0, toolKind: 'pickaxe', toolTier: 2, stats: { oreYield: 42 } }); } },
+          { name: '2x Vein-Seeker Pick Oil', desc: 'Coat Pickaxe for +35% Mining Ore Yield (150s)', price: 240, reqLv: 1, buy: function () { state.lootBag.ml_miner_oil = (state.lootBag.ml_miner_oil || 0) + 2; } },
+          { name: '2x Forester Edge Resin', desc: 'Coat Woodcutting Axe for +35% Log Yield (150s)', price: 240, reqLv: 1, buy: function () { state.lootBag.ml_wood_resin = (state.lootBag.ml_wood_resin || 0) + 2; } },
           { name: 'Pack of 3 Tempered Shards', desc: 'Forge tempering material for +3 to +6 upgrades (Req Lv 3)', price: 560, reqLv: 3, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 3; } }
         ];
       } else if (kind === 'angler') {
@@ -5611,6 +5911,10 @@
         var pickB = cookList[28] || { id: 'fish_fly_3', name: 'Cascade Salmon', heal: 29 };
         var pickC = cookList[82] || { id: 'fish_harpoon_7', name: 'Tidecutter Tuna', heal: 72 };
         wares = [
+          { name: 'Ashwood Fly Fishing Pole', desc: 'Dedicated Fishing Pole (Tier 2) · +24% Fish Yield & Wider Catch Bar (Non-Combat · Req Lv 3)', price: 680, reqLv: 3, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Ashwood Fly Fishing Pole', slot: 'fishingRod', rarity: 'uncommon', level: 3, upgradeLv: 0, toolKind: 'fishingRod', toolTier: 1, stats: { fishBonus: 24 } }); } },
+          { name: 'Mithril-Reel Master Pole', desc: 'Dedicated Fishing Pole (Tier 3) · +40% Fish Yield & Bonus Catches (Non-Combat · Req Lv 10)', price: 2250, reqLv: 10, buy: function () { state.inventory.push({ uid: 'st_' + (++state.uidCounter), kind: 'gear', name: 'Mithril-Reel Master Pole', slot: 'fishingRod', rarity: 'rare', level: 10, upgradeLv: 0, toolKind: 'fishingRod', toolTier: 2, stats: { fishBonus: 40 } }); } },
+          { name: '3x Spiced River Bait', desc: 'Boosts Fishing Yield +35% & widens Critical Zone (150s)', price: 180, reqLv: 1, buy: function () { state.lootBag.ml_angler_bait = (state.lootBag.ml_angler_bait || 0) + 3; } },
+          { name: '3x Fine Fly Feathers', desc: 'Boosts Fishing Yield +35% (120s)', price: 155, reqLv: 1, buy: function () { state.lootBag.ml_feather_pack = (state.lootBag.ml_feather_pack || 0) + 3; } },
           { name: '3x Cooked ' + pickA.name, desc: 'Ready-to-eat trail ration (+' + pickA.heal + ' HP each)', price: 135, reqLv: 1, buy: function () { state.cookedFish[pickA.id] = (state.cookedFish[pickA.id] || 0) + 3; } },
           { name: '3x Cooked ' + pickB.name, desc: 'Mid-tier ration (+' + pickB.heal + ' HP each · Req Lv 4)', price: 390, reqLv: 4, buy: function () { state.cookedFish[pickB.id] = (state.cookedFish[pickB.id] || 0) + 3; } },
           { name: '2x Cooked ' + pickC.name, desc: 'Heavy hunter meal (+' + pickC.heal + ' HP each · Req Lv 10)', price: 860, reqLv: 10, buy: function () { state.cookedFish[pickC.id] = (state.cookedFish[pickC.id] || 0) + 2; } },
@@ -5626,6 +5930,7 @@
             buy: function () { state.seeds[sd.id] = (state.seeds[sd.id] || 0) + 2; }
           });
         });
+        wares.push({ name: '2x Sanctuary Incense Cone', desc: 'Burn in Bag for +80 Prayer XP & +40 Spirit', price: 260, reqLv: 1, buy: function () { state.lootBag.ml_prayer_inc = (state.lootBag.ml_prayer_inc || 0) + 2; } });
         wares.push({ name: '2x Field Health Potions', desc: 'Instant emergency potion stock', price: 220, reqLv: 1, buy: function () { state.potions += 2; } });
       } else {
         wares = [
@@ -5644,6 +5949,9 @@
               showToast('Unpacked ' + drop.name + ' (' + drop.rarity.toUpperCase() + ')!', 2500);
             }
           },
+          { name: '2x Wrought Iron Bar', desc: 'Work in Bag for +4 Ore & +48 Smithing XP each', price: 240, reqLv: 1, buy: function () { state.lootBag.ml_bar_iron = (state.lootBag.ml_bar_iron || 0) + 2; } },
+          { name: '2x Ember Spell Rune', desc: 'Channel for +25% ATK & +10% Crit (65s)', price: 185, reqLv: 1, buy: function () { state.lootBag.ml_rune_ember = (state.lootBag.ml_rune_ember || 0) + 2; } },
+          { name: '2x Glacial Ward Rune', desc: 'Channel for +28% Armor & +40 Max HP (65s)', price: 185, reqLv: 1, buy: function () { state.lootBag.ml_rune_frost = (state.lootBag.ml_rune_frost || 0) + 2; } },
           { name: '3x Monster Fangs', desc: 'Upgrade material for +1 to +3 tempering', price: 310, reqLv: 1, buy: function () { state.upgradeMats.mat_fang = (state.upgradeMats.mat_fang || 0) + 3; } },
           { name: '2x Tempered Shards', desc: 'Upgrade material for +3 to +6 tempering (Req Lv 4)', price: 460, reqLv: 4, buy: function () { state.upgradeMats.mat_shard = (state.upgradeMats.mat_shard || 0) + 2; } },
           { name: '1x Runic Core', desc: 'Rare core for +5 to +8 equipment upgrades (Req Lv 8)', price: 1050, reqLv: 8, buy: function () { state.upgradeMats.mat_core = (state.upgradeMats.mat_core || 0) + 1; } },
@@ -5766,7 +6074,7 @@
         var eff = getItemEffectiveStats(it);
         var tNames = ['Iron (Tier 1)', 'Steel (Tier 2)', 'Mithril (Tier 3)', 'Astral (Tier 4)'];
         var toolInfo = it.toolKind
-          ? ('<div><b>Tool Capability:</b> ' + it.toolKind.toUpperCase() + ' — ' + (tNames[it.toolTier || 0] || 'Tier 1') + (it.toolKind === 'axe' ? ' (Chops matching & lower timber tiers)' : ' (Mines matching & lower ore veins)') + '</div>')
+          ? ('<div><b>Tool Capability (Gathering Only — Zero Combat Stats):</b> ' + (it.toolKind === 'fishingRod' ? 'FISHING POLE' : it.toolKind.toUpperCase()) + ' — ' + (tNames[it.toolTier || 0] || 'Tier 1') + (it.toolKind === 'axe' ? ' (Chops matching & lower timber tiers)' : (it.toolKind === 'fishingRod' ? ' (Boosts Fishing Yield & Catch Bar critical zone)' : ' (Mines matching & lower ore veins)')) + '</div>')
           : '';
         var statLines = Object.keys(eff).map(function (k) {
           return '<li>' + getStatFriendlyLabel(k) + ': <b style="color:#4ade80">+' + eff[k] + '</b></li>';
@@ -5825,7 +6133,7 @@
           '✨ Spell +' + Math.round(buffs.spellPower || 0) + '%',
           '👑 Boss/Dragon +' + Math.round(buffs.bossDmg || 0) + '%',
           '👟 Move +' + Math.round(buffs.moveSpeed || 0) + '%',
-          '🪓 Wood +' + Math.round(buffs.woodYield || 0) + '% · ⛏️ Ore +' + Math.round(buffs.oreYield || 0) + '%',
+          '🪓 Wood +' + Math.round(buffs.woodYield || 0) + '% · ⛏️ Ore +' + Math.round(buffs.oreYield || 0) + '% · 🎣 Fish +' + Math.round(buffs.fishBonus || 0) + '%',
           '🙏 Prayer Lv ' + pLvEq + (activePrNames.length ? (' · ' + activePrNames.join(', ')) : ''),
           '💀 Arise Max ' + getAriseMaxSlots() + ' · SoulCap ' + getSoulCaptureChancePct({ realm: state.realm }) + '%'
         ].forEach(function (txt) {
@@ -5839,12 +6147,12 @@
         buffSec.appendChild(bStrip);
         body.appendChild(buffSec);
 
-        // 2. Visual 8-Slot Equipped Loadout Grid (always shows actual equipped item & stats in each slot!)
+        // 2. Visual Equipped Loadout Grid (8 Combat Slots + 3 Gathering Tool Slots + Quick-Eat Fish + Companion Pet)
         reconcileEquippedSlots();
         var eqSecHdr = document.createElement('div');
         eqSecHdr.style.cssText = 'font-size:12px;font-weight:800;color:#fde68a;margin:6px 0 4px;';
         var filledSlots = SLOT_DEFS.filter(function (sd) { return !!getEquippedItem(sd.id); }).length;
-        eqSecHdr.textContent = '🛡️ Equipped Gear Slots (' + filledSlots + ' / ' + SLOT_DEFS.length + ' Equipped — tap any slot to filter)';
+        eqSecHdr.textContent = '🛡️ Equipped Gear & Gathering Tool Slots (' + filledSlots + ' / ' + SLOT_DEFS.length + ' Equipped — tap any slot to filter)';
         body.appendChild(eqSecHdr);
 
         var eqGrid = document.createElement('div'); eqGrid.className = 'equip-slots-grid';
@@ -5853,8 +6161,9 @@
           var isAct = equipUiState.slotFilter === sd.id;
           var card = document.createElement('div');
           card.className = 'equip-slot-card' + (it ? ' filled' : '') + (isAct ? ' active-filter' : '');
+          if (sd.isTool) card.style.borderColor = isAct ? '#38bdf8' : 'rgba(56,189,248,0.45)';
           var hdr = document.createElement('div'); hdr.className = 'equip-slot-hdr';
-          hdr.innerHTML = '<span>' + sd.icon + ' ' + sd.label + '</span><span>' + (it ? ('Lv ' + (it.level || 1)) : 'Empty') + '</span>';
+          hdr.innerHTML = '<span>' + sd.icon + ' ' + sd.label + (sd.isTool ? ' <small style="color:#7dd3fc;">(Tool)</small>' : '') + '</span><span>' + (it ? ('Lv ' + (it.level || 1)) : 'Empty') + '</span>';
           card.appendChild(hdr);
 
           if (it) {
@@ -5866,7 +6175,7 @@
 
             var eff = getItemEffectiveStats(it);
             var stLine = document.createElement('div'); stLine.className = 'equip-slot-stats';
-            stLine.textContent = Object.keys(eff).map(function (k) { return k + ' +' + eff[k]; }).join(' · ');
+            stLine.textContent = Object.keys(eff).map(function (k) { return getStatFriendlyLabel(k) + ' +' + eff[k]; }).join(' · ') + (sd.isTool ? ' (Gathering Only)' : '');
             card.appendChild(stLine);
           } else {
             var emp = document.createElement('div'); emp.className = 'equip-slot-empty';
@@ -5942,6 +6251,55 @@
           fishCard.appendChild(fSel);
         }
         eqGrid.appendChild(fishCard);
+
+        // Dedicated Ultra-Rare Companion Pet Slot Card (All Pets Give Real Passive Buffs!)
+        var petCard = document.createElement('div');
+        var petCatalog = (RS && RS.PET_CATALOG) ? RS.PET_CATALOG : [];
+        var unlockedPets = Array.isArray(state.unlockedPets) ? state.unlockedPets : [];
+        var activePetDef = state.activePetId ? petCatalog.find(function (p) { return p.id === state.activePetId; }) : null;
+        petCard.className = 'equip-slot-card' + (activePetDef ? ' filled' : '');
+        petCard.style.borderColor = activePetDef ? '#f59e0b' : 'rgba(245,158,11,0.35)';
+        var pHdr = document.createElement('div'); pHdr.className = 'equip-slot-hdr';
+        pHdr.innerHTML = '<span>🐾 Companion Pet</span><span>' + unlockedPets.length + '/' + petCatalog.length + '</span>';
+        petCard.appendChild(pHdr);
+        if (activePetDef) {
+          var pNm = document.createElement('div'); pNm.className = 'equip-slot-name';
+          pNm.style.color = activePetDef.color || '#fde047';
+          pNm.textContent = activePetDef.icon + ' ' + activePetDef.name;
+          var pSt = document.createElement('div'); pSt.className = 'equip-slot-stats';
+          pSt.textContent = activePetDef.perkLabel;
+          petCard.appendChild(pNm); petCard.appendChild(pSt);
+        } else {
+          var pEmp = document.createElement('div'); pEmp.className = 'equip-slot-empty';
+          pEmp.textContent = unlockedPets.length ? 'Select a companion below' : 'Ultra-rare drop from monsters & bosses';
+          petCard.appendChild(pEmp);
+        }
+        if (unlockedPets.length > 0) {
+          var pSel = document.createElement('select');
+          pSel.className = 'filter-select';
+          pSel.style.cssText = 'margin-top:4px;width:100%;font-size:10.5px;padding:3px 5px;';
+          var pNone = document.createElement('option');
+          pNone.value = ''; pNone.textContent = 'Dismiss Pet';
+          pSel.appendChild(pNone);
+          unlockedPets.forEach(function (pid) {
+            var pd = petCatalog.find(function (x) { return x.id === pid; });
+            if (!pd) return;
+            var opt = document.createElement('option');
+            opt.value = pd.id;
+            opt.textContent = pd.icon + ' ' + pd.name + ' (' + pd.perkLabel + ')';
+            pSel.appendChild(opt);
+          });
+          pSel.value = state.activePetId || '';
+          pSel.onclick = function (e) { e.stopPropagation(); };
+          pSel.onchange = function (e) {
+            e.stopPropagation();
+            state.activePetId = pSel.value || null;
+            recomputeBuffs(); syncActivePetVisual(true); saveGame(); updateHUD();
+            openModal('equip');
+          };
+          petCard.appendChild(pSel);
+        }
+        eqGrid.appendChild(petCard);
 
         body.appendChild(eqGrid);
 
@@ -6221,11 +6579,11 @@
           });
         });
 
-        // 1. Rich Monster Loot Catalog (Oils, Gems, Scrolls, Coin Pouches, Dragon Scales, Parts, Treasures)
+        // 1. Rich Monster Loot Catalog (72 Useful Items: Bars, Runes, Oils, Gems, Scrolls, Catalysts, Parts, Treasures)
         (RS && RS.MONSTER_LOOT_CATALOG ? RS.MONSTER_LOOT_CATALOG : []).forEach(function (ml) {
           var q = (state.lootBag && state.lootBag[ml.id]) || 0;
           if (q <= 0) return;
-          var bagCat = (ml.cat === 'relic' || ml.cat === 'gem') ? 'relics' : (ml.cat === 'scroll' ? 'scrolls' : 'parts');
+          var bagCat = (ml.cat === 'relic' || ml.cat === 'gem') ? 'relics' : ((ml.cat === 'scroll' || ml.cat === 'rune') ? 'scrolls' : (ml.cat === 'bar' ? 'mats' : 'parts'));
           var actLbl = null;
           if (ml.useKind === 'buff') actLbl = '✨ Activate';
           else if (ml.useKind === 'mana' || ml.useKind === 'prayer' || ml.useKind === 'astral') actLbl = '💧 Use';
@@ -6233,6 +6591,7 @@
           else if (ml.useKind === 'gold') actLbl = '💰 Open';
           else if (ml.useKind === 'skillXp' || ml.useKind === 'heroXp' || ml.useKind === 'prayerXp' || ml.useKind === 'tp') actLbl = '📖 Claim';
           else if (ml.useKind === 'refine') actLbl = '🔨 Refine -> Mat';
+          else if (ml.useKind === 'smelt') actLbl = '🔥 Work Bar';
           bagEntries.push({
             key: 'ml_' + ml.id, cat: bagCat, lootId: ml.id, lootUseKind: ml.useKind,
             icon: ml.icon, name: ml.name, qty: q, color: ml.color || '#fde68a', unitGold: ml.gold,
@@ -8414,25 +8773,34 @@
         e.preventDefault(); e.stopPropagation();
         if (grounded) { playerVel.y = 10.2 * (1 + (buffs.jumpBoost || 0) / 100); grounded = false; }
       });
-      document.getElementById('btn-gather').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performGatherOrInteract(); });
-      document.getElementById('btn-pot').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); usePotion(); });
-      var eatBtn = document.getElementById('btn-eat');
-      if (eatBtn) eatBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); eatBestCookedFish(); });
-      var runBtn = document.getElementById('btn-run');
-      if (runBtn) runBtn.addEventListener('pointerdown', function (e) {
-        e.preventDefault(); e.stopPropagation();
+      var lastTapAtMap = new WeakMap();
+      function bindSingleTap(el, fn) {
+        if (!el) return;
+        var fire = function (e) {
+          if (e) { e.preventDefault(); e.stopPropagation(); }
+          var now = performance.now();
+          var prev = lastTapAtMap.get(el) || 0;
+          if (now - prev < 180) return;
+          lastTapAtMap.set(el, now);
+          fn();
+        };
+        el.addEventListener('pointerdown', fire);
+        el.addEventListener('click', fire);
+      }
+
+      bindSingleTap(document.getElementById('btn-gather'), performGatherOrInteract);
+      bindSingleTap(document.getElementById('interact-tap-btn'), performGatherOrInteract);
+      bindSingleTap(document.getElementById('btn-pot'), usePotion);
+      bindSingleTap(document.getElementById('btn-eat'), eatBestCookedFish);
+      bindSingleTap(document.getElementById('btn-run'), function () {
         state.runningMode = !(state.runningMode !== false);
         showToast(state.runningMode ? 'Run Mode ON' : 'Walk Mode ON', 1200);
         saveGame(); updateHUD();
       });
-      var cleaveBtn = document.getElementById('btn-cleave');
-      if (cleaveBtn) cleaveBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performHeavyCleave(); });
-      var dashBtn = document.getElementById('btn-dash');
-      if (dashBtn) dashBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performShadowDash(); });
-      var ariseBtn = document.getElementById('btn-arise');
-      if (ariseBtn) ariseBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); performArise(); });
-      var buryBtn = document.getElementById('btn-bury');
-      if (buryBtn) buryBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); buryBestSoulRemains(); });
+      bindSingleTap(document.getElementById('btn-cleave'), performHeavyCleave);
+      bindSingleTap(document.getElementById('btn-dash'), performShadowDash);
+      bindSingleTap(document.getElementById('btn-arise'), performArise);
+      bindSingleTap(document.getElementById('btn-bury'), buryBestSoulRemains);
 
       var fishReelBtn = document.getElementById('fish-reel-btn');
       if (fishReelBtn) {
@@ -8445,22 +8813,22 @@
       }
       var fishCancelBtn = document.getElementById('fish-mg-cancel');
       if (fishCancelBtn) {
-        fishCancelBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cancelFishingMinigame('Fishing cancelled.'); });
+        bindSingleTap(fishCancelBtn, function () { cancelFishingMinigame('Fishing cancelled.'); });
       }
 
       document.querySelectorAll('.spell-btn').forEach(function (sb) {
-        sb.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); castSpell(Number(sb.getAttribute('data-spell'))); });
+        bindSingleTap(sb, function () { castSpell(Number(sb.getAttribute('data-spell'))); });
       });
 
-      var eqBtnTop = document.getElementById('btn-equip'); if (eqBtnTop) eqBtnTop.onclick = function () { openModal('equip'); };
-      document.getElementById('btn-bag').onclick = function () { openModal('bag'); };
-      var skBtn = document.getElementById('btn-skills'); if (skBtn) skBtn.onclick = function () { openModal('skills'); };
-      var qBtn = document.getElementById('btn-quests'); if (qBtn) qBtn.onclick = function () { openModal('quests'); };
-      var qPillEl = document.getElementById('quest-pill'); if (qPillEl) qPillEl.onclick = function () { openModal('quests'); };
+      bindSingleTap(document.getElementById('btn-equip'), function () { openModal('equip'); });
+      bindSingleTap(document.getElementById('btn-bag'), function () { openModal('bag'); });
+      bindSingleTap(document.getElementById('btn-skills'), function () { openModal('skills'); });
+      bindSingleTap(document.getElementById('btn-quests'), function () { openModal('quests'); });
+      bindSingleTap(document.getElementById('quest-pill'), function () { openModal('quests'); });
       var dnPillEl = document.getElementById('hud-daynight');
       if (dnPillEl) {
         dnPillEl.style.cursor = 'pointer';
-        dnPillEl.onclick = function () {
+        bindSingleTap(dnPillEl, function () {
           var ph = getDayPhaseInfo();
           var mins = Math.floor(ph.secsUntilChange / 60);
           var secs = ph.secsUntilChange % 60;
@@ -8470,14 +8838,14 @@
           } else {
             showToast(ph.icon + ' ' + ph.label + ' (' + tStr + ' until Nightfall): Night empowers monsters & increases drops!', 3400);
           }
-        };
+        });
       }
-      var mBtn = document.getElementById('btn-map'); if (mBtn) mBtn.onclick = function () { openModal('map'); };
-      document.getElementById('btn-talents').onclick = function () { openModal('talents'); };
-      document.getElementById('btn-bestiary').onclick = function () { openModal('bestiary'); };
-      var wBtn = document.getElementById('btn-wiki'); if (wBtn) wBtn.onclick = function () { openModal('wiki'); };
-      document.getElementById('btn-realms').onclick = function () { openModal('realms'); };
-      var cBtn = document.getElementById('btn-cam'); if (cBtn) cBtn.onclick = function () { toggleCameraMode(); };
+      bindSingleTap(document.getElementById('btn-map'), function () { openModal('map'); });
+      bindSingleTap(document.getElementById('btn-talents'), function () { openModal('talents'); });
+      bindSingleTap(document.getElementById('btn-bestiary'), function () { openModal('bestiary'); });
+      bindSingleTap(document.getElementById('btn-wiki'), function () { openModal('wiki'); });
+      bindSingleTap(document.getElementById('btn-realms'), function () { openModal('realms'); });
+      bindSingleTap(document.getElementById('btn-cam'), toggleCameraMode);
       document.getElementById('modal-close').onclick = closeModal;
       document.getElementById('modal-backdrop').addEventListener('click', function (e) { if (e.target.id === 'modal-backdrop') closeModal(); });
 

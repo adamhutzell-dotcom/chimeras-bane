@@ -138,8 +138,9 @@
       h = h * 1.55 + Math.max(0, Math.sin(x * 0.025) * Math.cos(z * 0.025)) * 12.0 + 3.4;
     } else if (r === 5) { // Sunken Marshlands — still swampy (~31% water), reduced from flooding 53%+
       h = h * 0.45 + 1.25;
-    } else if (r === 8 || r === 9) { // Voidrift terraces & Astral plateau
-      h = Math.round(((h + 3.3) * 0.8) / 2.2) * 2.2 + Math.sin(x * 0.05) * 0.35;
+    } else if (r === 8 || r === 9) { // Smooth undulating Voidrift & Astral plateaus (zero sheer cliff walls)
+      var rawP = (h + 3.6) * 0.65;
+      h = rawP + Math.sin(rawP * 1.4) * 0.42 + Math.sin(x * 0.03) * 0.35;
     } else {
       // Lift lush/caldera/cavern continents so rivers & lakes stand out instead of flooding ~50% of the map
       var realmLift = (r === 6) ? 3.8 : (r === 4 ? 3.45 : 3.45);
@@ -219,7 +220,10 @@
         if (lh < wl + 0.55 || rh < wl + 0.55) return null;
         if (d < 2) { leftSum += lh; rightSum += rh; }
       }
-      return { leftH: leftSum * 0.5, rightH: rightSum * 0.5 };
+      var leftH = leftSum * 0.5;
+      var rightH = rightSum * 0.5;
+      if (Math.abs(leftH - rightH) > 2.4) return null;
+      return { leftH: leftH, rightH: rightH };
     }
 
     for (var ti = 0; ti < targets.length; ti++) {
@@ -244,7 +248,8 @@
           }
           var banks = isCrossingValid(bx, bz, yaw, 26, tg.axis);
           if (banks) {
-            var avgBank = (banks.leftH + banks.rightH) * 0.5;
+            var leftY = Math.max(wl + 0.92, banks.leftH + 0.05);
+            var rightY = Math.max(wl + 0.92, banks.rightH + 0.05);
             found = {
               id: tg.id,
               x: +bx.toFixed(2),
@@ -253,8 +258,10 @@
               len: 26,
               wid: tg.wid,
               style: style,
-              baseY: clamp(Math.max(wl + 0.85, avgBank + 0.08), wl + 0.85, wl + 2.35),
-              archH: 1.15
+              leftY: +leftY.toFixed(3),
+              rightY: +rightY.toFixed(3),
+              baseY: +((leftY + rightY) * 0.5).toFixed(3),
+              archH: 0.95
             };
           }
         }
@@ -283,11 +290,13 @@
       var loc = worldToBridgeLocal(x, z, b);
       var halfL = b.len * 0.5;
       var halfW = b.wid * 0.5;
-      if (Math.abs(loc.lx) <= halfL + 1.4 && Math.abs(loc.lz) <= halfW + 0.35) {
-        var spanT = clamp(1 - Math.abs(loc.lx) / halfL, 0, 1);
-        var arch = Math.sin(spanT * Math.PI * 0.5) * (b.archH || 1.15);
-        var deckY = (b.baseY !== undefined ? b.baseY : 0.5) + arch;
-        var blend = 1 - smoothstep(halfL - 0.8, halfL + 1.4, Math.abs(loc.lx));
+      if (Math.abs(loc.lx) <= halfL + 1.8 && Math.abs(loc.lz) <= halfW + 0.45) {
+        var u = clamp((loc.lx + halfL) / b.len, 0, 1);
+        var ly = b.leftY !== undefined ? b.leftY : (b.baseY !== undefined ? b.baseY : 0.5);
+        var ry = b.rightY !== undefined ? b.rightY : (b.baseY !== undefined ? b.baseY : 0.5);
+        var arch = Math.sin(u * Math.PI) * (b.archH || 0.95);
+        var deckY = ly * (1 - u) + ry * u + arch;
+        var blend = 1 - smoothstep(halfL - 0.8, halfL + 1.8, Math.abs(loc.lx));
         return { onBridge: true, y: deckY, blend: blend, bridge: b, lx: loc.lx, lz: loc.lz };
       }
     }
@@ -306,42 +315,47 @@
     for (var ps = 0; ps < pois.length; ps++) {
       var spoi = pois[ps];
       var sdist = Math.hypot(x - spoi.x, z - spoi.z);
-      var safeInner = spoi.r + 12;
-      var safeOuter = spoi.r + 30;
+      var safeInner = spoi.r + 14;
+      var safeOuter = spoi.r + 34;
       if (sdist < safeOuter) {
         waterAllowed = Math.min(waterAllowed, smoothstep(safeInner, safeOuter, sdist));
       }
     }
 
-    // Carve main creek & cross creek ONLY outside villages/towns/castles!
+    // Carve main creek & cross creek with elevation-adaptive wide sloping banks (ZERO vertical canyon walls!)
     if (waterAllowed > 0.01) {
+      var elevAboveW = Math.max(0, h - wl - 2.0);
+      var bankOuter1 = 15.5 + Math.min(28, elevAboveW * 1.75);
       var cX = getCreekCenterX(z, r);
       var cdx = Math.abs(x - cX);
-      if (cdx < 10.5) {
-        var cf = (1 - smoothstep(3.5, 10.5, cdx)) * waterAllowed;
-        var bed = wl - 1.45;
+      if (cdx < bankOuter1) {
+        var cf = (1 - smoothstep(3.6, bankOuter1, cdx)) * waterAllowed;
+        var bed = wl - 1.35;
         h = h * (1 - cf) + Math.min(h, bed) * cf;
       }
+      var elevAboveW2 = Math.max(0, h - wl - 2.0);
+      var bankOuter2 = 14.5 + Math.min(28, elevAboveW2 * 1.75);
       var cZ = getCrossCreekZ(x, r);
       var cdz = Math.abs(z - cZ);
-      if (cdz < 9.5) {
-        var cf2 = (1 - smoothstep(3.2, 9.5, cdz)) * waterAllowed;
-        h = h * (1 - cf2) + Math.min(h, wl - 1.35) * cf2;
+      if (cdz < bankOuter2) {
+        var cf2 = (1 - smoothstep(3.4, bankOuter2, cdz)) * waterAllowed;
+        h = h * (1 - cf2) + Math.min(h, wl - 1.28) * cf2;
       }
     }
 
-    // Carve ponds ONLY outside villages/towns/castles
+    // Carve ponds with wide natural shorelines ONLY outside villages/towns/castles
     var ponds = getPondSpecs(r);
     for (var pi = 0; pi < ponds.length; pi++) {
       var pd = ponds[pi];
       var dPond = Math.hypot(x - pd.x, z - pd.z);
-      if (dPond < pd.r + 3.2) {
-        var pf = (1 - smoothstep(pd.r * 0.52, pd.r + 3.2, dPond)) * waterAllowed;
-        h = h * (1 - pf) + (wl - 1.25) * pf;
+      var pondOuter = pd.r + 6.5 + Math.min(18, Math.max(0, h - wl - 2.0) * 1.2);
+      if (dPond < pondOuter) {
+        var pf = (1 - smoothstep(pd.r * 0.45, pondOuter, dPond)) * waterAllowed;
+        h = h * (1 - pf) + (wl - 1.2) * pf;
       }
     }
 
-    // Grade bridge approach embankments cleanly to meet bridge ends while keeping river channel OPEN under bridge!
+    // Grade bridge approach embankments smoothly over 22m to match EACH bank's exact leftY/rightY!
     var bridges = getBridgeSpecs(r);
     for (var bi = 0; bi < bridges.length; bi++) {
       var b = bridges[bi];
@@ -350,16 +364,17 @@
       var halfW = b.wid * 0.5;
       var absX = Math.abs(loc.lx);
       var absZ = Math.abs(loc.lz);
-      if (absZ < halfW + 6.5) {
-        var latF = 1 - smoothstep(halfW + 0.6, halfW + 6.5, absZ);
+      if (absZ < halfW + 10.5) {
+        var latF = 1 - smoothstep(halfW + 1.2, halfW + 10.5, absZ);
         if (absX < halfL - 2.6) {
           // Ensure clean open waterway right beneath the bridge arch
-          var chF = (1 - smoothstep(halfL - 5.2, halfL - 2.6, absX)) * latF;
+          var chF = (1 - smoothstep(halfL - 5.5, halfL - 2.6, absX)) * latF;
           h = h * (1 - chF) + Math.min(h, wl - 1.35) * chF;
-        } else if (absX >= halfL - 1.5 && absX <= halfL + 11.0) {
-          // Smooth solid approach ramp meeting bridge end at b.baseY
-          var rampF = (1 - smoothstep(halfL + 1.5, halfL + 11.0, absX)) * smoothstep(halfL - 1.5, halfL + 0.4, absX) * latF;
-          h = h * (1 - rampF) + (b.baseY - 0.04) * rampF;
+        } else if (absX >= halfL - 2.0 && absX <= halfL + 22.0) {
+          // Long, seamless approach ramp flush with this end of the bridge deck (no walls/cliffs!)
+          var sideY = loc.lx < 0 ? (b.leftY !== undefined ? b.leftY : b.baseY) : (b.rightY !== undefined ? b.rightY : b.baseY);
+          var rampF = (1 - smoothstep(halfL + 2.5, halfL + 22.0, absX)) * smoothstep(halfL - 2.2, halfL - 0.1, absX) * latF;
+          h = h * (1 - rampF) + (sideY - 0.04) * rampF;
         }
       }
     }
@@ -456,19 +471,25 @@
       railMat = OM.makePainterlyMat({ color: 0xb8b2a6, map: sTex.map || null, roughness: 0.92 });
     }
 
-    var baseY = b.baseY !== undefined ? b.baseY : 0.5;
-    var archH = b.archH || 1.18;
+    var leftY = b.leftY !== undefined ? b.leftY : (b.baseY !== undefined ? b.baseY : 0.5);
+    var rightY = b.rightY !== undefined ? b.rightY : (b.baseY !== undefined ? b.baseY : 0.5);
+    var archH = b.archH || 0.95;
+
+    function sampleBridgeY(lxVal) {
+      var u = clamp((lxVal + b.len * 0.5) / b.len, 0, 1);
+      return leftY * (1 - u) + rightY * u + Math.sin(u * Math.PI) * archH;
+    }
 
     // Arched bridge planks/stone span matching getBridgeDeckElevation exactly!
-    var segs = 14;
+    var segs = 16;
     var segLen = b.len / segs;
     for (var i = 0; i < segs; i++) {
       var lx = -b.len * 0.5 + (i + 0.5) * segLen;
-      var t = clamp(1 - Math.abs(lx) / (b.len * 0.5), 0, 1);
-      var archY = baseY + Math.sin(t * Math.PI * 0.5) * archH;
-      var slope = (lx < 0 ? 1 : -1) * Math.cos(t * Math.PI * 0.5) * 0.12;
-      var plank = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.14, 0.34, b.wid), deckMat);
-      plank.position.set(lx, archY - 0.17, 0);
+      var archY = sampleBridgeY(lx);
+      var dyDx = (sampleBridgeY(lx + 0.5) - sampleBridgeY(lx - 0.5));
+      var slope = Math.atan2(dyDx, 1.0);
+      var plank = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.16, 0.36, b.wid), deckMat);
+      plank.position.set(lx, archY - 0.18, 0);
       plank.rotation.z = slope;
       plank.castShadow = true; plank.receiveShadow = true;
       grp.add(plank);
@@ -481,10 +502,10 @@
           grp.add(post);
         });
       }
-      if (i === 0 || i === 3 || i === segs - 4 || i === segs - 1) {
+      if (i === 0 || i === 4 || i === segs - 5 || i === segs - 1) {
         [-b.wid * 0.4, b.wid * 0.4].forEach(function (pz) {
-          var pier = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.48, 3.8, 8), deckMat);
-          pier.position.set(lx, archY - 1.9, pz);
+          var pier = new THREE.Mesh(new THREE.BoxGeometry(0.68, 5.2, 0.68), deckMat);
+          pier.position.set(lx, archY - 2.6, pz);
           pier.castShadow = true; pier.receiveShadow = true;
           grp.add(pier);
         });
@@ -493,11 +514,10 @@
     // Arched side handrails following the bridge curve cleanly
     for (var rSeg = 0; rSeg < segs; rSeg++) {
       var rlx = -b.len * 0.5 + (rSeg + 0.5) * segLen;
-      var rt = clamp(1 - Math.abs(rlx) / (b.len * 0.5), 0, 1);
-      var rArchY = baseY + Math.sin(rt * Math.PI * 0.5) * archH;
-      var rSlope = (rlx < 0 ? 1 : -1) * Math.cos(rt * Math.PI * 0.5) * 0.12;
+      var rArchY = sampleBridgeY(rlx);
+      var rSlope = Math.atan2(sampleBridgeY(rlx + 0.5) - sampleBridgeY(rlx - 0.5), 1.0);
       [-b.wid * 0.46, b.wid * 0.46].forEach(function (rz) {
-        var rail = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.14, 0.14, 0.18), railMat);
+        var rail = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.16, 0.14, 0.18), railMat);
         rail.position.set(rlx, rArchY + 0.96, rz);
         rail.rotation.z = rSlope;
         grp.add(rail);
@@ -610,9 +630,26 @@
       side: leafAlpha ? THREE.DoubleSide : THREE.FrontSide
     });
     var bushMat = OM.makePainterlyMat({ color: new THREE.Color(realm.tree).multiplyScalar(1.05), map: leafAlpha || null, alphaTest: leafAlpha ? 0.32 : 0, roughness: 0.88, side: THREE.DoubleSide });
-    var rockMat = OM.makePainterlyMat({ color: realm.groundAlt || '#5b5954', roughness: 0.92, metalness: 0.06 });
+    var rockTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(2, 2) : {};
+    var rockMat = OM.makePainterlyMat({
+      color: (rIdx === 4 ? 0x4b4244 : rIdx === 3 ? 0xcfd8e3 : 0x8a877f),
+      map: rockTex.map || null,
+      normalMap: rockTex.normalMap || null,
+      roughness: 0.92,
+      metalness: 0.05
+    });
     var grassTex = PA && PA.makeGrassTuftTexture ? PA.makeGrassTuftTexture(realm.ground, realm.accent) : null;
-    var tuftMat = new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.35, side: THREE.DoubleSide });
+    var grassTint = new THREE.Color(realm.ground || '#6da34d').lerp(new THREE.Color(0xcce69c), 0.28);
+    var tuftMat = new THREE.MeshStandardMaterial({
+      color: grassTint,
+      map: grassTex,
+      alphaTest: 0.35,
+      roughness: 0.92,
+      metalness: 0.0,
+      emissive: grassTint.clone().multiplyScalar(0.28),
+      emissiveIntensity: 1.0,
+      side: THREE.DoubleSide
+    });
     if (deps && deps.grassUniforms) {
       tuftMat.onBeforeCompile = function (shader) {
         shader.uniforms.uTime = deps.grassUniforms.uTime;
@@ -781,17 +818,11 @@
         var poi = pois[p];
         if (Math.abs(poi.x - x0) <= halfC && Math.abs(poi.z - z0) <= halfC) {
           var py = getTerrainHeight(poi.x, poi.z, rIdx);
-          if (poi.waystone && OM.buildOrganicPortal) {
-            var stoneP = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 3.4, 7), rockMat);
-            stoneP.position.set(poi.x + 8.5, py + 1.6, poi.z + 5.5);
-            stoneP.castShadow = true;
-            var runeRing = new THREE.Mesh(
-              new THREE.TorusGeometry(0.55, 0.07, 6, 16),
-              new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-            );
-            runeRing.position.set(poi.x + 8.5, py + 3.4, poi.z + 5.5);
-            cg.add(stoneP, runeRing);
-            activeColliders.push({ type: 'circle', x: poi.x + 8.5, z: poi.z + 5.5, r: 0.72, chunkKey: key });
+          if (poi.waystone && OM.buildWaystoneMonument) {
+            var wy = getTerrainHeight(poi.x + 8.5, poi.z + 5.5, rIdx);
+            var mon = OM.buildWaystoneMonument(poi.x + 8.5, wy, poi.z + 5.5, realm.accent || '#38bdf8');
+            cg.add(mon);
+            activeColliders.push({ type: 'circle', x: poi.x + 8.5, z: poi.z + 5.5, r: 0.95, chunkKey: key });
           }
 
           if (rIdx === 0 && p === 0) {
@@ -822,25 +853,47 @@
             addBoxCollider(poi.x + 12.4, poi.z - 12.2, 4.0, 3.0, key);
             addBoxCollider(poi.x + 11.8, poi.z + 12.6, 4.6, 3.4, key);
 
-            // Outer Castle Town District buildings flanking the Citadel walls (grounded on exact terrain)
+            // Helper to spawn an enterable walk-in labeled medieval shop with an interior Shopkeeper NPC!
+            var placeEnterableShop = function (sCfg) {
+              if (!OM.buildEnterableShopBuilding) return;
+              var sy = getTerrainHeight(sCfg.x, sCfg.z, rIdx);
+              var built = OM.buildEnterableShopBuilding(Object.assign({}, sCfg, { y: sy }));
+              cg.add(built.group);
+              for (var ci = 0; ci < built.colliders.length; ci++) {
+                var col = built.colliders[ci];
+                activeColliders.push({ type: 'circle', x: col.x, z: col.z, r: col.r, chunkKey: key });
+              }
+              if (OM.buildAnimatedGuardOrNpc) {
+                var glbUrl = sCfg.shopType === 'blacksmith' ? 'assets/cc0/village/blacksmith_npc.glb' : 'assets/cc0/village/merchant_npc.glb';
+                var keeper = OM.buildAnimatedGuardOrNpc(glbUrl, 1.84, built.interiorNpcPos.facingYaw);
+                keeper.group.position.set(built.interiorNpcPos.x, sy + 0.08, built.interiorNpcPos.z);
+                cg.add(keeper.group);
+              }
+              activeStations.push({
+                id: sCfg.id, kind: 'stall', stallKind: sCfg.stallKind || 'peddler',
+                name: sCfg.signTitle || 'Medieval Shop',
+                x: built.interactPos.x, y: sy, z: built.interactPos.z,
+                group: built.group, chunkKey: key
+              });
+            };
+
+            // Outer Castle Town District: Walk-In Labeled Medieval Shops flanking Citadel walls
+            placeEnterableShop({ id: poi.id + '_shop_arm', shopType: 'armory', stallKind: 'weapons', signTitle: 'CITADEL ARMORY', signSub: 'Weapons · Tools · Gear', x: poi.x - 28.5, z: poi.z + 2.0, rotY: Math.PI / 2, accent: '#dc2626' });
+            placeEnterableShop({ id: poi.id + '_shop_gen', shopType: 'general', stallKind: 'peddler', signTitle: 'ROYAL GENERAL STORE', signSub: 'Supplies · Gems · Trade', x: poi.x + 28.5, z: poi.z - 2.0, rotY: -Math.PI / 2, accent: '#eab308' });
             var placeCastleOuter = function (mesh, bx, bz, hx, hz) {
               if (!mesh) return;
               mesh.position.y = getTerrainHeight(bx, bz, rIdx);
               cg.add(mesh);
               addBoxCollider(bx, bz, hx, hz, key);
             };
-            if (OM.buildTownGuildHouse) {
-              placeCastleOuter(OM.buildTownGuildHouse(poi.x + 28.5, poi.z - 2.0, -Math.PI / 2, 'chapel', poi.tint || realm.accent), poi.x + 28.5, poi.z - 2.0, 4.6, 3.5);
-              placeCastleOuter(OM.buildTownGuildHouse(poi.x - 28.5, poi.z + 2.0, Math.PI / 2, 'hall', poi.tint || realm.accent), poi.x - 28.5, poi.z + 2.0, 3.0, 3.9);
-            }
             if (OM.buildOrganicCottage) {
               placeCastleOuter(OM.buildOrganicCottage(poi.x - 15.5, poi.z + 29.5, 0.25), poi.x - 15.5, poi.z + 29.5, 3.1, 2.7);
               placeCastleOuter(OM.buildOrganicCottage(poi.x + 15.5, poi.z + 29.5, -0.25), poi.x + 15.5, poi.z + 29.5, 3.1, 2.7);
             }
 
             // Courtyard Stalls, Shrine, Cooking Hearth & Soil Plots
-            addStallStation(cg, { id: poi.id + '_wep', stallKind: 'weapons', name: 'Citadel Arms & Temper Stall', x: poi.x + 11.2, z: poi.z - 2.5, rotY: -Math.PI / 2, color: '#a82828', trim: '#cbd5e1' }, key);
-            addStallStation(cg, { id: poi.id + '_ang', stallKind: 'angler', name: 'Citadel Fishmonger Stall', x: poi.x + 11.2, z: poi.z + 5.5, rotY: -Math.PI / 2, color: '#1d4ed8', trim: '#93c5fd' }, key);
+            addStallStation(cg, { id: poi.id + '_wep', stallKind: 'weapons', name: 'Citadel Arms & Tools Stall', x: poi.x + 11.2, z: poi.z - 2.5, rotY: -Math.PI / 2, color: '#a82828', trim: '#cbd5e1' }, key);
+            addStallStation(cg, { id: poi.id + '_ang', stallKind: 'angler', name: 'Citadel Angler & Tackle', x: poi.x + 11.2, z: poi.z + 5.5, rotY: -Math.PI / 2, color: '#1d4ed8', trim: '#93c5fd' }, key);
             addStallStation(cg, { id: poi.id + '_hrb', stallKind: 'herbalist', name: 'Botanical & Seed Stall', x: poi.x - 11.2, z: poi.z - 2.5, rotY: Math.PI / 2, color: '#15803d', trim: '#fde047' }, key);
             addStallStation(cg, { id: poi.id + '_ped', stallKind: 'peddler', name: 'Merchant Guild Peddler', x: poi.x - 11.2, z: poi.z + 5.5, rotY: Math.PI / 2, color: '#7e22ce', trim: '#f5d0fe' }, key);
             addShrineStation(cg, poi.id + '_shrine', poi.x, poi.z + 4.8, poi.tint || '#73d4ff', key);
@@ -854,14 +907,32 @@
               cg.add(mesh);
               addBoxCollider(bx, bz, hx, hz, key);
             };
+            var placeVillageShop = function (sCfg) {
+              if (!OM.buildEnterableShopBuilding) return;
+              var sy = getTerrainHeight(sCfg.x, sCfg.z, rIdx);
+              var built = OM.buildEnterableShopBuilding(Object.assign({}, sCfg, { y: sy }));
+              cg.add(built.group);
+              for (var ci = 0; ci < built.colliders.length; ci++) {
+                var col = built.colliders[ci];
+                activeColliders.push({ type: 'circle', x: col.x, z: col.z, r: col.r, chunkKey: key });
+              }
+              if (OM.buildAnimatedGuardOrNpc) {
+                var glbUrl = sCfg.shopType === 'blacksmith' ? 'assets/cc0/village/blacksmith_npc.glb' : 'assets/cc0/village/merchant_npc.glb';
+                var keeper = OM.buildAnimatedGuardOrNpc(glbUrl, 1.84, built.interiorNpcPos.facingYaw);
+                keeper.group.position.set(built.interiorNpcPos.x, sy + 0.08, built.interiorNpcPos.z);
+                cg.add(keeper.group);
+              }
+              activeStations.push({
+                id: sCfg.id, kind: 'stall', stallKind: sCfg.stallKind || 'peddler',
+                name: sCfg.signTitle || 'Village Shop',
+                x: built.interactPos.x, y: sy, z: built.interactPos.z,
+                group: built.group, chunkKey: key
+              });
+            };
             if (poi.kind === 'hamlet' || poi.kind === 'village') {
-              // Full medieval village street: Tavern/Inn, Blacksmith Forge Hall, Chapel/Guildhouse & 2 Cottages
-              if (OM.buildMedievalTavern) {
-                placeSettlementBldg(OM.buildMedievalTavern(poi.x - 11.5, poi.z - 10.5, 0.38, realm.accent), poi.x - 11.5, poi.z - 10.5, 4.6, 3.5);
-              }
-              if (OM.buildBlacksmithHall) {
-                placeSettlementBldg(OM.buildBlacksmithHall(poi.x + 12.5, poi.z + 2.5, -Math.PI * 0.55), poi.x + 12.5, poi.z + 2.5, 3.5, 4.1);
-              }
+              // Walk-In Labeled Shops + Medieval Houses
+              placeVillageShop({ id: poi.id + '_inn', shopType: 'tavern', stallKind: 'angler', signTitle: 'GOLDEN FLAGON INN', signSub: 'Food · Tackle · Rest', x: poi.x - 11.5, z: poi.z - 10.5, rotY: 0.35, accent: '#f59e0b' });
+              placeVillageShop({ id: poi.id + '_gen', shopType: 'general', stallKind: 'peddler', signTitle: 'GENERAL STORE', signSub: 'Tools · Supplies · Sell', x: poi.x + 12.5, z: poi.z + 2.5, rotY: -Math.PI * 0.55, accent: '#eab308' });
               if (OM.buildTownGuildHouse) {
                 var vStyle = (p % 2 === 0) ? 'chapel' : 'apothecary';
                 placeSettlementBldg(OM.buildTownGuildHouse(poi.x + 1.5, poi.z - 15.5, 0.08, vStyle, realm.accent), poi.x + 1.5, poi.z - 15.5, 3.6, 4.4);

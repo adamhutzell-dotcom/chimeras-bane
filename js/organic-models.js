@@ -3068,57 +3068,271 @@
     return g;
   }
 
+  /* Crisp painted 3D medieval oak & brass store signboard readable in-world */
+  function makeShopSignboardMesh(titleText, subtitleText, accentHex) {
+    var c = document.createElement('canvas');
+    c.width = 512; c.height = 160;
+    var ctx = c.getContext('2d');
+    var grad = ctx.createLinearGradient(0, 0, 0, 160);
+    grad.addColorStop(0, '#3e2715');
+    grad.addColorStop(0.5, '#2b1a0e');
+    grad.addColorStop(1, '#1e1209');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 160);
+    // Double brass border frame
+    ctx.strokeStyle = accentHex || '#e8c166';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, 496, 144);
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(18, 18, 476, 124);
+    // Crisp Store Name
+    ctx.fillStyle = '#fff8dc';
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(titleText || 'SHOP').slice(0, 24), 256, subtitleText ? 64 : 82);
+    if (subtitleText) {
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.fillText(String(subtitleText).slice(0, 34), 256, 114);
+    }
+    var tex = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    var board = new THREE.Group();
+    var plate = new THREE.Mesh(
+      new THREE.BoxGeometry(2.85, 0.90, 0.12),
+      [
+        makePainterlyMat({ color: 0x3b2412, roughness: 0.85 }),
+        makePainterlyMat({ color: 0x3b2412, roughness: 0.85 }),
+        makePainterlyMat({ color: 0x3b2412, roughness: 0.85 }),
+        makePainterlyMat({ color: 0x3b2412, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.12, emissive: 0x261a08, emissiveIntensity: 0.35 }),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.12, emissive: 0x261a08, emissiveIntensity: 0.35 })
+      ]
+    );
+    plate.castShadow = true;
+    board.add(plate);
+    return board;
+  }
+
+  /* Walk-In Enterable Medieval Shop Building with Open Doorway, Poly Haven 3D Interior & Labeled Signboard */
+  function buildEnterableShopBuilding(cfg) {
+    cfg = cfg || {};
+    var x = cfg.x || 0, y = cfg.y || 0, z = cfg.z || 0, rotY = cfg.rotY || 0;
+    var shopType = cfg.shopType || 'general';
+    var titleText = cfg.signTitle || 'GENERAL STORE';
+    var subText = cfg.signSub || 'Enter & Trade';
+    var accent = cfg.accent || '#e8c166';
+    var m = makeArchMaterials(accent);
+
+    var g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+
+    var W = 8.4, D = 7.2, H = 3.85, T = 0.42;
+    var doorW = 2.8, doorH = 3.05;
+
+    // Deep slope-proof stone plinth base (sits flush at y=0.05 inside so walking in is seamless!)
+    var floor = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 1.35, D + 0.5), m.stone);
+    floor.position.y = -0.625;
+    floor.castShadow = true; floor.receiveShadow = true;
+    g.add(floor);
+
+    // Interior warm oak plank floorboards
+    var planks = new THREE.Mesh(new THREE.BoxGeometry(W - 0.6, 0.06, D - 0.6), m.timber);
+    planks.position.y = 0.05;
+    planks.receiveShadow = true;
+    g.add(planks);
+
+    // Solid Back Wall, Left Wall, Right Wall (using stone lower wainscot + plaster upper walls)
+    var backWall = new THREE.Mesh(new THREE.BoxGeometry(W, H, T), m.stone);
+    backWall.position.set(0, H * 0.5, -D * 0.5 + T * 0.5);
+    backWall.castShadow = true; backWall.receiveShadow = true;
+    var leftWall = new THREE.Mesh(new THREE.BoxGeometry(T, H, D), m.plaster);
+    leftWall.position.set(-W * 0.5 + T * 0.5, H * 0.5, 0);
+    leftWall.castShadow = true; leftWall.receiveShadow = true;
+    var rightWall = new THREE.Mesh(new THREE.BoxGeometry(T, H, D), m.plaster);
+    rightWall.position.set(W * 0.5 - T * 0.5, H * 0.5, 0);
+    rightWall.castShadow = true; rightWall.receiveShadow = true;
+    g.add(backWall, leftWall, rightWall);
+
+    // Front Wall split into Left Pillar, Right Pillar, and Overhead Doorway Lintel (OPEN 2.8m WALK-IN DOORWAY!)
+    var sideW = (W - doorW) * 0.5;
+    var fLeft = new THREE.Mesh(new THREE.BoxGeometry(sideW, H, T), m.plaster);
+    fLeft.position.set(-(doorW * 0.5 + sideW * 0.5), H * 0.5, D * 0.5 - T * 0.5);
+    fLeft.castShadow = true; fLeft.receiveShadow = true;
+    var fRight = new THREE.Mesh(new THREE.BoxGeometry(sideW, H, T), m.plaster);
+    fRight.position.set(doorW * 0.5 + sideW * 0.5, H * 0.5, D * 0.5 - T * 0.5);
+    fRight.castShadow = true; fRight.receiveShadow = true;
+    var fLintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.3, H - doorH, T + 0.08), m.timber);
+    fLintel.position.set(0, doorH + (H - doorH) * 0.5, D * 0.5 - T * 0.5);
+    fLintel.castShadow = true;
+    g.add(fLeft, fRight, fLintel);
+
+    // Timber Doorway Jambs + Corner Beams + Side Windows
+    [-doorW * 0.5, doorW * 0.5].forEach(function (dx) {
+      var jamb = new THREE.Mesh(new THREE.BoxGeometry(0.24, doorH + 0.1, T + 0.14), m.timber);
+      jamb.position.set(dx, doorH * 0.5, D * 0.5 - T * 0.5);
+      jamb.castShadow = true;
+      g.add(jamb);
+    });
+    [-W * 0.49, W * 0.49].forEach(function (cx) {
+      [-D * 0.49, D * 0.49].forEach(function (cz) {
+        var beam = new THREE.Mesh(new THREE.BoxGeometry(0.26, H + 0.05, 0.26), m.timber);
+        beam.position.set(cx, H * 0.5, cz);
+        g.add(beam);
+      });
+    });
+    [-2.8, 2.8].forEach(function (wx) {
+      var winF = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.16), m.glass);
+      winF.position.set(wx, 2.15, D * 0.5 - 0.12);
+      g.add(winF);
+    });
+
+    // Timber Ceiling Beams & Pitched Clay-Shingle Gable Roof + Stone Chimney
+    var ceiling = new THREE.Mesh(new THREE.BoxGeometry(W + 0.2, 0.18, D + 0.2), m.timber);
+    ceiling.position.y = H + 0.06;
+    g.add(ceiling);
+    addGableRoof(g, W + 0.25, D + 0.2, H + 0.14, 2.55, m.roof, m.timber);
+
+    var chim = new THREE.Mesh(new THREE.BoxGeometry(1.05, 7.6, 1.05), m.stone);
+    chim.position.set(W * 0.36, 3.8, -D * 0.34);
+    chim.castShadow = true;
+    g.add(chim);
+
+    // Crisp 3D Hanging Labeled Store Signboard right above the open doorway
+    var sign = makeShopSignboardMesh(titleText, subText, accent);
+    sign.position.set(0, doorH + 0.58, D * 0.5 + 0.24);
+    g.add(sign);
+
+    // Real Poly Haven 3D Interior Furniture, Counters, Shelves, Barrels & Lanterns!
+    var placeInterior = function (url, hVal, lx, ly, lz, ry) {
+      loadCachedGltf(url, function (gltf) {
+        if (!gltf || !gltf.scene) return;
+        var obj = gltf.scene.clone();
+        normalizeGlbToHeight(obj, hVal, true);
+        obj.position.x += lx;
+        obj.position.y += ly;
+        obj.position.z += lz;
+        if (ry) obj.rotation.y = ry;
+        obj.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        g.add(obj);
+      });
+    };
+
+    // Hanging Poly Haven Lantern inside ceiling + warm interior glow sprite
+    placeInterior('assets/ph/models/lantern/Lantern_01.gltf', 0.65, 0, H - 0.92, 0.4, 0);
+    var PA = global.PainterlyArt;
+    if (PA) {
+      var lGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: PA.makeGlowSpriteTexture('#ffd98a'), transparent: true, opacity: 0.65, depthWrite: false }));
+      lGlow.position.set(0, H - 0.75, 0.4);
+      lGlow.scale.set(2.4, 2.4, 1);
+      g.add(lGlow);
+    }
+
+    if (shopType === 'blacksmith') {
+      placeInterior('assets/cc0/village/anvil.glb', 0.96, -1.9, 0.08, 0.5, 0.4);
+      placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0.6, 0.08, -1.5, 0);
+      placeInterior('assets/ph/glb/Barrel_01.glb?v=19', 0.92, 3.1, 0.08, -2.3, 0.2);
+      placeInterior('assets/ph/models/wooden_crate_01/wooden_crate_01.gltf', 0.78, -3.0, 0.08, -2.3, 0.3);
+      var hearthEmber = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 1.0), m.ember);
+      hearthEmber.position.set(2.6, 0.85, -2.4);
+      g.add(hearthEmber);
+    } else if (shopType === 'tavern') {
+      placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0, 0.08, -1.55, 0);
+      placeInterior('assets/ph/glb/wine_bottles_01.glb?v=19', 0.42, 0.55, 1.12, -1.55, 0.2);
+      placeInterior('assets/ph/glb/Barrel_01.glb?v=19', 0.96, -3.1, 0.08, -2.2, 0.4);
+      placeInterior('assets/ph/glb/Barrel_01.glb?v=19', 0.92, 3.1, 0.08, -2.2, -0.3);
+      placeInterior('assets/ph/glb/round_wooden_table_01.glb?v=19', 0.85, -2.4, 0.08, 1.1, 0);
+      placeInterior('assets/ph/glb/wooden_table_02.glb?v=19', 0.85, 2.4, 0.08, 1.1, 0.3);
+    } else if (shopType === 'apothecary') {
+      placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0, 0.08, -1.55, 0);
+      placeInterior('assets/ph/glb/GothicCabinet_01.glb?v=19', 2.25, -3.1, 0.08, -1.8, Math.PI * 0.5);
+      placeInterior('assets/ph/glb/wine_bottles_01.glb?v=19', 0.40, -0.35, 1.12, -1.55, 0);
+      placeInterior('assets/ph/glb/potted_plant_02.glb?v=19', 1.15, 3.0, 0.08, 1.6, 0);
+      placeInterior('assets/ph/glb/potted_plant_02.glb?v=19', 1.05, -3.0, 0.08, 1.6, 1.2);
+    } else if (shopType === 'chapel') {
+      placeInterior('assets/ph/glb/marble_bust_01.glb?v=19', 1.45, 0, 1.05, -2.2, 0);
+      var altar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.02, 1.25), m.stone);
+      altar.position.set(0, 0.54, -2.2);
+      g.add(altar);
+      placeInterior('assets/ph/models/brass_candleholders/brass_candleholders.gltf', 0.62, -1.1, 1.05, -2.1, 0);
+      placeInterior('assets/ph/models/brass_candleholders/brass_candleholders.gltf', 0.62, 1.1, 1.05, -2.1, 0);
+      placeInterior('assets/ph/glb/wooden_table_02.glb?v=19', 0.65, -2.3, 0.08, 0.8, 0);
+      placeInterior('assets/ph/glb/wooden_table_02.glb?v=19', 0.65, 2.3, 0.08, 0.8, 0);
+    } else {
+      // Armory / General Store / Angler Shop
+      placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0, 0.08, -1.55, 0);
+      placeInterior('assets/ph/glb/GothicCabinet_01.glb?v=19', 2.25, -3.1, 0.08, -1.7, Math.PI * 0.5);
+      placeInterior('assets/ph/glb/GothicCabinet_01.glb?v=19', 2.25, 3.1, 0.08, -1.7, -Math.PI * 0.5);
+      placeInterior('assets/ph/glb/Barrel_01.glb?v=19', 0.92, -3.1, 0.08, 1.5, 0.2);
+      placeInterior('assets/ph/models/treasure_chest/treasure_chest.gltf', 0.72, 2.9, 0.08, 1.4, -0.6);
+    }
+
+    // Generate rotation-aware U-shaped wall colliders leaving the 2.8m front doorway & interior 100% WALKABLE!
+    var cy = Math.cos(rotY), sy = Math.sin(rotY);
+    function toWorld(lx, lz) {
+      return { x: x + lx * cy + lz * sy, z: z - lx * sy + lz * cy };
+    }
+    var colliders = [];
+    // Back wall
+    for (var bx = -3.8; bx <= 3.81; bx += 1.52) {
+      var bp = toWorld(bx, -D * 0.5 + 0.25);
+      colliders.push({ type: 'circle', x: bp.x, z: bp.z, r: 0.72 });
+    }
+    // Left & Right walls
+    for (var sz = -2.6; sz <= 3.21; sz += 1.45) {
+      var lp = toWorld(-W * 0.5 + 0.25, sz);
+      var rp = toWorld(W * 0.5 - 0.25, sz);
+      colliders.push({ type: 'circle', x: lp.x, z: lp.z, r: 0.70 });
+      colliders.push({ type: 'circle', x: rp.x, z: rp.z, r: 0.70 });
+    }
+    // Front Left & Right wall pillars (leaving [-1.4..+1.4] doorway completely open!)
+    [-3.1, -2.05, 2.05, 3.1].forEach(function (fx) {
+      var fp = toWorld(fx, D * 0.5 - 0.22);
+      colliders.push({ type: 'circle', x: fp.x, z: fp.z, r: 0.62 });
+    });
+
+    var npcWorld = toWorld(0, -2.35);
+    var counterWorld = toWorld(0, -1.1);
+    return {
+      group: g,
+      colliders: colliders,
+      interiorNpcPos: { x: npcWorld.x, z: npcWorld.z, facingYaw: rotY },
+      interactPos: { x: counterWorld.x, z: counterWorld.z }
+    };
+  }
+
   function buildUsableStallMesh(cfg) {
     cfg = cfg || {};
-    var PA = global.PainterlyArt;
-    var tTex = PA && PA.makeTimberTextures ? PA.makeTimberTextures(1, 1) : (PA ? PA.makeBarkTexture('#4d341f') : {});
-    var timberMat = makePainterlyMat({
-      color: 0xffffff,
-      map: tTex.map || null,
-      normalMap: tTex.normalMap || null,
-      roughness: 0.88
-    });
-    var clothColor = cfg.color || '#b83c36';
-    var trimColor = cfg.trim || '#e5c16a';
-    var clothMat = makePainterlyMat({ color: clothColor, roughness: 0.85, side: THREE.DoubleSide });
-    var trimMat = makePainterlyMat({ color: trimColor, roughness: 0.82, side: THREE.DoubleSide });
-    var crateMat = makePainterlyMat({ color: '#8f6942', roughness: 0.9 });
-
     var g = new THREE.Group();
     g.position.set(cfg.x || 0, cfg.y || 0, cfg.z || 0);
     g.rotation.y = cfg.rotY || 0;
 
-    // 4 Corner Posts
-    [[-1.35, -0.8], [1.35, -0.8], [-1.35, 0.8], [1.35, 0.8]].forEach(function (p) {
-      var h = p[1] < 0 ? 2.45 : 2.15;
-      var post = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.14), timberMat);
-      post.position.set(p[0], h * 0.5, p[1]);
-      post.castShadow = true;
-      g.add(post);
+    // Real 3D Market Stall GLB + Poly Haven Barrel & Crate (ZERO raw box-stack stalls!)
+    loadCachedGltf('assets/cc0/village/market_stall.glb', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var st = gltf.scene.clone();
+      normalizeGlbToHeight(st, 2.95, true);
+      st.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.add(st);
     });
-    // Counter Bench
-    var counter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.95, 0.82), timberMat);
-    counter.position.set(0, 0.48, 0.55);
-    counter.castShadow = true; counter.receiveShadow = true;
-    g.add(counter);
-    // Display goods crates / bottles / baskets
-    var crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.48), crateMat);
-    crate.position.set(-0.75, 1.16, 0.55);
-    g.add(crate);
-    var bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.22, 10), trimMat);
-    bowl.position.set(0.15, 1.06, 0.58);
-    g.add(bowl);
-    var vial = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.34, 8), clothMat);
-    vial.position.set(0.75, 1.12, 0.54);
-    g.add(vial);
-
-    // Striped Slanted Canopy Roof
-    for (var s = 0; s < 5; s++) {
-      var seg = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 2.0), s % 2 === 0 ? clothMat : trimMat);
-      seg.position.set(-1.24 + s * 0.62, 2.32, 0);
-      seg.rotation.x = 0.16;
-      seg.castShadow = true;
-      g.add(seg);
+    loadCachedGltf('assets/ph/glb/Barrel_01.glb?v=19', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var bar = gltf.scene.clone();
+      normalizeGlbToHeight(bar, 0.88, true);
+      bar.position.set(-1.55, 0, 0.35);
+      bar.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.add(bar);
+    });
+    // Painted Wooden Store Signboard mounted on the stall fascia
+    if (cfg.name) {
+      var sign = makeShopSignboardMesh(cfg.name.replace(/\s+Stall$/i, ''), 'Tap to Trade', cfg.trim || '#fde047');
+      sign.scale.setScalar(0.72);
+      sign.position.set(0, 2.85, 0.85);
+      g.add(sign);
     }
     return g;
   }
@@ -3225,80 +3439,140 @@
     var PA = global.PainterlyArt;
     var sTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(2, 2) : {};
     var col = colorHex || '#73d4ff';
-    var stoneMat = makePainterlyMat({ color: '#c8d2de', map: sTex.map || null, normalMap: sTex.normalMap || null, roughness: 0.8 });
-    var crystalMat = makePainterlyMat({ color: col, emissive: col, emissiveIntensity: 1.1, roughness: 0.2 });
+    var stoneMat = makePainterlyMat({ color: 0xe6e2da, map: sTex.map || null, normalMap: sTex.normalMap || null, roughness: 0.82 });
 
     var g = new THREE.Group();
     g.position.set(x || 0, y || 0, z || 0);
 
-    var dais = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.85, 0.42, 8), stoneMat);
-    dais.position.y = 0.21;
-    dais.castShadow = true; dais.receiveShadow = true;
-    g.add(dais);
+    // Carved ashlar stone altar steps (extends below y=0 so it never floats on slopes)
+    var step1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 2.8), stoneMat);
+    step1.position.y = -0.25;
+    step1.castShadow = true; step1.receiveShadow = true;
+    var plinth = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.05, 1.35), stoneMat);
+    plinth.position.y = 0.72;
+    plinth.castShadow = true; plinth.receiveShadow = true;
+    g.add(step1, plinth);
 
-    var pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 1.45, 8), stoneMat);
-    pedestal.position.y = 1.12;
-    pedestal.castShadow = true;
-    g.add(pedestal);
-
-    var orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), crystalMat);
-    orb.position.y = 2.38;
-    g.add(orb);
+    // Real Poly Haven Photogrammetry Marble Bust Sanctuary Statue + Brass Candleholders
+    loadCachedGltf('assets/ph/glb/marble_bust_01.glb?v=19', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var bust = gltf.scene.clone();
+      normalizeGlbToHeight(bust, 1.38, true);
+      bust.position.y += 1.24;
+      bust.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.add(bust);
+    });
+    loadCachedGltf('assets/ph/models/brass_candleholders/brass_candleholders.gltf', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      [-0.85, 0.85].forEach(function (cx) {
+        var ch = gltf.scene.clone();
+        normalizeGlbToHeight(ch, 0.56, true);
+        ch.position.set(cx, 0.22, 0.72);
+        ch.traverse(function (n) { if (n.isMesh) { n.castShadow = true; } });
+        g.add(ch);
+      });
+    });
 
     if (PA) {
       var halo = new THREE.Sprite(new THREE.SpriteMaterial({
         map: PA.makeGlowSpriteTexture(col),
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.72,
         depthWrite: false
       }));
-      halo.position.y = 2.38;
-      halo.scale.set(2.4, 2.4, 1);
+      halo.position.y = 2.35;
+      halo.scale.set(2.2, 2.2, 1);
       g.add(halo);
+      g.userData.orb = halo;
     }
-    g.userData.orb = orb;
     return g;
   }
 
-  function buildCampfireHearth(x, y, z) {
-    var stoneMat = makePainterlyMat({ color: '#6b6d70', roughness: 0.94 });
-    var logMat = makePainterlyMat({ color: '#422c1b', roughness: 0.92 });
-    var flameMat = makePainterlyMat({ color: '#ff9c38', emissive: '#ff6414', emissiveIntensity: 1.3, roughness: 0.35, transparent: true, opacity: 0.9 });
+  function buildWaystoneMonument(x, y, z, colorHex) {
+    var PA = global.PainterlyArt;
+    var sTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(2, 2) : {};
+    var col = colorHex || '#38bdf8';
+    var stoneMat = makePainterlyMat({ color: 0xded9cf, map: sTex.map || null, normalMap: sTex.normalMap || null, roughness: 0.85 });
 
     var g = new THREE.Group();
     g.position.set(x || 0, y || 0, z || 0);
 
-    for (var i = 0; i < 8; i++) {
-      var ang = (i / 8) * Math.PI * 2;
-      var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), stoneMat);
-      rock.position.set(Math.cos(ang) * 0.72, 0.14, Math.sin(ang) * 0.72);
-      rock.castShadow = true;
-      g.add(rock);
+    var base = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.0, 2.1), stoneMat);
+    base.position.y = -0.18;
+    base.castShadow = true; base.receiveShadow = true;
+    var column = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.45, 1.15), stoneMat);
+    column.position.y = 1.02;
+    column.castShadow = true; column.receiveShadow = true;
+    var cap = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.24, 1.38), stoneMat);
+    cap.position.y = 1.82;
+    cap.castShadow = true;
+    g.add(base, column, cap);
+
+    // Real Poly Haven Photogrammetry Statue + Iron Lantern Beacon (replaces raw cylinder+torus!)
+    loadCachedGltf('assets/ph/glb/marble_bust_01.glb?v=19', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var bust = gltf.scene.clone();
+      normalizeGlbToHeight(bust, 1.28, true);
+      bust.position.y += 1.94;
+      bust.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.add(bust);
+    });
+    loadCachedGltf('assets/ph/models/lantern/Lantern_01.gltf', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var lt = gltf.scene.clone();
+      normalizeGlbToHeight(lt, 0.58, true);
+      lt.position.set(0, 0.34, 0.78);
+      g.add(lt);
+    });
+    if (PA) {
+      var glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: PA.makeGlowSpriteTexture(col),
+        transparent: true,
+        opacity: 0.58,
+        depthWrite: false
+      }));
+      glow.position.y = 2.85;
+      glow.scale.set(2.0, 2.0, 1);
+      g.add(glow);
     }
-    for (var l = 0; l < 4; l++) {
-      var lg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.05, 6), logMat);
-      lg.rotation.z = Math.PI / 2;
-      lg.rotation.y = (l * Math.PI) / 4;
-      lg.position.y = 0.16;
-      g.add(lg);
-    }
-    var flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 7), flameMat);
-    flame.position.y = 0.62;
-    g.add(flame);
+    return g;
+  }
+
+  function buildCampfireHearth(x, y, z) {
+    var g = new THREE.Group();
+    g.position.set(x || 0, y || 0, z || 0);
+
+    // Real Poly Haven Photogrammetry Stone Fire Pit (replaces raw cone/dodecahedron campfire!)
+    loadCachedGltf('assets/ph/models/stone_fire_pit/stone_fire_pit.gltf', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var pit = gltf.scene.clone();
+      normalizeGlbToHeight(pit, 0.74, true);
+      pit.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.add(pit);
+    });
 
     var PA = global.PainterlyArt;
     if (PA) {
       var glow = new THREE.Sprite(new THREE.SpriteMaterial({
         map: PA.makeGlowSpriteTexture('#ff8b2b'),
         transparent: true,
-        opacity: 0.8,
+        opacity: 0.88,
         depthWrite: false
       }));
-      glow.position.y = 0.75;
-      glow.scale.set(2.2, 2.2, 1);
+      glow.position.y = 0.72;
+      glow.scale.set(2.1, 2.1, 1);
       g.add(glow);
+      var core = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: PA.makeGlowSpriteTexture('#ffe08a'),
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false
+      }));
+      core.position.y = 0.55;
+      core.scale.set(1.05, 1.35, 1);
+      g.add(core);
+      g.userData.flame = core;
     }
-    g.userData.flame = flame;
     return g;
   }
 
@@ -3466,6 +3740,9 @@
     buildDirtRoadRibbon: buildDirtRoadRibbon,
     buildWoodenFence: buildWoodenFence,
     buildCastleCityGroup: buildCastleCityGroup,
+    makeShopSignboardMesh: makeShopSignboardMesh,
+    buildEnterableShopBuilding: buildEnterableShopBuilding,
+    buildWaystoneMonument: buildWaystoneMonument,
     buildUsableStallMesh: buildUsableStallMesh,
     buildFishingSpotGroup: buildFishingSpotGroup,
     buildFarmSoilPlot: buildFarmSoilPlot,
