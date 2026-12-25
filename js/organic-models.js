@@ -1615,36 +1615,36 @@
 
   /* ==================== REAL 3D SKELETAL MONSTER & DRAGON LOADER (30 SCULPTED CC0 GLBs) ==================== */
   var MONSTER_GLB_SPECS = {
-    treant:         { url: 'assets/cc0/monsters/treant.glb?v=16',         height: 2.05, rotY: 0 },
-    wolf:           { url: 'assets/cc0/monsters/wolf.glb?v=16',           height: 1.28, rotY: 0 },
-    boar:           { url: 'assets/cc0/monsters/boar.glb?v=16',           height: 1.22, rotY: 0 },
-    goblin:         { url: 'assets/cc0/monsters/goblin.glb?v=16',         height: 1.56, rotY: 0 },
-    spider:         { url: 'assets/cc0/monsters/spider.glb?v=16',         height: 1.18, rotY: 0 },
-    skeleton:       { url: 'assets/cc0/monsters/skeleton.glb?v=16',       height: 2.05, rotY: 0 },
-    orc:            { url: 'assets/cc0/monsters/orc.glb?v=16',            height: 2.12, rotY: 0 },
-    gargoyle:       { url: 'assets/cc0/monsters/gargoyle.glb?v=16',       height: 2.08, rotY: 0 },
-    golem:          { url: 'assets/cc0/monsters/golem.glb?v=16',          height: 2.28, rotY: 0 },
-    abyssal:        { url: 'assets/cc0/monsters/abyssal.glb?v=16',        height: 2.18, rotY: 0 },
-    wyvern:         { url: 'assets/cc0/monsters/wyvern.glb?v=16',         height: 2.18, rotY: 0 },
-    minotaur:       { url: 'assets/cc0/monsters/minotaur.glb?v=16',       height: 2.26, rotY: 0 },
-    werewolf:       { url: 'assets/cc0/monsters/werewolf.glb?v=16',       height: 2.04, rotY: 0 },
-    chimera:        { url: 'assets/cc0/monsters/chimera.glb?v=16',        height: 2.35, rotY: 0 },
-    troll:          { url: 'assets/cc0/monsters/troll.glb?v=16',          height: 2.24, rotY: 0 },
-    ogre:           { url: 'assets/cc0/monsters/ogre.glb?v=16',           height: 2.32, rotY: 0 },
-    lich:           { url: 'assets/cc0/monsters/lich.glb?v=16',           height: 2.08, rotY: 0 },
-    griffin:        { url: 'assets/cc0/monsters/griffin.glb?v=16',        height: 2.15, rotY: 0 },
-    cerberus:       { url: 'assets/cc0/monsters/cerberus.glb?v=16',       height: 1.65, rotY: 0 },
-    manticore:      { url: 'assets/cc0/monsters/manticore.glb?v=16',      height: 2.18, rotY: 0 },
+    treant:         { url: 'assets/cc0/monsters/treant.glb?v=20',         height: 2.05, rotY: 0 },
+    wolf:           { url: 'assets/cc0/monsters/wolf.glb?v=20',           height: 1.28, rotY: 0 },
+    boar:           { url: 'assets/cc0/monsters/boar.glb?v=20',           height: 1.22, rotY: 0 },
+    goblin:         { url: 'assets/cc0/monsters/goblin.glb?v=20',         height: 1.56, rotY: 0 },
+    spider:         { url: 'assets/cc0/monsters/spider.glb?v=20',         height: 1.18, rotY: 0 },
+    skeleton:       { url: 'assets/cc0/monsters/skeleton.glb?v=20',       height: 2.05, rotY: 0 },
+    orc:            { url: 'assets/cc0/monsters/orc.glb?v=20',            height: 2.12, rotY: 0 },
+    gargoyle:       { url: 'assets/cc0/monsters/gargoyle.glb?v=20',       height: 2.08, rotY: 0 },
+    golem:          { url: 'assets/cc0/monsters/golem.glb?v=20',          height: 2.28, rotY: 0 },
+    abyssal:        { url: 'assets/cc0/monsters/abyssal.glb?v=20',        height: 2.18, rotY: 0 },
+    wyvern:         { url: 'assets/cc0/monsters/wyvern.glb?v=20',         height: 2.18, rotY: 0 },
+    minotaur:       { url: 'assets/cc0/monsters/minotaur.glb?v=20',       height: 2.26, rotY: 0 },
+    werewolf:       { url: 'assets/cc0/monsters/werewolf.glb?v=20',       height: 2.04, rotY: 0 },
+    chimera:        { url: 'assets/cc0/monsters/chimera.glb?v=20',        height: 2.35, rotY: 0 },
+    troll:          { url: 'assets/cc0/monsters/troll.glb?v=20',          height: 2.24, rotY: 0 },
+    ogre:           { url: 'assets/cc0/monsters/ogre.glb?v=20',           height: 2.32, rotY: 0 },
+    lich:           { url: 'assets/cc0/monsters/lich.glb?v=20',           height: 2.08, rotY: 0 },
+    griffin:        { url: 'assets/cc0/monsters/griffin.glb?v=20',        height: 2.15, rotY: 0 },
+    cerberus:       { url: 'assets/cc0/monsters/cerberus.glb?v=20',       height: 1.65, rotY: 0 },
+    manticore:      { url: 'assets/cc0/monsters/manticore.glb?v=20',      height: 2.18, rotY: 0 },
     mimic:          { url: 'assets/cc0/monsters/mimic.glb?v=17',          height: 1.52, rotY: 0 },
-    dragon_emerald: { url: 'assets/cc0/monsters/dragon_emerald.glb?v=16', height: 2.38, rotY: 0, isDragon: true },
-    dragon_crimson: { url: 'assets/cc0/monsters/dragon_crimson.glb?v=16', height: 2.52, rotY: 0, isDragon: true },
-    dragon_frost:   { url: 'assets/cc0/monsters/dragon_frost.glb?v=16',   height: 2.48, rotY: 0, isDragon: true },
-    dragon_storm:   { url: 'assets/cc0/monsters/dragon_storm.glb?v=16',   height: 2.48, rotY: 0, isDragon: true },
-    dragon_venom:   { url: 'assets/cc0/monsters/dragon_venom.glb?v=16',   height: 2.36, rotY: 0, isDragon: true },
-    dragon_solar:   { url: 'assets/cc0/monsters/dragon_solar.glb?v=16',   height: 2.58, rotY: 0, isDragon: true },
-    dragon_shadow:  { url: 'assets/cc0/monsters/dragon_shadow.glb?v=16',  height: 2.56, rotY: 0, isDragon: true },
-    dragon_undead:  { url: 'assets/cc0/monsters/dragon_undead.glb?v=16',  height: 2.60, rotY: 0, isDragon: true },
-    dragon_elder:   { url: 'assets/cc0/monsters/dragon_elder.glb?v=16',   height: 2.88, rotY: 0, isDragon: true }
+    dragon_emerald: { url: 'assets/cc0/monsters/dragon_emerald.glb?v=20', height: 2.38, rotY: 0, isDragon: true },
+    dragon_crimson: { url: 'assets/cc0/monsters/dragon_crimson.glb?v=20', height: 2.52, rotY: 0, isDragon: true },
+    dragon_frost:   { url: 'assets/cc0/monsters/dragon_frost.glb?v=20',   height: 2.48, rotY: 0, isDragon: true },
+    dragon_storm:   { url: 'assets/cc0/monsters/dragon_storm.glb?v=20',   height: 2.48, rotY: 0, isDragon: true },
+    dragon_venom:   { url: 'assets/cc0/monsters/dragon_venom.glb?v=20',   height: 2.36, rotY: 0, isDragon: true },
+    dragon_solar:   { url: 'assets/cc0/monsters/dragon_solar.glb?v=20',   height: 2.58, rotY: 0, isDragon: true },
+    dragon_shadow:  { url: 'assets/cc0/monsters/dragon_shadow.glb?v=20',  height: 2.56, rotY: 0, isDragon: true },
+    dragon_undead:  { url: 'assets/cc0/monsters/dragon_undead.glb?v=20',  height: 2.60, rotY: 0, isDragon: true },
+    dragon_elder:   { url: 'assets/cc0/monsters/dragon_elder.glb?v=20',   height: 2.88, rotY: 0, isDragon: true }
   };
 
   function normalizeGlbToHeight(root, targetHeight, groundOnY0) {
@@ -2457,6 +2457,28 @@
         [-9.55, -2.2, 0.7, 1.0], [10.3, -2.2, 0.2, 1.0]
       ], false);
 
+      // Chunk 1 4K Poly Haven Medieval Village Street Lamps, Barrel Clusters, Market Baskets & Tavern Jugs
+      placeGroundedProp('assets/ph/glb/street_lamp_01.glb?v=20', 3.65, [
+        [-6.5, 6.2, 0.2, 1.0], [6.5, 6.2, -0.2, 1.0],
+        [-15.2, -4.5, 0.8, 1.0], [15.2, -4.5, -0.8, 1.0],
+        [-13.5, 17.5, 0.4, 1.0], [13.5, 17.5, -0.4, 1.0],
+        [-2.8, -22.5, 0.0, 1.0], [2.8, -22.5, 0.0, 1.0]
+      ], true);
+      placeGroundedProp('assets/ph/glb/wooden_barrels_01.glb?v=20', 1.15, [
+        [-17.2, 5.2, 0.4, 1.0], [17.4, 4.8, -0.5, 1.0],
+        [15.8, -11.5, 1.1, 0.95], [-16.0, -13.2, 0.2, 1.0]
+      ], true);
+      placeGroundedProp('assets/ph/glb/wicker_basket_01.glb?v=20', 0.62, [
+        [7.6, -2.1, 0.3, 1.0], [-7.9, -1.8, -0.4, 0.95],
+        [-15.4, 3.6, 0.6, 1.0], [16.2, -2.4, -0.7, 0.92]
+      ], false);
+      placeGroundedProp('assets/ph/glb/wooden_lantern_01.glb?v=20', 0.56, [
+        [-4.2, 2.2, 0.1, 1.0], [4.2, 2.2, -0.1, 1.0]
+      ], false);
+      placeGroundedProp('assets/ph/glb/jug_01.glb?v=20', 0.36, [
+        [-9.1, -2.35, 0.2, 1.0], [9.2, -2.6, 0.8, 1.0]
+      ], false);
+
       if (lanternPosts && lanternPosts.length) {
         loadCachedGltf('assets/ph/models/lantern/Lantern_01.gltf', function (gltf) {
           if (!worldGroup.parent || !gltf || !gltf.scene) return;
@@ -2792,6 +2814,14 @@
       }
       var gDoor = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.5, 0.28), m.timber);
       gDoor.position.set(0, 1.85, 2.52);
+      loadCachedGltf('assets/ph/glb/large_castle_door.glb?v=20', function (gltf) {
+        if (!g.parent || !gltf || !gltf.scene) return;
+        var dr = gltf.scene.clone();
+        normalizeGlbToHeight(dr, 2.65, true);
+        dr.position.set(0, 0.62, 2.62);
+        dr.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        g.add(dr);
+      });
       var bL = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 2.1), m.banner);
       bL.position.set(-2.15, 3.25, 2.56);
       var bR = bL.clone(); bR.position.x = 2.15;
@@ -2820,6 +2850,14 @@
       roseWin.position.set(0, 4.65, 4.14);
       var cDoor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.6, 0.28), m.timber);
       cDoor.position.set(0, 1.9, 4.14);
+      loadCachedGltf('assets/ph/glb/large_castle_door.glb?v=20', function (gltf) {
+        if (!g.parent || !gltf || !gltf.scene) return;
+        var dr = gltf.scene.clone();
+        normalizeGlbToHeight(dr, 2.8, true);
+        dr.position.set(0, 0.62, 4.24);
+        dr.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        g.add(dr);
+      });
       g.add(belfry, spire, roseWin, cDoor);
       return g;
     }
@@ -3046,7 +3084,15 @@
       g.add(statue);
     });
 
-    // Flank Citadel Keep entrance with Poly Haven brass candleholders
+    // Flank Citadel Keep entrance with Poly Haven brass candleholders + 4K Iron-Studded Castle Door
+    loadCachedGltf('assets/ph/glb/large_castle_door.glb?v=20', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      var cDoor = gltf.scene.clone();
+      normalizeGlbToHeight(cDoor, 4.15, true);
+      cDoor.position.set(0, 0.04, -6.38);
+      cDoor.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.add(cDoor);
+    });
     loadCachedGltf('assets/ph/models/brass_candleholders/brass_candleholders.gltf', function (gltf) {
       if (!g.parent || !gltf || !gltf.scene) return;
       [-2.35, 2.35].forEach(function (cx) {
@@ -3057,6 +3103,40 @@
         normalizeGlbToHeight(ch, 0.62, true);
         ch.position.set(cx, 1.05, -5.85);
         g.add(ch);
+      });
+    });
+
+    // 4K Poly Haven Fortress Cannons flanking Gatehouse & Citadel Courtyard + Street Lamps & Barrels
+    loadCachedGltf('assets/ph/glb/cannon_01.glb?v=20', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      [[-8.2, 16.5, 0], [8.2, 16.5, 0], [-9.2, -5.8, 0.25], [9.2, -5.8, -0.25]].forEach(function (pt) {
+        var can = gltf.scene.clone();
+        normalizeGlbToHeight(can, 1.48, true);
+        can.position.set(pt[0], 0.04, pt[1]);
+        can.rotation.y = pt[2];
+        can.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        g.add(can);
+      });
+    });
+    loadCachedGltf('assets/ph/glb/street_lamp_01.glb?v=20', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      [[-6.8, 12.2], [6.8, 12.2], [-7.5, -2.5], [7.5, -2.5]].forEach(function (pt) {
+        var lp = gltf.scene.clone();
+        normalizeGlbToHeight(lp, 3.85, true);
+        lp.position.set(pt[0], 0.04, pt[1]);
+        lp.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        g.add(lp);
+      });
+    });
+    loadCachedGltf('assets/ph/glb/wooden_barrels_01.glb?v=20', function (gltf) {
+      if (!g.parent || !gltf || !gltf.scene) return;
+      [[-15.2, -5.5, 0.4], [15.4, 5.2, -0.5]].forEach(function (pt) {
+        var br = gltf.scene.clone();
+        normalizeGlbToHeight(br, 1.18, true);
+        br.position.set(pt[0], 0.04, pt[1]);
+        br.rotation.y = pt[2];
+        br.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        g.add(br);
       });
     });
 
@@ -3222,35 +3302,49 @@
       });
     };
 
-    // Hanging Poly Haven Lantern inside ceiling + warm interior glow sprite
-    placeInterior('assets/ph/models/lantern/Lantern_01.gltf', 0.65, 0, H - 0.92, 0.4, 0);
+    // 4K Poly Haven Gothic Chandelier inside ceiling + exterior medieval wooden door lantern + warm glow
+    placeInterior('assets/ph/glb/Chandelier_02.glb?v=20', 0.92, 0, H - 0.96, 0.35, 0);
+    placeInterior('assets/ph/glb/wooden_lantern_01.glb?v=20', 0.48, -1.78, 2.38, D * 0.5 + 0.14, 0);
+    placeInterior('assets/ph/glb/wooden_lantern_01.glb?v=20', 0.48, 1.78, 2.38, D * 0.5 + 0.14, 0);
     var PA = global.PainterlyArt;
     if (PA) {
-      var lGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: PA.makeGlowSpriteTexture('#ffd98a'), transparent: true, opacity: 0.65, depthWrite: false }));
-      lGlow.position.set(0, H - 0.75, 0.4);
-      lGlow.scale.set(2.4, 2.4, 1);
+      var lGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: PA.makeGlowSpriteTexture('#ffd98a'), transparent: true, opacity: 0.68, depthWrite: false }));
+      lGlow.position.set(0, H - 0.75, 0.35);
+      lGlow.scale.set(2.6, 2.6, 1);
       g.add(lGlow);
     }
 
     if (shopType === 'blacksmith') {
       placeInterior('assets/cc0/village/anvil.glb', 0.96, -1.9, 0.08, 0.5, 0.4);
+      placeInterior('assets/ph/glb/wooden_hammer_01.glb?v=20', 0.46, -1.65, 1.02, 0.52, 0.7);
+      placeInterior('assets/ph/glb/antique_katana_01.glb?v=20', 1.12, 0.55, 1.12, -1.5, 1.57);
       placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0.6, 0.08, -1.5, 0);
-      placeInterior('assets/ph/glb/Barrel_01.glb?v=19', 0.92, 3.1, 0.08, -2.3, 0.2);
-      placeInterior('assets/ph/models/wooden_crate_01/wooden_crate_01.gltf', 0.78, -3.0, 0.08, -2.3, 0.3);
+      placeInterior('assets/ph/glb/wooden_display_shelves_01.glb?v=20', 1.95, -3.15, 0.08, -1.55, Math.PI * 0.5);
+      placeInterior('assets/ph/glb/wooden_barrels_01.glb?v=20', 1.02, 3.05, 0.08, -2.15, 0.2);
+      placeInterior('assets/ph/glb/wooden_stool_02.glb?v=20', 0.58, -2.5, 0.08, 1.35, 0.3);
       var hearthEmber = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 1.0), m.ember);
       hearthEmber.position.set(2.6, 0.85, -2.4);
       g.add(hearthEmber);
     } else if (shopType === 'tavern') {
       placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0, 0.08, -1.55, 0);
       placeInterior('assets/ph/glb/wine_bottles_01.glb?v=19', 0.42, 0.55, 1.12, -1.55, 0.2);
-      placeInterior('assets/ph/glb/Barrel_01.glb?v=19', 0.96, -3.1, 0.08, -2.2, 0.4);
+      placeInterior('assets/ph/glb/jug_01.glb?v=20', 0.36, -0.45, 1.12, -1.55, -0.3);
+      placeInterior('assets/ph/glb/wooden_barrels_01.glb?v=20', 1.05, -3.05, 0.08, -2.1, 0.4);
       placeInterior('assets/ph/glb/Barrel_01.glb?v=19', 0.92, 3.1, 0.08, -2.2, -0.3);
-      placeInterior('assets/ph/glb/round_wooden_table_01.glb?v=19', 0.85, -2.4, 0.08, 1.1, 0);
-      placeInterior('assets/ph/glb/wooden_table_02.glb?v=19', 0.85, 2.4, 0.08, 1.1, 0.3);
+      placeInterior('assets/ph/glb/round_wooden_table_01.glb?v=19', 0.85, -2.35, 0.08, 1.1, 0);
+      placeInterior('assets/ph/glb/wooden_bowl_01.glb?v=20', 0.22, -2.35, 0.93, 1.1, 0.2);
+      placeInterior('assets/ph/glb/wooden_stool_02.glb?v=20', 0.58, -1.35, 0.08, 1.15, 0.1);
+      placeInterior('assets/ph/glb/wooden_table_02.glb?v=19', 0.85, 2.35, 0.08, 1.1, 0.3);
+      placeInterior('assets/ph/glb/jug_01.glb?v=20', 0.34, 2.35, 0.93, 1.1, 0.5);
+      placeInterior('assets/ph/glb/wooden_stool_02.glb?v=20', 0.58, 1.35, 0.08, 1.15, -0.2);
     } else if (shopType === 'apothecary') {
       placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0, 0.08, -1.55, 0);
       placeInterior('assets/ph/glb/GothicCabinet_01.glb?v=19', 2.25, -3.1, 0.08, -1.8, Math.PI * 0.5);
+      placeInterior('assets/ph/glb/wooden_display_shelves_01.glb?v=20', 1.95, 3.1, 0.08, -1.75, -Math.PI * 0.5);
       placeInterior('assets/ph/glb/wine_bottles_01.glb?v=19', 0.40, -0.35, 1.12, -1.55, 0);
+      placeInterior('assets/ph/glb/wooden_bowl_01.glb?v=20', 0.22, 0.45, 1.12, -1.55, 0.4);
+      placeInterior('assets/ph/glb/wicker_basket_01.glb?v=20', 0.62, -2.85, 0.08, 0.45, 0.3);
+      placeInterior('assets/ph/glb/jug_01.glb?v=20', 0.36, 2.75, 0.08, 0.55, -0.2);
       placeInterior('assets/ph/glb/potted_plant_02.glb?v=19', 1.15, 3.0, 0.08, 1.6, 0);
       placeInterior('assets/ph/glb/potted_plant_02.glb?v=19', 1.05, -3.0, 0.08, 1.6, 1.2);
     } else if (shopType === 'chapel') {
@@ -3262,12 +3356,19 @@
       placeInterior('assets/ph/models/brass_candleholders/brass_candleholders.gltf', 0.62, 1.1, 1.05, -2.1, 0);
       placeInterior('assets/ph/glb/wooden_table_02.glb?v=19', 0.65, -2.3, 0.08, 0.8, 0);
       placeInterior('assets/ph/glb/wooden_table_02.glb?v=19', 0.65, 2.3, 0.08, 0.8, 0);
+      placeInterior('assets/ph/glb/wooden_stool_02.glb?v=20', 0.56, -1.35, 0.08, 0.9, 0);
+      placeInterior('assets/ph/glb/wooden_stool_02.glb?v=20', 0.56, 1.35, 0.08, 0.9, 0);
     } else {
       // Armory / General Store / Angler Shop
       placeInterior('assets/ph/glb/GothicCommode_01.glb?v=19', 1.05, 0, 0.08, -1.55, 0);
-      placeInterior('assets/ph/glb/GothicCabinet_01.glb?v=19', 2.25, -3.1, 0.08, -1.7, Math.PI * 0.5);
+      placeInterior('assets/ph/glb/antique_katana_01.glb?v=20', 1.08, 0.45, 1.12, -1.52, 1.57);
+      placeInterior('assets/ph/glb/wooden_hammer_01.glb?v=20', 0.42, -0.52, 1.12, -1.52, 0.5);
+      placeInterior('assets/ph/glb/wooden_display_shelves_01.glb?v=20', 1.98, -3.1, 0.08, -1.7, Math.PI * 0.5);
       placeInterior('assets/ph/glb/GothicCabinet_01.glb?v=19', 2.25, 3.1, 0.08, -1.7, -Math.PI * 0.5);
-      placeInterior('assets/ph/glb/Barrel_01.glb?v=19', 0.92, -3.1, 0.08, 1.5, 0.2);
+      placeInterior('assets/ph/glb/wooden_barrels_01.glb?v=20', 1.02, -3.05, 0.08, 1.45, 0.2);
+      placeInterior('assets/ph/glb/wicker_basket_01.glb?v=20', 0.62, -2.15, 0.08, 1.65, 0.5);
+      placeInterior('assets/ph/glb/wooden_bowl_01.glb?v=20', 0.22, 0.0, 1.12, -1.52, 0);
+      placeInterior('assets/ph/glb/jug_01.glb?v=20', 0.34, 2.35, 0.08, 0.35, -0.4);
       placeInterior('assets/ph/models/treasure_chest/treasure_chest.gltf', 0.72, 2.9, 0.08, 1.4, -0.6);
     }
 
@@ -3311,7 +3412,7 @@
     g.position.set(cfg.x || 0, cfg.y || 0, cfg.z || 0);
     g.rotation.y = cfg.rotY || 0;
 
-    // Real 3D Market Stall GLB + Poly Haven Barrel & Crate (ZERO raw box-stack stalls!)
+    // Real 3D Market Stall GLB + 4K Poly Haven Barrels, Wicker Basket & Wooden Lantern
     loadCachedGltf('assets/cc0/village/market_stall.glb', function (gltf) {
       if (!gltf || !gltf.scene) return;
       var st = gltf.scene.clone();
@@ -3319,13 +3420,28 @@
       st.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
       g.add(st);
     });
-    loadCachedGltf('assets/ph/glb/Barrel_01.glb?v=19', function (gltf) {
+    loadCachedGltf('assets/ph/glb/wooden_barrels_01.glb?v=20', function (gltf) {
       if (!gltf || !gltf.scene) return;
       var bar = gltf.scene.clone();
-      normalizeGlbToHeight(bar, 0.88, true);
-      bar.position.set(-1.55, 0, 0.35);
+      normalizeGlbToHeight(bar, 0.96, true);
+      bar.position.set(-1.62, 0, 0.32);
       bar.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
       g.add(bar);
+    });
+    loadCachedGltf('assets/ph/glb/wicker_basket_01.glb?v=20', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var bsk = gltf.scene.clone();
+      normalizeGlbToHeight(bsk, 0.58, true);
+      bsk.position.set(1.52, 0, 0.35);
+      bsk.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.add(bsk);
+    });
+    loadCachedGltf('assets/ph/glb/wooden_lantern_01.glb?v=20', function (gltf) {
+      if (!gltf || !gltf.scene) return;
+      var lnt = gltf.scene.clone();
+      normalizeGlbToHeight(lnt, 0.44, true);
+      lnt.position.set(1.18, 2.25, 0.72);
+      g.add(lnt);
     });
     // Painted Wooden Store Signboard mounted on the stall fascia
     if (cfg.name) {

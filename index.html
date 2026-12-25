@@ -34,10 +34,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=19" defer></script>
+  <script src="js/GLTFLoader.js?v=20" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=19">
+  <link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -508,18 +508,26 @@
       function mountPanel() {
         if (net.panelEl || !document.body) return;
         var wrap = document.createElement('div');
-        wrap.style.cssText = 'position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:calc(6px + env(safe-area-inset-right,0px));z-index:80;font-family:system-ui,sans-serif;font-size:12px;color:#fff;';
+        wrap.id = 'coop-wrap';
+        wrap.style.cssText = 'position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:calc(46px + env(safe-area-inset-right,0px));z-index:80;font-family:system-ui,sans-serif;font-size:12px;color:#fff;display:flex;flex-direction:column;align-items:flex-end;gap:4px;';
         var toggle = document.createElement('button');
         toggle.type = 'button';
-        toggle.style.cssText = 'background:rgba(16,20,34,.9);border:2px solid rgba(255,240,210,.32);color:#fff;border-radius:9px;padding:5px 8px;font-size:11px;font-weight:800;cursor:pointer;touch-action:manipulation;';
+        toggle.id = 'btn-coop';
+        toggle.style.cssText = 'background:rgba(16,20,34,.92);border:2px solid rgba(255,240,210,.36);color:#fff;border-radius:9px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;';
         toggle.textContent = 'Co-op ';
         var badge = document.createElement('span');
         badge.setAttribute('data-coop-count', '');
         badge.textContent = '1';
         toggle.appendChild(badge);
 
+        var coordsPill = document.createElement('div');
+        coordsPill.id = 'hud-coords';
+        coordsPill.title = 'Current World Coordinates (X, Z)';
+        coordsPill.style.cssText = 'background:rgba(14,18,30,.86);border:1.5px solid rgba(232,198,128,.38);color:#fde68a;border-radius:8px;padding:2px 7px;font-size:10px;font-weight:800;letter-spacing:0.02em;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);';
+        coordsPill.textContent = '📍 X: 0, Z: 8';
+
         var box = document.createElement('div');
-        box.style.cssText = 'display:none;margin-top:6px;width:210px;background:rgba(14,18,30,.96);border:2px solid rgba(255,224,107,.45);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);';
+        box.style.cssText = 'display:none;margin-top:2px;width:210px;background:rgba(14,18,30,.96);border:2px solid rgba(255,224,107,.45);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);';
 
         var nameIn = document.createElement('input');
         nameIn.placeholder = 'Your name'; nameIn.value = net.playerName; nameIn.maxLength = 20;
@@ -557,7 +565,7 @@
 
         toggle.onclick = function () { box.style.display = box.style.display === 'none' ? 'block' : 'none'; };
         box.appendChild(nameIn); box.appendChild(hostBtn); box.appendChild(joinRow); box.appendChild(leaveBtn); box.appendChild(status); box.appendChild(ul);
-        wrap.appendChild(toggle); wrap.appendChild(box); document.body.appendChild(wrap);
+        wrap.appendChild(toggle); wrap.appendChild(coordsPill); wrap.appendChild(box); document.body.appendChild(wrap);
         net.panelEl = wrap;
       }
 
@@ -579,10 +587,10 @@
   </script>
 
   <!-- World Streaming, RPG Progression, Painterly PBR & 3D Models + Main Game Script (ZERO top-level THREE. calls!) -->
-  <script src="js/painterly-textures.js?v=19" defer></script>
-  <script src="js/organic-models.js?v=19" defer></script>
-  <script src="js/world-engine.js?v=19" defer></script>
-  <script src="js/rpg-systems.js?v=19" defer></script>
-  <script src="js/main.js?v=19" defer></script>
+  <script src="js/painterly-textures.js?v=20" defer></script>
+  <script src="js/organic-models.js?v=20" defer></script>
+  <script src="js/world-engine.js?v=20" defer></script>
+  <script src="js/rpg-systems.js?v=20" defer></script>
+  <script src="js/main.js?v=20" defer></script>
 </body>
 </html>

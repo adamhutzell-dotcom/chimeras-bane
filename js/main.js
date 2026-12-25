@@ -369,6 +369,7 @@
     var talentResetConfirmUntil = 0;
     var activeModal = null;
     var activeModalTab = null;
+    var modalOpenedAt = 0;
 
     /* Three.js globals initialized only inside initScene() */
     var scene = null, camera = null, renderer = null, toonGrad = null, inkMat = null;
@@ -1612,7 +1613,8 @@
         lootHighlights.push('+' + matAmt + ' ' + (mObj ? mObj.name : matId));
       }
 
-      // Guaranteed 1 Regular Drop Table item: Species Part, Smeltable Bar, Elemental Rune, Seed, Herb, or Bait/Oil
+      // Guaranteed 1 Regular Drop Table item — physically dropped on the ground so 100% of monsters visibly drop real loot!
+      var groundBundle = [];
       var cat = RS.MONSTER_LOOT_CATALOG || [];
       var sigMap = {
         wolf: 'ml_wolf_pelt', werewolf: 'ml_wolf_pelt', boar: 'ml_boar_tusk',
@@ -1628,33 +1630,32 @@
       var regRoll = Math.random();
       if (regRoll < 0.34 && sigMap[arch]) {
         var sid = sigMap[arch];
-        state.lootBag[sid] = (state.lootBag[sid] || 0) + (def.namedBoss ? 2 : 1);
+        var sQty = def.namedBoss ? 2 : 1;
         var sObj = cat.find(function (x) { return x.id === sid; });
-        if (sObj) lootHighlights.push(sObj.icon + ' ' + sObj.name);
+        var sRarity = sObj && sObj.tier >= 4 ? 'epic' : (sObj && sObj.tier >= 2 ? 'uncommon' : 'common');
+        groundBundle.push({ kind: 'lootBag', itemId: sid, qty: sQty, rarity: sRarity, name: (sObj ? (sObj.icon + ' ' + sObj.name) : sid) + (sQty > 1 ? (' x' + sQty) : '') });
       } else if (regRoll < 0.56) {
-        // Metal Bar or Coal
         var barPool = r >= 6 ? ['ml_bar_iron', 'ml_bar_mithril', 'ml_bar_adamant'] : (r >= 3 ? ['ml_bar_bronze', 'ml_bar_iron', 'ml_bar_silver', 'ml_coal_lump'] : ['ml_bar_copper', 'ml_bar_bronze', 'ml_coal_lump']);
         var bPick = barPool[Math.floor(Math.random() * barPool.length)];
-        state.lootBag[bPick] = (state.lootBag[bPick] || 0) + 1;
         var bObj = cat.find(function (x) { return x.id === bPick; });
-        if (bObj) lootHighlights.push(bObj.icon + ' ' + bObj.name);
+        groundBundle.push({ kind: 'lootBag', itemId: bPick, qty: 1, rarity: (bObj && bObj.tier >= 3) ? 'rare' : 'common', name: bObj ? (bObj.icon + ' ' + bObj.name) : bPick });
       } else if (regRoll < 0.74) {
-        // Elemental / Arcane Rune or Gathering Oil/Bait
         var runePool = r >= 4 ? ['ml_rune_storm', 'ml_rune_nature', 'ml_rune_soul', 'ml_rune_chaos', 'ml_miner_oil', 'ml_wood_resin'] : ['ml_rune_ember', 'ml_rune_frost', 'ml_angler_bait', 'ml_feather_pack', 'ml_whetstone', 'ml_ironbark'];
         var rPick = runePool[Math.floor(Math.random() * runePool.length)];
-        state.lootBag[rPick] = (state.lootBag[rPick] || 0) + 1;
         var rObj = cat.find(function (x) { return x.id === rPick; });
-        if (rObj) lootHighlights.push(rObj.icon + ' ' + rObj.name);
+        groundBundle.push({ kind: 'lootBag', itemId: rPick, qty: 1, rarity: (rObj && rObj.tier >= 3) ? 'rare' : 'uncommon', name: rObj ? (rObj.icon + ' ' + rObj.name) : rPick });
       } else if (regRoll < 0.88 && RS.SEEDS && RS.SEEDS.length) {
         var maxIdx = Math.min(RS.SEEDS.length - 1, Math.floor((r + 2) * 0.85));
         var sdPick = RS.SEEDS[Math.floor(Math.random() * (maxIdx + 1))];
-        state.seeds[sdPick.id] = (state.seeds[sdPick.id] || 0) + (def.boss ? 2 : 1);
-        lootHighlights.push('🌱 ' + sdPick.name);
+        var sdQty = def.boss ? 2 : 1;
+        groundBundle.push({ kind: 'seed', itemId: sdPick.id, qty: sdQty, rarity: 'common', name: '🌱 ' + sdPick.name + (sdQty > 1 ? (' x' + sdQty) : '') });
       } else if (RS.HERBS && RS.HERBS.length) {
         var hMax = Math.min(RS.HERBS.length - 1, Math.floor((r + 2) * 0.8));
         var hPick = RS.HERBS[Math.floor(Math.random() * (hMax + 1))];
-        state.herbs[hPick.id] = (state.herbs[hPick.id] || 0) + (def.boss ? 2 : 1);
-        lootHighlights.push('🌿 ' + hPick.name);
+        var hQty = def.boss ? 2 : 1;
+        groundBundle.push({ kind: 'herb', itemId: hPick.id, qty: hQty, rarity: 'common', name: '🌿 ' + hPick.name + (hQty > 1 ? (' x' + hQty) : '') });
+      } else {
+        groundBundle.push({ kind: 'lootBag', itemId: 'ml_coin_pouch', qty: 1, rarity: 'common', name: '👛 Raider Coin Pouch' });
       }
 
       // ---- TABLE 2: 2-STAGE RARE DROP TABLE (RDT: Access % -> Weighted Item Roll %) ----
@@ -1664,7 +1665,12 @@
         if (Math.random() < rdtAccessChance) {
           var rdtHit = RS.rollRareDropTableEntry(r, !!(def.boss || def.namedBoss));
           if (rdtHit && rdtHit.id) {
-            state.lootBag[rdtHit.id] = (state.lootBag[rdtHit.id] || 0) + (rdtHit.qty || 1);
+            var rdtCat = cat.find(function (x) { return x.id === rdtHit.id; });
+            var rdtRar = (rdtCat && rdtCat.tier >= 5) ? 'mythic' : ((rdtCat && rdtCat.tier >= 4) ? 'legendary' : ((rdtCat && rdtCat.tier >= 3) ? 'epic' : 'rare'));
+            groundBundle.push({
+              kind: 'lootBag', itemId: rdtHit.id, qty: rdtHit.qty || 1, rarity: rdtRar,
+              name: '💎 ' + rdtHit.icon + ' ' + rdtHit.name + (rdtHit.qty > 1 ? (' x' + rdtHit.qty) : '')
+            });
             var rdtStr = '💎 RARE DROP TABLE: ' + rdtHit.icon + ' ' + rdtHit.name + (rdtHit.qty > 1 ? (' x' + rdtHit.qty) : '') + '!';
             showToast(rdtStr, 3400);
             spawnFloatText('💎 RDT: ' + rdtHit.name + '!', '#38bdf8', window.innerWidth * 0.5, window.innerHeight * 0.29);
@@ -1705,6 +1711,7 @@
       if (lootHighlights.length) {
         spawnFloatText(lootHighlights.slice(0, 2).join(' · '), '#7ef7a5', window.innerWidth * 0.5, window.innerHeight * 0.34);
       }
+      return groundBundle;
     }
 
     /* Two-Stage Post-Kill Soul Capture:
@@ -1868,7 +1875,11 @@
       }
 
       // Tables 1, 2 & 4 (Regular Drop, 2-Stage Rare Drop Table, Ultra-Rare Companion Pet)
-      grantMonsterMaterialDrops(m.def);
+      // 100% of slain monsters physically drop at least 1 glowing ground item!
+      var guaranteedDrops = grantMonsterMaterialDrops(m.def) || [];
+      for (var gi = 0; gi < guaranteedDrops.length; gi++) {
+        spawnGroundLoot(guaranteedDrops[gi], m.group.position.x + (gi - 0.3) * 0.75, m.group.position.z + (gi % 2 === 0 ? 0.35 : -0.4));
+      }
       spawnPostKillSoulOpportunity(m.def, m.group.position.x, m.group.position.z);
 
       if (m.raidGateId && activeRaid && activeRaid.id === m.raidGateId) {
@@ -1909,15 +1920,15 @@
                     : clamp(0.05 * luckM * nightEqM, 0.04, 0.12))));
       if (Math.random() < eqChance) {
         var it = rollLootDrop(m.def, { forceGear: true });
-        if (it) spawnGroundLoot(it, m.group.position.x + (Math.random() - 0.5) * 0.9, m.group.position.z + (Math.random() - 0.5) * 0.9);
+        if (it) spawnGroundLoot(it, m.group.position.x + 0.85, m.group.position.z + (Math.random() - 0.5) * 0.7);
         // Named Bosses get a secondary 22% chance at a 2nd equipment piece!
         if (m.def.namedBoss && Math.random() < 0.22) {
           var it2 = rollLootDrop(m.def, { forceGear: true });
-          if (it2) spawnGroundLoot(it2, m.group.position.x + 0.9, m.group.position.z - 0.6);
+          if (it2) spawnGroundLoot(it2, m.group.position.x + 1.25, m.group.position.z - 0.6);
         }
       }
       if ((m.def.boss && Math.random() < 0.55) || (!m.def.boss && Math.random() < 0.10)) {
-        spawnGroundLoot({ kind: 'potion', name: 'Health Potion', rarity: m.def.boss ? 'rare' : 'uncommon', count: m.def.namedBoss ? 2 : 1 }, m.group.position.x - 0.5, m.group.position.z + 0.4);
+        spawnGroundLoot({ kind: 'potion', name: 'Health Potion', rarity: m.def.boss ? 'rare' : 'uncommon', count: m.def.namedBoss ? 2 : 1 }, m.group.position.x - 0.75, m.group.position.z + 0.55);
       }
       saveGame();
       updateHUD();
@@ -2257,12 +2268,30 @@
 
     function collectLootDrop(drop) {
       if (!drop) return;
-      if (drop.item.kind === 'potion') {
-        state.potions += drop.item.count || 1;
-        showToast('Picked up +' + (drop.item.count || 1) + ' Health Potion');
+      var it = drop.item || {};
+      var qty = it.qty || it.count || 1;
+      if (it.kind === 'potion') {
+        state.potions += qty;
+        showToast('Picked up +' + qty + ' Health Potion');
+      } else if (it.kind === 'lootBag' && it.itemId) {
+        if (!state.lootBag) state.lootBag = {};
+        state.lootBag[it.itemId] = (state.lootBag[it.itemId] || 0) + qty;
+        showToast('Picked up ' + it.name + (qty > 1 ? (' x' + qty) : '') + ' (Bag)!');
+      } else if (it.kind === 'mat' && it.itemId) {
+        if (!state.upgradeMats) state.upgradeMats = {};
+        state.upgradeMats[it.itemId] = (state.upgradeMats[it.itemId] || 0) + qty;
+        showToast('Picked up +' + qty + ' ' + it.name + ' (Bag)!');
+      } else if (it.kind === 'seed' && it.itemId) {
+        if (!state.seeds) state.seeds = {};
+        state.seeds[it.itemId] = (state.seeds[it.itemId] || 0) + qty;
+        showToast('Picked up +' + qty + ' ' + it.name + ' (Bag)!');
+      } else if (it.kind === 'herb' && it.itemId) {
+        if (!state.herbs) state.herbs = {};
+        state.herbs[it.itemId] = (state.herbs[it.itemId] || 0) + qty;
+        showToast('Picked up +' + qty + ' ' + it.name + ' (Bag)!');
       } else {
-        state.inventory.push(drop.item);
-        showToast('Picked up ' + drop.item.name + '!');
+        state.inventory.push(it);
+        showToast('Picked up ' + it.name + '!');
       }
       playTone(720, 0.12, 'triangle', 0.06);
       if (drop.labelEl && drop.labelEl.parentNode) drop.labelEl.parentNode.removeChild(drop.labelEl);
@@ -2333,13 +2362,18 @@
         turnRate = smoothYawTowards(grp, Math.atan2(dx, dz), dt, 10.5);
         moving = true;
       }
-      // Keep pet outside Hero body cylinder
+      // Keep pet outside Hero body cylinder & solid world obstacles
       var hdx = grp.position.x - playerPos.x, hdz = grp.position.z - playerPos.z;
       var hd = Math.hypot(hdx, hdz);
       if (hd < 1.35) {
         var pa = hd > 0.01 ? Math.atan2(hdz, hdx) : flAng;
         grp.position.x = playerPos.x + Math.cos(pa) * 1.35;
         grp.position.z = playerPos.z + Math.sin(pa) * 1.35;
+      }
+      if (activeStreamedWorld && activeStreamedWorld.resolveCollision) {
+        var pRes = activeStreamedWorld.resolveCollision(grp.position.x, grp.position.z, 0.38);
+        grp.position.x = pRes.x;
+        grp.position.z = pRes.z;
       }
       grp.position.y = getTerrainHeight(grp.position.x, grp.position.z);
       var pAnim = grp.userData && grp.userData.anim;
@@ -2426,20 +2460,35 @@
     function tryMoveMonsterTo(m, nextX, nextZ) {
       var cx = clamp(nextX, -WORLD_HALF + 6, WORLD_HALF - 6);
       var cz = clamp(nextZ, -WORLD_HALF + 6, WORLD_HALF - 6);
+      var mRad = clamp(0.52 * ((m && m.def && m.def.scale) || 1), 0.45, 1.05);
+      if (activeStreamedWorld && activeStreamedWorld.resolveCollision) {
+        var cRes = activeStreamedWorld.resolveCollision(cx, cz, mRad);
+        cx = cRes.x;
+        cz = cRes.z;
+      }
       if (isDryMonsterPos(cx, cz)) {
+        var moved = Math.hypot(cx - m.group.position.x, cz - m.group.position.z);
         m.group.position.x = cx;
         m.group.position.z = cz;
-        return true;
+        return moved > 0.002;
       }
-      // Smooth shoreline sliding: try moving along X or Z independently if dry
+      // Smooth shoreline sliding: try moving along X or Z independently if dry & collision-free
       var curX = m.group.position.x, curZ = m.group.position.z;
       if (Math.abs(cx - curX) > 1e-4 && isDryMonsterPos(cx, curZ)) {
-        m.group.position.x = cx;
-        return true;
+        var rx1 = cx, rz1 = curZ;
+        if (activeStreamedWorld && activeStreamedWorld.resolveCollision) {
+          var r1 = activeStreamedWorld.resolveCollision(rx1, rz1, mRad);
+          rx1 = r1.x; rz1 = r1.z;
+        }
+        if (isDryMonsterPos(rx1, rz1)) { m.group.position.x = rx1; m.group.position.z = rz1; return true; }
       }
       if (Math.abs(cz - curZ) > 1e-4 && isDryMonsterPos(curX, cz)) {
-        m.group.position.z = cz;
-        return true;
+        var rx2 = curX, rz2 = cz;
+        if (activeStreamedWorld && activeStreamedWorld.resolveCollision) {
+          var r2 = activeStreamedWorld.resolveCollision(rx2, rz2, mRad);
+          rx2 = r2.x; rz2 = r2.z;
+        }
+        if (isDryMonsterPos(rx2, rz2)) { m.group.position.x = rx2; m.group.position.z = rz2; return true; }
       }
       return false;
     }
@@ -2583,19 +2632,19 @@
           if (THREE.ImageLoader && THREE.EquirectangularReflectionMapping) {
             var activeWG = worldGroup;
             var envSkyMap = {
-              0: 'assets/ph/sky/day.jpg?v=18',
-              1: 'assets/ph/sky/forest.jpg?v=18',
-              2: 'assets/ph/sky/desert.jpg?v=18',
-              3: 'assets/ph/sky/dawn.jpg?v=18',
-              4: 'assets/ph/sky/volcano.jpg?v=18',
-              5: 'assets/ph/sky/overcast.jpg?v=18',
-              6: 'assets/ph/sky/night.jpg?v=18',
-              7: 'assets/ph/sky/storm.jpg?v=18',
-              8: 'assets/ph/sky/sunset.jpg?v=18',
-              9: 'assets/ph/sky/night.jpg?v=18'
+              0: 'assets/ph/sky4k/day.webp?v=20',
+              1: 'assets/ph/sky4k/forest.webp?v=20',
+              2: 'assets/ph/sky4k/desert.webp?v=20',
+              3: 'assets/ph/sky4k/dawn.webp?v=20',
+              4: 'assets/ph/sky4k/volcano.webp?v=20',
+              5: 'assets/ph/sky4k/overcast.webp?v=20',
+              6: 'assets/ph/sky4k/night.webp?v=20',
+              7: 'assets/ph/sky4k/storm.webp?v=20',
+              8: 'assets/ph/sky4k/sunset.webp?v=20',
+              9: 'assets/ph/sky4k/night.webp?v=20'
             };
             var il = new THREE.ImageLoader();
-            il.load(envSkyMap[realm.id] || 'assets/ph/sky/day.jpg?v=18', function (img) {
+            il.load(envSkyMap[realm.id] || 'assets/ph/sky4k/day.webp?v=20', function (img) {
               if (!scene || !renderer || activeWG.parent !== scene) return;
               try {
                 var eqTex = new THREE.Texture(img);
@@ -2700,22 +2749,44 @@
             });
           }
         };
-        // 4 Labeled Walk-In Shops facing the Cobblestone Village Plaza
+        // 5 Labeled Walk-In Shops facing the Cobblestone Village Plaza & Town Streets
         placeHavenEnterableShop({ id: 'haven_shop_armory', shopType: 'armory', stallKind: 'weapons', signTitle: 'HAVEN ARMORY & TOOLS', signSub: 'Blades · Pickaxes · Axes', keeperName: 'Master Torin', x: 18.8, z: -4.2, rotY: -Math.PI * 0.52, accent: '#dc2626' });
         placeHavenEnterableShop({ id: 'haven_shop_inn', shopType: 'tavern', stallKind: 'angler', signTitle: 'GOLDEN FLAGON INN', signSub: 'Fishing Poles · Bait · Meals', keeperName: 'Innkeeper Bram', x: -18.8, z: -13.5, rotY: 0.52, accent: '#d97706' });
         placeHavenEnterableShop({ id: 'haven_shop_apoth', shopType: 'apothecary', stallKind: 'herbalist', signTitle: 'APOTHECARY & HERBS', signSub: 'Seeds · Potions · Incense', keeperName: 'Herbalist Mira', x: -19.5, z: 10.5, rotY: 1.25, accent: '#15803d' });
         placeHavenEnterableShop({ id: 'haven_shop_gen', shopType: 'general', stallKind: 'peddler', signTitle: 'HAVEN GENERAL STORE', signSub: 'Bars · Runes · Supplies', keeperName: 'Trader Elowen', x: 18.5, z: 10.8, rotY: -1.32, accent: '#eab308' });
-        // Residential Medieval Cottages & Village Stone Chapel
-        [[-10.5, -14.2, 0.35], [10.8, -14.8, -0.35]].forEach(function (c) {
+        placeHavenEnterableShop({ id: 'haven_shop_smith', shopType: 'blacksmith', stallKind: 'weapons', signTitle: 'ANVIL & FORGE SHOP', signSub: 'Ore · Bars · Tools', keeperName: 'Smithy Orin', x: 26.5, z: -14.5, rotY: -0.78, accent: '#ea580c' });
+
+        // Bustling Medieval Townhouses, Cottages, Stone Chapel, Town Hall, Barracks & Gate Watchtowers (17 Buildings Total!)
+        [
+          [-10.5, -14.2, 0.35], [10.8, -14.8, -0.35],
+          [-26.5, -4.5, 1.48],  [-27.5, 4.5, 1.62],
+          [-27.5, 19.5, 0.92],  [26.8, 3.8, -1.52],
+          [26.5, 19.2, -1.05],  [-11.5, -24.5, 0.15],
+          [11.5, -24.5, -0.15]
+        ].forEach(function (c) {
           if (OM && OM.buildOrganicCottage) placeHavenBldg(OM.buildOrganicCottage(c[0], c[1], c[2]), c[0], c[1], 3.1, 2.7);
         });
         if (OM && OM.buildTownGuildHouse) {
-          placeHavenBldg(OM.buildTownGuildHouse(17.5, -19.5, -0.55, 'chapel', '#2563eb'), 17.5, -19.5, 3.6, 4.5);
+          placeHavenBldg(OM.buildTownGuildHouse(18.5, -23.5, -0.45, 'chapel', '#2563eb'), 18.5, -23.5, 3.6, 4.5);
+          placeHavenBldg(OM.buildTownGuildHouse(-22.5, -24.0, 0.45, 'barracks', '#991b1b'), -22.5, -24.0, 3.8, 3.0);
+        }
+        if (OM && OM.buildMedievalTavern) {
+          placeHavenBldg(OM.buildMedievalTavern(0.0, -25.5, 0.0, '#eab308'), 0.0, -25.5, 4.6, 3.5);
+        }
+        if (OM && OM.buildStoneWatchtower) {
+          [[-11.5, 22.5, 0.2], [12.5, 22.5, -0.2]].forEach(function (wt) {
+            var tw = OM.buildStoneWatchtower(wt[0], wt[1], wt[2]);
+            tw.position.y = getTerrainHeight(wt[0], wt[1]) - 0.15;
+            worldGroup.add(tw);
+            if (activeStreamedWorld && activeStreamedWorld.addStaticCollider) {
+              activeStreamedWorld.addStaticCollider({ type: 'circle', x: wt[0], z: wt[1], r: 2.6 });
+            }
+          });
         }
 
-        // Warm glowing village lantern posts
+        // Warm glowing village lantern posts along plaza & town lanes
         if (OM && OM.buildLanternPost) {
-          [[-4.8, -8.5], [4.8, -8.5], [-7.5, 4.5], [7.5, 4.5]].forEach(function (lp) {
+          [[-4.8, -8.5], [4.8, -8.5], [-7.5, 4.5], [7.5, 4.5], [-13.5, -2.5], [13.5, -2.5], [-13.5, 13.5], [13.5, 13.5], [-7.5, 20.5], [8.5, 20.5]].forEach(function (lp) {
             var lpost = OM.buildLanternPost(lp[0], lp[1]);
             lpost.position.y = getTerrainHeight(lp[0], lp[1]);
             worldGroup.add(lpost);
@@ -3239,6 +3310,18 @@
       }
     }
 
+    function getSummonDurationSec() {
+      var sumLv = (state.skills && state.skills.summoning) ? state.skills.summoning.level : 1;
+      return 95 + Math.max(0, sumLv - 1) * 5;
+    }
+
+    function getSoulEffectiveAtk(soul) {
+      var baseAtk = soul ? (soul.baseAtk || soul.atk || 12) : (12 + state.level * 2);
+      var sumLv = (state.skills && state.skills.summoning) ? state.skills.summoning.level : 1;
+      var sumMult = 1 + (buffs.summonDmg || 0) / 100 + Math.max(0, sumLv - 1) * 0.04;
+      return Math.round(((buffs.atk || 10) * 0.72 + baseAtk * 0.4) * sumMult * getRankDmgMult());
+    }
+
     function summonCapturedSoul(soul) {
       var maxSh = getAriseMaxSlots();
       if (maxSh <= 0) {
@@ -3246,7 +3329,7 @@
         return false;
       }
       if (shadowAllies.length >= maxSh) {
-        showToast('Summon cap reached (' + shadowAllies.length + '/' + maxSh + '). Dismiss one in Skills -> Arise!', 2300);
+        showToast('Summon cap reached (' + shadowAllies.length + '/' + maxSh + '). Dismiss or Swap one in Skills -> Arise!', 2300);
         return false;
       }
       if (soul && shadowAllies.some(function (a) { return a.soulUid === soul.uid; })) {
@@ -3285,15 +3368,16 @@
       sg.position.set(sx, getTerrainHeight(sx, sz), sz);
       worldGroup.add(sg);
 
-      var sumMult = 1 + (buffs.summonDmg || 0) / 100 + ((state.skills.summoning ? state.skills.summoning.level - 1 : 0) * 0.04);
-      var atkPow = Math.round((buffs.atk * 0.72 + (def.atk || 10) * 0.4) * sumMult * getRankDmgMult());
+      var atkPow = getSoulEffectiveAtk(soul || def);
+      var durSec = getSummonDurationSec();
       shadowAllies.push({
         def: def,
         soulUid: soul ? soul.uid : null,
         group: sg,
         atk: atkPow,
         attackTimer: 0.35,
-        life: 95,
+        life: durSec,
+        maxLife: durSec,
         moving: false,
         slotIdx: shadowAllies.length
       });
@@ -3302,7 +3386,7 @@
       spawnPainterlyBurst(sx, getTerrainHeight(sx, sz) + 0.7, sz, '#818cf8', 14, 2.4);
       playTone(280, 0.22, 'sine', 0.08);
       setTimeout(function () { playTone(420, 0.25, 'sine', 0.08); }, 100);
-      showToast('ARISE! Summoned ' + def.name + ' (' + shadowAllies.length + '/' + maxSh + ')!', 2500);
+      showToast('ARISE! Summoned ' + def.name + ' (' + shadowAllies.length + '/' + maxSh + ' · Stays ' + formatDurationSec(durSec) + ')!', 2500);
       spawnFloatText('ARISE!', '#a855f7');
       advanceQuest('arise', 1, state.realm);
       saveGame();
@@ -4255,21 +4339,34 @@
           if (state.running && pDist < 3.8) {
             // Pause & turn cordially toward nearby Hero
             vTurn = smoothYawTowards(v.ref.group, Math.atan2(pdx, pdz), dt, 7.5);
-          } else if (v.waypoints && v.waypoints.length) {
+          } else if (v.waypoints && v.waypoints.length > 1) {
             if (v.waitTimer > 0) {
               v.waitTimer -= dt;
             } else {
               var wp = v.waypoints[v.wpIdx];
               var wx = wp[0] - vx0, wz = wp[1] - vz0;
               var wd = Math.hypot(wx, wz);
-              if (wd < 0.45) {
+              if (wd < 0.55) {
                 v.wpIdx = (v.wpIdx + 1) % v.waypoints.length;
                 v.waitTimer = 1.4 + (vi % 3) * 0.7;
               } else {
-                v.ref.group.position.x += (wx / wd) * 1.95 * dt;
-                v.ref.group.position.z += (wz / wd) * 1.95 * dt;
-                vTurn = smoothYawTowards(v.ref.group, Math.atan2(wx, wz), dt, 6.8);
-                v.moving = true;
+                var wantX = vx0 + (wx / wd) * 1.95 * dt;
+                var wantZ = vz0 + (wz / wd) * 1.95 * dt;
+                if (activeStreamedWorld && activeStreamedWorld.resolveCollision) {
+                  var vRes = activeStreamedWorld.resolveCollision(wantX, wantZ, 0.48);
+                  wantX = vRes.x; wantZ = vRes.z;
+                }
+                var movedD = Math.hypot(wantX - vx0, wantZ - vz0);
+                if (movedD < 0.008) {
+                  // Blocked by building/wall/tree — advance cleanly to next waypoint instead of clipping!
+                  v.wpIdx = (v.wpIdx + 1) % v.waypoints.length;
+                  v.waitTimer = 0.6;
+                } else {
+                  v.ref.group.position.x = wantX;
+                  v.ref.group.position.z = wantZ;
+                  vTurn = smoothYawTowards(v.ref.group, Math.atan2(wantX - vx0, wantZ - vz0), dt, 6.8);
+                  v.moving = true;
+                }
               }
             }
           }
@@ -4303,9 +4400,15 @@
             var dist = Math.max(0.01, Math.hypot(dx, dz));
             gTurn = smoothYawTowards(g.ref.group, Math.atan2(dx, dz), dt, 10.5);
             if (dist > 2.3) {
-              g.ref.group.position.x += (dx / dist) * 4.4 * dt;
-              g.ref.group.position.z += (dz / dist) * 4.4 * dt;
-              g.moving = true;
+              var gnx = gx + (dx / dist) * 4.4 * dt;
+              var gnz = gz + (dz / dist) * 4.4 * dt;
+              if (activeStreamedWorld && activeStreamedWorld.resolveCollision) {
+                var gRes = activeStreamedWorld.resolveCollision(gnx, gnz, 0.52);
+                gnx = gRes.x; gnz = gRes.z;
+              }
+              g.ref.group.position.x = gnx;
+              g.ref.group.position.z = gnz;
+              g.moving = Math.hypot(gnx - gx, gnz - gz) > 0.01;
             } else if (g.attackCd <= 0) {
               g.attackCd = 1.25;
               if (g.ref.ctrl) g.ref.ctrl.setState('Attack', 1.25);
@@ -4322,14 +4425,25 @@
               var wp = g.waypoints[g.wpIdx];
               var wx = wp[0] - gx, wz = wp[1] - gz;
               var wd = Math.hypot(wx, wz);
-              if (wd < 0.45) {
+              if (wd < 0.55) {
                 g.wpIdx = (g.wpIdx + 1) % g.waypoints.length;
                 g.waitTimer = 0.9 + (gi % 3) * 0.4;
               } else {
-                g.ref.group.position.x += (wx / wd) * 2.75 * dt;
-                g.ref.group.position.z += (wz / wd) * 2.75 * dt;
-                gTurn = smoothYawTowards(g.ref.group, Math.atan2(wx, wz), dt, 7.5);
-                g.moving = true;
+                var gwx = gx + (wx / wd) * 2.75 * dt;
+                var gwz = gz + (wz / wd) * 2.75 * dt;
+                if (activeStreamedWorld && activeStreamedWorld.resolveCollision) {
+                  var gwRes = activeStreamedWorld.resolveCollision(gwx, gwz, 0.52);
+                  gwx = gwRes.x; gwz = gwRes.z;
+                }
+                if (Math.hypot(gwx - gx, gwz - gz) < 0.008) {
+                  g.wpIdx = (g.wpIdx + 1) % g.waypoints.length;
+                  g.waitTimer = 0.5;
+                } else {
+                  g.ref.group.position.x = gwx;
+                  g.ref.group.position.z = gwz;
+                  gTurn = smoothYawTowards(g.ref.group, Math.atan2(gwx - gx, gwz - gz), dt, 7.5);
+                  g.moving = true;
+                }
               }
             }
           }
@@ -4835,13 +4949,18 @@
             al.moving = true;
           }
         }
-        // Keep allies outside player's personal body space
+        // Keep allies outside player's personal body space & solid world obstacles
         var apDx = al.group.position.x - playerPos.x, apDz = al.group.position.z - playerPos.z;
         var apDist = Math.hypot(apDx, apDz);
         if (apDist < 1.65) {
           var pushAng = apDist > 0.01 ? Math.atan2(apDz, apDx) : (camYaw + Math.PI * 0.5 + si);
           al.group.position.x = playerPos.x + Math.cos(pushAng) * 1.65;
           al.group.position.z = playerPos.z + Math.sin(pushAng) * 1.65;
+        }
+        if (activeStreamedWorld && activeStreamedWorld.resolveCollision) {
+          var alRes = activeStreamedWorld.resolveCollision(al.group.position.x, al.group.position.z, 0.44);
+          al.group.position.x = alRes.x;
+          al.group.position.z = alRes.z;
         }
         al.group.position.y = getTerrainHeight(al.group.position.x, al.group.position.z);
         var aAnim = al.group.userData && al.group.userData.anim;
@@ -4934,7 +5053,7 @@
                   if (mon.dead) return;
                   if (mon.group.userData.anim && mon.group.userData.anim.ctrl) mon.group.userData.anim.ctrl.setState('Attack', 1.45);
                   var sxL = Math.sin(yawL), szL = Math.cos(yawL);
-                  // Stop charge cleanly IN FRONT of player AND strictly at the water's edge!
+                  // Stop charge cleanly IN FRONT of player, at water's edge, AND at solid obstacles!
                   var curToP = Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z);
                   var stepDist = Math.min(7.0, Math.max(0, curToP - minS));
                   var segsC = Math.max(1, Math.ceil(stepDist / 0.75));
@@ -4942,9 +5061,7 @@
                   for (var cs = 0; cs < segsC; cs++) {
                     var nxC = clamp(mon.group.position.x + sxL * segStep, -WORLD_HALF + 8, WORLD_HALF - 8);
                     var nzC = clamp(mon.group.position.z + szL * segStep, -WORLD_HALF + 8, WORLD_HALF - 8);
-                    if (!isDryMonsterPos(nxC, nzC)) break;
-                    mon.group.position.x = nxC;
-                    mon.group.position.z = nzC;
+                    if (!tryMoveMonsterTo(mon, nxC, nzC)) break;
                   }
                   mon.group.position.y = getTerrainHeight(mon.group.position.x, mon.group.position.z);
                   if (Math.hypot(playerPos.x - mon.group.position.x, playerPos.z - mon.group.position.z) <= minS + 1.15) {
@@ -5145,10 +5262,10 @@
 
       // Check Merchant / Blacksmith / Walking NPCs / Portal / Raid Gates / Stalls / Stations / Fishing / Waystones proximity
       nearestInteract = null;
-      if (buyerNpc && Math.hypot(buyerNpc.position.x - playerPos.x, buyerNpc.position.z - playerPos.z) < 4.8) nearestInteract = 'buyer';
-      else if (blacksmithNpc && blacksmithNpc.group && Math.hypot(blacksmithNpc.group.position.x - playerPos.x, blacksmithNpc.group.position.z - playerPos.z) < 4.8) nearestInteract = 'blacksmith';
+      if (buyerNpc && Math.hypot(buyerNpc.position.x - playerPos.x, buyerNpc.position.z - playerPos.z) < 6.0) nearestInteract = 'buyer';
+      else if (blacksmithNpc && blacksmithNpc.group && Math.hypot(blacksmithNpc.group.position.x - playerPos.x, blacksmithNpc.group.position.z - playerPos.z) < 6.0) nearestInteract = 'blacksmith';
       if (!nearestInteract && villagerNpcs.length) {
-        var bestNpcD = 4.4;
+        var bestNpcD = 6.0;
         for (var vni = 0; vni < villagerNpcs.length; vni++) {
           var vn = villagerNpcs[vni];
           if (!vn || !vn.ref || !vn.ref.group) continue;
@@ -5156,11 +5273,11 @@
           if (vnd < bestNpcD) { bestNpcD = vnd; nearestInteract = { kind: 'npc', npc: vn }; }
         }
       }
-      if (!nearestInteract && portalMesh && Math.hypot(portalMesh.position.x - playerPos.x, portalMesh.position.z - playerPos.z) < 5.2) nearestInteract = 'portal';
+      if (!nearestInteract && portalMesh && Math.hypot(portalMesh.position.x - playerPos.x, portalMesh.position.z - playerPos.z) < 5.6) nearestInteract = 'portal';
       if (!nearestInteract && activeStreamedWorld && activeStreamedWorld.activeRaidGates) {
         var rgs = activeStreamedWorld.activeRaidGates;
         for (var gi = 0; gi < rgs.length; gi++) {
-          if (!rgs[gi].cleared && Math.hypot(rgs[gi].def.x - playerPos.x, rgs[gi].def.z - playerPos.z) < 6.5) {
+          if (!rgs[gi].cleared && Math.hypot(rgs[gi].def.x - playerPos.x, rgs[gi].def.z - playerPos.z) < 6.8) {
             nearestInteract = { kind: 'gate', gate: rgs[gi] };
             break;
           }
@@ -5168,7 +5285,7 @@
       }
       if (!nearestInteract && activeStreamedWorld && activeStreamedWorld.activeStations) {
         var stArr = activeStreamedWorld.activeStations;
-        var bestStD = 4.5;
+        var bestStD = 5.6;
         for (var sti = 0; sti < stArr.length; sti++) {
           var stObj = stArr[sti];
           var std = Math.hypot(stObj.x - playerPos.x, stObj.z - playerPos.z);
@@ -5240,14 +5357,17 @@
           el.textContent = drop.item.name;
           if (drop.item.rarity === 'cosmic') el.classList.add('cosmic-text');
           else el.style.color = RARITY_COLORS[drop.item.rarity] || '#fff';
-          el.onclick = (function (dr) {
+          var tapLoot = (function (dr) {
             return function (ev) {
-              ev.stopPropagation();
+              if (ev) { ev.preventDefault(); ev.stopPropagation(); }
               var dist = Math.hypot(dr.group.position.x - playerPos.x, dr.group.position.z - playerPos.z);
-              if (dist <= PICKUP_RANGE + 2.5) collectLootDrop(dr);
+              if (dist <= PICKUP_RANGE + 3.2) collectLootDrop(dr);
               else showToast('Walk closer to pick up ' + dr.item.name);
             };
           })(drop);
+          el.addEventListener('touchstart', function (ev) { ev.stopPropagation(); }, { passive: true });
+          el.addEventListener('pointerdown', tapLoot);
+          el.onclick = tapLoot;
           wrap.appendChild(el);
           drop.labelEl = el;
         }
@@ -5472,7 +5592,7 @@
         var knd = nearestInteract.kind;
         if (knd === 'gate') { gBtn.textContent = 'GATE'; tapLabel = '⚔️ Tap: Enter Raid Gate'; }
         else if (knd === 'npc') { gBtn.textContent = 'TALK (E)'; tapLabel = '💬 Tap: Talk to ' + ((nearestInteract.npc && nearestInteract.npc.name) || 'Townsfolk'); }
-        else if (knd === 'stall') { gBtn.textContent = 'SHOP'; tapLabel = '🛒 Tap: ' + (nearestInteract.name || nearestInteract.label || 'Market Shop'); }
+        else if (knd === 'stall') { gBtn.textContent = 'SHOP'; tapLabel = '🛒 Tap: ' + ((nearestInteract.station && nearestInteract.station.name) || nearestInteract.name || 'Market Shop'); }
         else if (knd === 'shrine') { gBtn.textContent = 'SHRINE'; tapLabel = '🙏 Tap: Pray at Shrine'; }
         else if (knd === 'hearth' || knd === 'campfire') { gBtn.textContent = 'COOK'; tapLabel = '🔥 Tap: Cook at Hearth'; }
         else if (knd === 'farm') { gBtn.textContent = 'FARM'; tapLabel = '🌱 Tap: Tend Herb Plot'; }
@@ -5500,9 +5620,23 @@
         }
       }
 
+      // Live Coordinates directly beneath the Co-op button
+      var coordsEl = document.getElementById('hud-coords');
+      if (coordsEl && playerPos) {
+        var cTxt = '📍 X: ' + Math.round(playerPos.x) + ', Z: ' + Math.round(playerPos.z);
+        if (coordsEl.textContent !== cTxt) coordsEl.textContent = cTxt;
+      }
+
       var tb = document.getElementById('target-bar');
       if (targetMonster && !targetMonster.dead) {
         tb.style.display = 'block';
+        var topHudEl = document.getElementById('top-hud');
+        if (topHudEl) {
+          var hudRect = topHudEl.getBoundingClientRect();
+          if (hudRect && hudRect.bottom > 40) {
+            tb.style.top = Math.max(196, Math.ceil(hudRect.bottom + 10)) + 'px';
+          }
+        }
         var tTag = targetMonster.def.namedBoss
           ? '👑 '
           : (targetMonster.def.temperament === 'hostile' ? '[Hostile] ' : targetMonster.def.temperament === 'passive' ? '[Docile] ' : '');
@@ -5609,6 +5743,7 @@
       var title = document.getElementById('modal-title');
       var body = document.getElementById('modal-body');
       var keepScroll = (preserveScroll && activeModal === 'stall') ? body.scrollTop : 0;
+      if (activeModal !== 'stall') modalOpenedAt = performance.now();
       activeModal = 'stall';
       activeStallRef = station || { name: 'Market Stall', subKind: 'peddler' };
       var RS = window.RpgSystems;
@@ -5616,7 +5751,7 @@
       body.style.overflowX = 'hidden';
       body.scrollLeft = 0;
       bd.style.display = 'flex';
-      var kind = (activeStallRef && activeStallRef.subKind) || 'peddler';
+      var kind = (activeStallRef && (activeStallRef.subKind || activeStallRef.stallKind)) || 'peddler';
       title.textContent = (activeStallRef ? activeStallRef.name : 'Market Stall') + ' · Gold: ' + state.gold + 'g';
 
       var topStrip = document.createElement('div'); topStrip.className = 'buff-strip';
@@ -5988,6 +6123,7 @@
 
     function openNpcDialogueModal(npc) {
       activeModal = 'npc';
+      modalOpenedAt = performance.now();
       var bd = document.getElementById('modal-backdrop');
       var title = document.getElementById('modal-title');
       var body = document.getElementById('modal-body');
@@ -6013,7 +6149,7 @@
       var btnTrade = document.createElement('button'); btnTrade.type = 'button'; btnTrade.className = 'pill-btn';
       btnTrade.textContent = '🛒 Buy & Sell with ' + npc.name;
       btnTrade.onclick = function () {
-        var stallSub = npc.role === 'smith' ? 'weapons' : npc.role === 'angler' ? 'angler' : npc.role === 'herbalist' ? 'herbalist' : 'peddler';
+        var stallSub = npc.role === 'smith' || npc.role === 'weapons' ? 'weapons' : npc.role === 'angler' ? 'angler' : npc.role === 'herbalist' ? 'herbalist' : 'peddler';
         openStallModal({ name: npc.name + "'s Pack", subKind: stallSub }, false);
       };
 
@@ -6053,6 +6189,7 @@
       var prevModal = activeModal;
       var prevTab = activeModalTab;
       activeModal = kind;
+      if (!prevModal || prevModal !== kind) modalOpenedAt = performance.now();
       if (subTab) activeModalTab = subTab;
       var RS = window.RpgSystems;
       var bd = document.getElementById('modal-backdrop');
@@ -7246,25 +7383,28 @@
         if (sTab === 'arise') {
           var maxSlots = getAriseMaxSlots();
           var sumLv = (skObj.summoning && skObj.summoning.level) || 1;
+          var staySec = getSummonDurationSec();
+          var stayFmt = formatDurationSec(staySec);
           var baseOppPct = getSoulOpportunityChancePct({ realm: state.realm, boss: false });
           var bossOppPct = getSoulOpportunityChancePct({ realm: state.realm, boss: true });
           var baseCapPct = getSoulCaptureChancePct({ realm: state.realm, boss: false });
           var bossCapPct = getSoulCaptureChancePct({ realm: state.realm, boss: true });
+
           var topS = document.createElement('div'); topS.className = 'buff-strip';
           [
             '💀 Summoning Lv ' + sumLv,
-            '👥 Active Summons: ' + shadowAllies.length + ' / ' + maxSlots + ' (3 Max)',
-            '✨ Soul Orb Chance: ' + baseOppPct + '% Beast · ' + bossOppPct + '% Boss',
-            '🔮 Capture Roll: ' + baseCapPct + '% Beast · ' + bossCapPct + '% Boss',
+            '👥 Active: ' + shadowAllies.length + ' / ' + maxSlots + ' (3 Max)',
+            '⏱️ Stay Time: ' + stayFmt + ' (+5s/Lv)',
+            '✨ Orb Odds: ' + baseOppPct + '%–' + bossOppPct + '% · Cap ' + baseCapPct + '%–' + bossCapPct + '%',
             '⚡ Essence: ' + (state.shadowCharges || 0)
           ].forEach(function (txt) {
             var sp = document.createElement('span'); sp.className = 'buff-chip'; sp.textContent = txt; topS.appendChild(sp);
           });
           body.appendChild(topS);
 
-          // Show 3-step Arise Talent progress card right inside Summons manager
+          // Compact Arise Talent Unlock Row + Jump to Constellation
           var tSec = document.createElement('div'); tSec.className = 'wiki-section';
-          tSec.innerHTML = '<h4>Arise Summon Mastery (Available TP: ' + state.tp + ')</h4><p><b>In-World Soul Capture:</b> Defeating monsters has a <b>' + baseOppPct + '%–' + bossOppPct + '%</b> chance to spawn a glowing purple <b>Soul Orb</b> in the 3D world for 16s. Tap <b>ARISE (Q)</b> before it fades to roll your <b>' + baseCapPct + '%–' + bossCapPct + '%</b> capture chance! Unlock <b>Soul Binder</b> (1), <b>Twin Vessel</b> (2), <b>Soul Resonance</b> (+16% Capture), and <b>Sovereign Pact</b> (3 Summons at once).</p>';
+          tSec.innerHTML = '<h4>💀 Arise Mastery & Stay Duration (' + stayFmt + ' per Summon · ' + state.tp + ' TP)</h4><p>Slay monsters to spawn a purple <b>Soul Orb</b>, then tap <b>ARISE (Q)</b> to capture! Each Summoning level increases how long summons stay in battle (+5s/Lv). Compare your owned souls below using green/red <b>+/- ATK</b> badges.</p>';
           var ariseCoreIds = ['st_arise_1', 'st_arise_2', 'st_arise_3', 'st_arise_cap'];
           var treeNodes = getSkillTreeNodes().filter(function (n) { return ariseCoreIds.indexOf(n.id) !== -1; });
           var nRow = document.createElement('div'); nRow.className = 'pill-bar';
@@ -7277,47 +7417,122 @@
             nb.onclick = function () { if (unlockTreeNode(tn)) { openModal('skills', 'arise'); updateHUD(); } };
             nRow.appendChild(nb);
           });
+          var jumpTree = document.createElement('button'); jumpTree.type = 'button'; jumpTree.className = 'pill-btn';
+          jumpTree.textContent = '🌌 Open Arise Talents';
+          jumpTree.onclick = function () { talentUiState.domain = 'Arise'; openModal('talents'); };
+          nRow.appendChild(jumpTree);
           tSec.appendChild(nRow);
           body.appendChild(tSec);
 
-          var hAct = document.createElement('h4'); hAct.style.margin = '8px 0 6px'; hAct.textContent = 'Active Field Summons (' + shadowAllies.length + '/' + maxSlots + ')';
+          // Active Field Summons with Live Countdown Bar, Effective ATK & Refresh/Dismiss Controls
+          var hAct = document.createElement('h4'); hAct.style.margin = '8px 0 6px';
+          hAct.textContent = '⚡ Active Field Summons (' + shadowAllies.length + ' / ' + maxSlots + ' Slots — Stay Time: ' + stayFmt + ')';
           body.appendChild(hAct);
           if (!shadowAllies.length) {
             var emp = document.createElement('p'); emp.style.cssText = 'font-size:12px;color:#94a3b8;';
-            emp.textContent = maxSlots > 0 ? 'No summons currently active. Tap ARISE (Q) in the world or Summon an owned Beast Soul below!' : 'Unlock Soul Binder (1 TP) above to summon Beast Souls.';
+            emp.textContent = maxSlots > 0 ? 'No summons currently active. Tap Summon on any captured Beast Soul below (or press ARISE in battle)!' : 'Unlock Soul Binder in the Arise Talent Constellation to summon Beast Souls.';
             body.appendChild(emp);
           } else {
             var aGrid = document.createElement('div'); aGrid.className = 'grid-cards';
             shadowAllies.forEach(function (al, idx) {
+              var maxL = al.maxLife || staySec;
+              var remSec = Math.max(0, Math.ceil(al.life));
+              var pctL = Math.round(clamp((al.life / Math.max(1, maxL)) * 100, 0, 100));
               var c = document.createElement('div'); c.className = 'card equipped';
-              c.innerHTML = '<strong>' + al.def.name + '</strong><span style="font-size:11px;color:#c084fc">ATK: ' + al.atk + ' · Time left: ' + Math.ceil(al.life) + 's</span>';
-              var dBtn = document.createElement('button'); dBtn.type = 'button'; dBtn.textContent = 'Dismiss Summon'; dBtn.style.background = '#7f1d1d';
+              c.innerHTML =
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                  '<strong style="color:#e9d5ff;">Slot #' + (idx + 1) + ': ' + al.def.name + '</strong>' +
+                  '<span style="font-size:11px;font-weight:800;color:#4ade80;">⚔️ ' + al.atk + ' ATK</span>' +
+                '</div>' +
+                '<div style="font-size:11px;color:#bae6fd;margin:3px 0;">⏱️ Stays for <b>' + formatDurationSec(remSec) + '</b> / ' + formatDurationSec(maxL) + '</div>' +
+                '<div style="height:6px;border-radius:4px;background:rgba(15,23,42,0.85);overflow:hidden;margin-bottom:6px;">' +
+                  '<div style="height:100%;width:' + pctL + '%;background:linear-gradient(90deg,#a855f7,#38bdf8);"></div>' +
+                '</div>';
+              var actRow = document.createElement('div'); actRow.className = 'btn-row-sm';
+              var refBtn = document.createElement('button'); refBtn.type = 'button';
+              refBtn.style.background = '#4f46e5';
+              refBtn.textContent = '🔄 Refresh (' + stayFmt + ' · 1 Ess)';
+              refBtn.disabled = (state.shadowCharges || 0) < 1;
+              refBtn.onclick = function () {
+                if ((state.shadowCharges || 0) < 1) return;
+                state.shadowCharges -= 1;
+                al.maxLife = staySec;
+                al.life = staySec;
+                showToast('Refreshed ' + al.def.name + ' stay time to ' + stayFmt + '!', 2000);
+                saveGame(); updateHUD(); openModal('skills', 'arise');
+              };
+              var dBtn = document.createElement('button'); dBtn.type = 'button'; dBtn.textContent = 'Dismiss'; dBtn.style.background = '#7f1d1d';
               dBtn.onclick = function () { dismissShadowAlly(idx); openModal('skills', 'arise'); };
-              c.appendChild(dBtn); aGrid.appendChild(c);
+              actRow.appendChild(refBtn); actRow.appendChild(dBtn);
+              c.appendChild(actRow);
+              aGrid.appendChild(c);
             });
             body.appendChild(aGrid);
           }
 
-          var hRos = document.createElement('h4'); hRos.style.margin = '12px 0 6px'; hRos.textContent = 'Captured Beast Souls Owned (' + (state.capturedSouls ? state.capturedSouls.length : 0) + ')';
+          // Find weakest currently active summon for clear +/- comparison on every owned soul!
+          var weakestIdx = -1, weakestAtk = Infinity;
+          for (var wi = 0; wi < shadowAllies.length; wi++) {
+            if (shadowAllies[wi].atk < weakestAtk) { weakestAtk = shadowAllies[wi].atk; weakestIdx = wi; }
+          }
+
+          var hRos = document.createElement('h4'); hRos.style.margin = '12px 0 6px';
+          hRos.textContent = '🐾 Owned Beast Souls (' + (state.capturedSouls ? state.capturedSouls.length : 0) + ' · Sorted Strongest First · +/- vs Active)';
           body.appendChild(hRos);
           if (!state.capturedSouls || !state.capturedSouls.length) {
             var emp2 = document.createElement('p'); emp2.style.cssText = 'font-size:12px;color:#94a3b8;';
-            emp2.textContent = 'Slay beasts & dragons in the world — when a glowing violet Soul Orb rises from a fallen foe (' + baseOppPct + '%+ chance), tap ARISE (Q) to roll a ' + baseCapPct + '%+ Soul Capture!';
+            emp2.textContent = 'Slay beasts & dragons in the world — when a glowing violet Soul Orb rises (' + baseOppPct + '%+ chance), tap ARISE (Q) to capture it!';
             body.appendChild(emp2);
           } else {
+            var sortedSouls = state.capturedSouls.slice().sort(function (a, b) {
+              return getSoulEffectiveAtk(b) - getSoulEffectiveAtk(a) || (b.level || 1) - (a.level || 1);
+            });
             var sGrid = document.createElement('div'); sGrid.className = 'grid-cards';
-            state.capturedSouls.forEach(function (soul) {
-              var isOut = shadowAllies.some(function (a) { return a.soulUid === soul.uid; });
+            sortedSouls.forEach(function (soul) {
+              var activeRef = shadowAllies.find(function (a) { return a.soulUid === soul.uid; });
+              var isOut = !!activeRef;
+              var effAtk = getSoulEffectiveAtk(soul);
+              var deltaBadge = '';
+              if (isOut) {
+                deltaBadge = '<span class="delta-pill pos">✅ Active (' + formatDurationSec(Math.ceil(activeRef.life)) + ')</span>';
+              } else if (shadowAllies.length > 0) {
+                var diff = effAtk - weakestAtk;
+                if (diff > 0) deltaBadge = '<span class="delta-pill pos">+' + diff + ' ATK ▲</span>';
+                else if (diff < 0) deltaBadge = '<span class="delta-pill neg">' + diff + ' ATK ▼</span>';
+                else deltaBadge = '<span class="delta-pill eq">= 0 ATK</span>';
+              } else {
+                deltaBadge = '<span class="delta-pill pos">+' + effAtk + ' ATK</span>';
+              }
               var c = document.createElement('div'); c.className = 'card' + (isOut ? ' equipped' : '');
-              c.innerHTML = '<strong style="color:' + (soul.color || '#c084fc') + '">' + (soul.boss ? '👑 ' : '') + soul.name + '</strong><span style="font-size:11px;color:#cbd5e1">Lv ' + soul.level + ' · ' + soul.archetype + ' · Base ATK ' + soul.baseAtk + '</span>';
+              c.innerHTML =
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                  '<strong style="color:' + (soul.color || '#c084fc') + '">' + (soul.boss ? '👑 ' : '') + soul.name + '</strong>' +
+                  deltaBadge +
+                '</div>' +
+                '<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">Lv ' + soul.level + ' · ' + soul.archetype + ' · ⚔️ <b style="color:#4ade80;">' + effAtk + ' ATK</b> · ⏱️ Stays <b>' + stayFmt + '</b></div>';
+
+              var btnRow = document.createElement('div'); btnRow.className = 'btn-row-sm';
               var sBtn = document.createElement('button'); sBtn.type = 'button';
-              sBtn.textContent = isOut ? 'Active in Battle' : ('Summon (' + shadowAllies.length + '/' + maxSlots + ')');
-              sBtn.disabled = isOut || maxSlots <= 0 || shadowAllies.length >= maxSlots;
-              sBtn.onclick = function () { if (summonCapturedSoul(soul)) openModal('skills', 'arise'); };
-              var rBtn = document.createElement('button'); rBtn.type = 'button'; rBtn.textContent = 'Release (+1 Essence)'; rBtn.style.background = '#475569';
+              if (isOut) {
+                sBtn.textContent = '✅ Active in Battle';
+                sBtn.disabled = true;
+              } else if (maxSlots > 0 && shadowAllies.length >= maxSlots && weakestIdx >= 0) {
+                sBtn.textContent = '🔁 Swap Weakest (' + shadowAllies[weakestIdx].def.name.split(' ')[0] + ')';
+                sBtn.style.background = '#0284c7';
+                sBtn.onclick = function () {
+                  dismissShadowAlly(weakestIdx);
+                  if (summonCapturedSoul(soul)) openModal('skills', 'arise');
+                };
+              } else {
+                sBtn.textContent = '⚡ Summon (' + stayFmt + ')';
+                sBtn.disabled = maxSlots <= 0;
+                sBtn.onclick = function () { if (summonCapturedSoul(soul)) openModal('skills', 'arise'); };
+              }
+              var rBtn = document.createElement('button'); rBtn.type = 'button'; rBtn.textContent = 'Release (+1 Ess)'; rBtn.style.background = '#475569';
               rBtn.disabled = isOut;
               rBtn.onclick = function () { releaseCapturedSoul(soul.uid); openModal('skills', 'arise'); };
-              c.appendChild(sBtn); c.appendChild(rBtn); sGrid.appendChild(c);
+              btnRow.appendChild(sBtn); btnRow.appendChild(rBtn);
+              c.appendChild(btnRow); sGrid.appendChild(c);
             });
             body.appendChild(sGrid);
           }
@@ -7820,6 +8035,9 @@
             mapUiState.clueDig = (actClueStep && actClueStep.key === 'dig' && state.activeClue)
               ? { realm: actClueStep.realm, x: actClueStep.x, z: actClueStep.z, label: (state.activeClue.short || 'Clue') + ' Clue X' }
               : null;
+            mapUiState.ores = (activeStreamedWorld && activeStreamedWorld.activeChunkOres)
+              ? activeStreamedWorld.activeChunkOres
+              : [];
             lastMapMeta = window.WorldEngine.renderWorldMapCanvas(canvasMap, state.realm, playerPos.x, playerPos.z, camYaw, mapUiState);
             if (lastMapMeta) {
               mapUiState.cx = lastMapMeta.cx;
@@ -7896,7 +8114,7 @@
         }, { passive: false });
 
         var legend = document.createElement('div'); legend.className = 'map-legend-bar';
-        ['🏰 Castle City', '🏠 Village / Waystone', '🌉 Bridge', '👑 Named Boss', '🗺️ Clue X', '🌀 Raid Gate', '🟢 You (Drag to pan · Tap town to travel)'].forEach(function (lbl) {
+        ['🏰 Castle City', '🏠 Village / Waystone', '🌉 Bridge', '⛏️ Ore Vein', '👑 Named Boss', '🗺️ Clue X', '🌀 Raid Gate', '🟢 You (Drag to pan · Tap town to travel)'].forEach(function (lbl) {
           var sp = document.createElement('span'); sp.className = 'map-legend-pill'; sp.textContent = lbl; legend.appendChild(sp);
         });
         body.appendChild(legend);
@@ -8116,9 +8334,51 @@
         var ti = b.temperament === 'hostile' ? '⚔️ Hostile' : b.temperament === 'passive' ? '🌿 Docile' : 'Neutral';
         var wkHtml = (meta.weaknesses || []).map(function (w) { return '<span class="weak-pill">Weak: ' + w + '</span>'; }).join('');
         var rsHtml = (meta.resists || []).map(function (r) { return '<span class="res-pill">Res: ' + r + '</span>'; }).join('');
-        var drHtml = (meta.drops || []).map(function (d) { return '<span class="drop-pill">' + d + '</span>'; }).join('');
         var capPct = getSoulCaptureChancePct(b);
         var soulTag = ownedDefIds[b.id] ? ' · <span style="color:#c084fc">Soul Owned</span>' : '';
+
+        // Compute live 4-Table Drop Breakdown matching exact killMonster / grantMonsterMaterialDrops odds!
+        var luckM = getDiminishingLuckMult();
+        var petLuckM = 1 + Math.min(0.50, (buffs.lootLuck || 0) * 0.008);
+        var arch = b.archetype || 'goblin';
+        var isDrg = arch.indexOf('dragon_') === 0 || arch === 'wyvern';
+        var rIdxB = b.realm || 0;
+        var soulLabel = (arch === 'dragon_elder' || (b.boss && (isDrg || rIdxB >= 4))) ? 'Elder Dragon Relic' : (isDrg ? 'Draconic Soul & Bones' : (b.boss || arch === 'abyssal' || arch === 'minotaur' || arch === 'chimera' || rIdxB >= 5 ? 'Abyssal Soul Core' : (arch === 'orc' || arch === 'skeleton' || arch === 'golem' || arch === 'treant' || arch === 'werewolf' || rIdxB >= 2 ? 'Feral Spirit Essence' : 'Restless Beast Soul')));
+        var matLabel = (arch === 'dragon_elder' || b.boss || arch === 'chimera') ? 'Astral Essence / Wyrmbone' : (isDrg ? 'Wyrmbone Plate' : (arch === 'abyssal' || arch === 'minotaur' || arch === 'cerberus' || arch === 'manticore' || rIdxB >= 6 ? 'Wyrmbone / Runic Core' : (arch === 'treant' || arch === 'golem' || arch === 'gargoyle' || arch === 'lich' || arch === 'griffin' || rIdxB >= 3 ? 'Runic Core / Shard' : (rIdxB >= 1 ? 'Tempered Shard / Fang' : 'Monster Fang'))));
+        var matPct = Math.round(((b.boss || isDrg) ? 0.90 : clamp(0.32 * luckM, 0.25, 0.65)) * 100);
+        var rdtBase = b.namedBoss ? 0.18 : (b.boss ? 0.10 : (b.isMimic ? 0.25 : (isDrg ? 0.065 : 0.035)));
+        var rdtPct = +(clamp(rdtBase * luckM, 0.02, 0.42) * 100).toFixed(1);
+        var eqBase = b.namedBoss ? 0.48 : (b.isMimic ? 0.65 : (b.boss ? 0.20 : (isDrg ? 0.11 : 0.05)));
+        var eqCap = b.namedBoss ? 0.75 : (b.isMimic ? 0.85 : (b.boss ? 0.38 : (isDrg ? 0.22 : 0.12)));
+        var eqPct = +(clamp(eqBase * luckM, 0.04, eqCap) * 100).toFixed(1);
+        var petBase = (b.namedBoss || arch === 'dragon_elder') ? 0.020 : (b.boss ? 0.0083 : (b.isMimic ? 0.015 : (isDrg ? 0.004 : 0.002)));
+        var petRate = clamp(petBase * petLuckM, 0.001, 0.04);
+        var petPct = +(petRate * 100).toFixed(2);
+        var petDenom = Math.max(1, Math.round(1 / petRate));
+        var petMatch = (RS && RS.PET_CATALOG) ? (RS.PET_CATALOG.find(function (p) { return p.sources && p.sources.indexOf(arch) !== -1; }) || RS.PET_CATALOG[0]) : null;
+        var cluePct = b.isMimic ? 75 : (b.namedBoss ? 32 : (isDrg ? 9 : 3.5));
+        var sigPartsMap = {
+          wolf: 'Thick Dire Pelt', werewolf: 'Thick Dire Pelt', boar: 'Ivory Razor Tusk', spider: 'Spidersilk Skein',
+          golem: 'Golem Core Fragment', orc: 'Golem Core Fragment', treant: 'Leyline Rune Dust', gargoyle: 'Leyline Rune Dust',
+          abyssal: 'Leyline Rune Dust', troll: 'Regenerating Troll Ichors', ogre: 'Thick Ogre Hide', lich: 'Cracked Lich Phylactery',
+          griffin: 'Stormwing Talon Plume', cerberus: 'Hellhound Ember Fang', manticore: 'Manticore Venom Stinger',
+          dragon_emerald: 'Emerald Dragon Scale', dragon_venom: 'Emerald Dragon Scale', wyvern: 'Emerald Dragon Scale',
+          dragon_crimson: 'Crimson Dragon Scale', dragon_solar: 'Crimson Dragon Scale', dragon_frost: 'Crimson Dragon Scale',
+          dragon_storm: 'Crimson Dragon Scale', dragon_shadow: 'Crimson Dragon Scale', dragon_undead: 'Crimson Dragon Scale',
+          dragon_elder: 'Elder Dragon Heartscale', chimera: 'Elder Dragon Heartscale'
+        };
+        var sigPartName = sigPartsMap[arch] || 'Metal Bars, Runes & Oils';
+        var rdtTierPreview = (b.boss || rIdxB >= 6) ? 'Runite/Astral Bars, Onyx/Starlight Gems, Starspark Orb, Hoard Diadem' : (rIdxB >= 2 ? 'Mithril/Adamant Bars, Ruby/Topaz Gems, Skill Scrolls, Tempering Flux' : 'Mithril Bar, Sapphire/Emerald/Ruby Gems, Skill Scrolls, Tempering Flux');
+
+        var dropTableHtml =
+          '<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.72);border:1px solid rgba(232,198,128,0.28);font-size:10.4px;line-height:1.42;">' +
+            '<div style="font-weight:800;color:#fde68a;margin-bottom:3px;">📦 Drop Tables (100% Guaranteed Ground Drop)</div>' +
+            '<div><b style="color:#86efac;">1. Regular (100%):</b> ' + soulLabel + ' · ' + sigPartName + ' · Metal Bars, Runes, Seeds/Herbs · ' + matLabel + ' (' + matPct + '%)</div>' +
+            '<div><b style="color:#38bdf8;">2. Rare Drop Table (' + rdtPct + '% access -> item roll):</b> ' + rdtTierPreview + '</div>' +
+            '<div><b style="color:#c084fc;">3. Equipment Table (' + eqPct + '%):</b> Lv ' + b.level + ' Combat Gear & Gathering Tools (Pickaxe/Axe/Pole) · Clue Scroll (' + cluePct + '%)</div>' +
+            (petMatch ? ('<div><b style="color:#fbbf24;">4. Ultra-Rare Pet (' + petPct + '% · 1/' + petDenom + '):</b> ' + petMatch.icon + ' ' + petMatch.name + ' <span style="color:#cbd5e1;">(' + petMatch.perkLabel + ')</span></div>') : '') +
+          '</div>';
+
         card.innerHTML =
           '<div style="display:flex;gap:10px;align-items:center;">' +
             (portUrl ? ('<img id="' + imgId + '" class="bestiary-img" src="' + portUrl + '" alt="' + b.name + '">') : '') +
@@ -8133,7 +8393,7 @@
           '<div style="font-size:10.8px;color:#cbd5e1;margin-top:3px;"><b>Habitat:</b> ' + (meta.biome || REALMS[b.realm].name) + ' · <b>Style:</b> ' + (b.fightStyle || 'melee') + ' · <b>Prayer Counter:</b> <span style="color:#67e8f9">' + (meta.counterPrayer || 'Aegis of Steel') + '</span></div>' +
           '<div style="font-size:10.8px;color:#cbd5e1;margin-top:2px;"><b>Tactics:</b> ' + (meta.mechanics || '') + '</div>' +
           '<div style="margin-top:4px;">' + wkHtml + rsHtml + '</div>' +
-          '<div style="margin-top:2px;">' + drHtml + '</div>';
+          dropTableHtml;
         bGrid.appendChild(card);
       });
       wrap.appendChild(bGrid);
@@ -8694,18 +8954,91 @@
       joy.addEventListener('pointerup', endJoyPtr);
       joy.addEventListener('pointercancel', endJoyPtr);
 
-      // Fluid Right-Side & Open-Canvas Camera Look with Smooth Inertial Glide (multi-touch safe with Left Attack!)
+      // Fluid Right-Side & Open-Canvas Camera Look + Direct Single-Tap on 3D NPCs & Shops!
       var wrap = document.getElementById('canvas-wrap');
       var lookLastTime = 0;
+      var tapStartX = 0, tapStartY = 0, tapStartAt = 0, tapMoved = false;
+
+      function tryDirectTapNpcOrWorld(clientX, clientY) {
+        if (!state.running || activeModal || !camera || !renderer) return false;
+        if (fishingMini && fishingMini.active) return false;
+        var rect = renderer.domElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return false;
+        var ndc = new THREE.Vector2(
+          ((clientX - rect.left) / rect.width) * 2 - 1,
+          -((clientY - rect.top) / rect.height) * 2 + 1
+        );
+        var ray = new THREE.Raycaster();
+        ray.setFromCamera(ndc, camera);
+
+        // Check nearby NPCs, Timber Buyer, Blacksmith & Walk-In Shops (within 10m of Hero)
+        var candidates = [];
+        if (buyerNpc && Math.hypot(buyerNpc.position.x - playerPos.x, buyerNpc.position.z - playerPos.z) < 10.5) {
+          candidates.push({ obj: buyerNpc, onHit: function () { openModal('buyer'); } });
+        }
+        if (blacksmithNpc && blacksmithNpc.group && Math.hypot(blacksmithNpc.group.position.x - playerPos.x, blacksmithNpc.group.position.z - playerPos.z) < 10.5) {
+          candidates.push({ obj: blacksmithNpc.group, onHit: function () { openModal('forge'); } });
+        }
+        for (var vi = 0; vi < villagerNpcs.length; vi++) {
+          var vn = villagerNpcs[vi];
+          if (!vn || !vn.ref || !vn.ref.group) continue;
+          if (Math.hypot(vn.ref.group.position.x - playerPos.x, vn.ref.group.position.z - playerPos.z) < 10.5) {
+            candidates.push({ obj: vn.ref.group, onHit: (function (n) { return function () { openNpcDialogueModal(n); }; })(vn) });
+          }
+        }
+        if (activeStreamedWorld && activeStreamedWorld.activeStations) {
+          var stArr = activeStreamedWorld.activeStations;
+          for (var si = 0; si < stArr.length; si++) {
+            var st = stArr[si];
+            if (!st || !st.group || Math.hypot(st.x - playerPos.x, st.z - playerPos.z) > 10.5) continue;
+            if (st.kind === 'stall') {
+              candidates.push({ obj: st.group, onHit: (function (s) { return function () { openStallModal(s, false); }; })(st) });
+            }
+          }
+        }
+        var bestHit = null, bestDist = 14;
+        for (var ci = 0; ci < candidates.length; ci++) {
+          var hits = ray.intersectObject(candidates[ci].obj, true);
+          if (hits && hits.length && hits[0].distance < bestDist) {
+            bestDist = hits[0].distance;
+            bestHit = candidates[ci];
+          }
+        }
+        if (bestHit) {
+          bestHit.onHit();
+          return true;
+        }
+        // Screen-space fallback: if player tapped directly near an in-range NPC's projected head/body!
+        var bestPx = 74, bestNpcFallback = null;
+        var pv = new THREE.Vector3();
+        for (var v2 = 0; v2 < villagerNpcs.length; v2++) {
+          var n2 = villagerNpcs[v2];
+          if (!n2 || !n2.ref || !n2.ref.group) continue;
+          if (Math.hypot(n2.ref.group.position.x - playerPos.x, n2.ref.group.position.z - playerPos.z) > 8.5) continue;
+          pv.set(n2.ref.group.position.x, n2.ref.group.position.y + 1.05, n2.ref.group.position.z).project(camera);
+          if (pv.z < 1) {
+            var sx = (pv.x * 0.5 + 0.5) * rect.width + rect.left;
+            var sy = (-pv.y * 0.5 + 0.5) * rect.height + rect.top;
+            var dPx = Math.hypot(clientX - sx, clientY - sy);
+            if (dPx < bestPx) { bestPx = dPx; bestNpcFallback = n2; }
+          }
+        }
+        if (bestNpcFallback) {
+          openNpcDialogueModal(bestNpcFallback);
+          return true;
+        }
+        return false;
+      }
+
       wrap.addEventListener('touchstart', function (e) {
         if (!state.running || lookTouchId !== null) return;
-        // Prefer a touch on the right half if multiple touches arrive together
         var chosen = e.changedTouches[0];
         for (var ti = 0; ti < e.changedTouches.length; ti++) {
           if (e.changedTouches[ti].clientX >= window.innerWidth * 0.42) { chosen = e.changedTouches[ti]; break; }
         }
         lookTouchId = chosen.identifier;
         lookLast.x = chosen.clientX; lookLast.y = chosen.clientY;
+        tapStartX = chosen.clientX; tapStartY = chosen.clientY; tapStartAt = performance.now(); tapMoved = false;
         lookLastTime = performance.now();
         camYawVel = 0; camPitchVel = 0;
       }, { passive: true });
@@ -8716,6 +9049,7 @@
         for (var i = 0; i < e.changedTouches.length; i++) {
           var t = e.changedTouches[i];
           if (t.identifier === lookTouchId) {
+            if (Math.hypot(t.clientX - tapStartX, t.clientY - tapStartY) > 14) tapMoved = true;
             var dyaw = -(t.clientX - lookLast.x) * 0.0068;
             var dpitch = -(t.clientY - lookLast.y) * 0.0052;
             camYaw += dyaw;
@@ -8729,20 +9063,39 @@
       }, { passive: true });
       function endLook(e) {
         for (var i = 0; i < e.changedTouches.length; i++) {
-          if (e.changedTouches[i].identifier === lookTouchId) lookTouchId = null;
+          var t = e.changedTouches[i];
+          if (t.identifier === lookTouchId) {
+            lookTouchId = null;
+            if (!tapMoved && (performance.now() - tapStartAt) < 320) {
+              tryDirectTapNpcOrWorld(t.clientX, t.clientY);
+            }
+          }
         }
       }
       wrap.addEventListener('touchend', endLook); wrap.addEventListener('touchcancel', endLook);
 
-      // Mouse look (desktop)
-      wrap.addEventListener('mousedown', function (e) { if (state.running && e.button === 0) { mouseLooking = true; lookLast.x = e.clientX; lookLast.y = e.clientY; camYawVel = 0; camPitchVel = 0; } });
+      // Mouse look + quick click-to-talk (desktop)
+      var mDownX = 0, mDownY = 0, mDownAt = 0;
+      wrap.addEventListener('mousedown', function (e) {
+        if (state.running && e.button === 0) {
+          mouseLooking = true;
+          lookLast.x = e.clientX; lookLast.y = e.clientY;
+          mDownX = e.clientX; mDownY = e.clientY; mDownAt = performance.now();
+          camYawVel = 0; camPitchVel = 0;
+        }
+      });
       window.addEventListener('mousemove', function (e) {
         if (!mouseLooking || !state.running) return;
         camYaw -= (e.clientX - lookLast.x) * 0.0048;
         camPitch = clamp(camPitch - (e.clientY - lookLast.y) * 0.0042, -0.95, 0.95);
         lookLast.x = e.clientX; lookLast.y = e.clientY;
       });
-      window.addEventListener('mouseup', function () { mouseLooking = false; });
+      window.addEventListener('mouseup', function (e) {
+        if (mouseLooking && e.button === 0 && Math.hypot(e.clientX - mDownX, e.clientY - mDownY) < 8 && (performance.now() - mDownAt) < 300) {
+          tryDirectTapNpcOrWorld(e.clientX, e.clientY);
+        }
+        mouseLooking = false;
+      });
 
       // Action buttons (multi-touch safe)
       var slashBtn = document.getElementById('slash-btn');
@@ -8780,10 +9133,11 @@
           if (e) { e.preventDefault(); e.stopPropagation(); }
           var now = performance.now();
           var prev = lastTapAtMap.get(el) || 0;
-          if (now - prev < 180) return;
+          if (now - prev < 240) return;
           lastTapAtMap.set(el, now);
           fn();
         };
+        el.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
         el.addEventListener('pointerdown', fire);
         el.addEventListener('click', fire);
       }
@@ -8846,8 +9200,15 @@
       bindSingleTap(document.getElementById('btn-wiki'), function () { openModal('wiki'); });
       bindSingleTap(document.getElementById('btn-realms'), function () { openModal('realms'); });
       bindSingleTap(document.getElementById('btn-cam'), toggleCameraMode);
-      document.getElementById('modal-close').onclick = closeModal;
-      document.getElementById('modal-backdrop').addEventListener('click', function (e) { if (e.target.id === 'modal-backdrop') closeModal(); });
+      bindSingleTap(document.getElementById('modal-close'), function () {
+        if (performance.now() - modalOpenedAt < 220) return;
+        closeModal();
+      });
+      document.getElementById('modal-backdrop').addEventListener('click', function (e) {
+        // Ignore ghost synthetic click right after pointerdown opens a modal on mobile (eliminates long-press requirement!)
+        if (performance.now() - modalOpenedAt < 450) return;
+        if (e.target.id === 'modal-backdrop') closeModal();
+      });
 
       window.addEventListener('keydown', function (e) {
         keys[e.code] = true;

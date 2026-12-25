@@ -630,12 +630,13 @@
       side: leafAlpha ? THREE.DoubleSide : THREE.FrontSide
     });
     var bushMat = OM.makePainterlyMat({ color: new THREE.Color(realm.tree).multiplyScalar(1.05), map: leafAlpha || null, alphaTest: leafAlpha ? 0.32 : 0, roughness: 0.88, side: THREE.DoubleSide });
-    var rockTex = PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(2, 2) : {};
+    var rockTex = PA && PA.makeRockTextures ? PA.makeRockTextures(2, 2) : (PA && PA.makeStoneWallTextures ? PA.makeStoneWallTextures(2, 2) : {});
     var rockMat = OM.makePainterlyMat({
-      color: (rIdx === 4 ? 0x4b4244 : rIdx === 3 ? 0xcfd8e3 : 0x8a877f),
+      color: (rIdx === 4 ? 0x4b4244 : rIdx === 3 ? 0xcfd8e3 : 0xa5a29a),
       map: rockTex.map || null,
       normalMap: rockTex.normalMap || null,
-      roughness: 0.92,
+      roughnessMap: rockTex.roughnessMap || null,
+      roughness: rockTex.roughnessMap ? 1.0 : 0.92,
       metalness: 0.05
     });
     var grassTex = PA && PA.makeGrassTuftTexture ? PA.makeGrassTuftTexture(realm.ground, realm.accent) : null;
@@ -877,9 +878,10 @@
               });
             };
 
-            // Outer Castle Town District: Walk-In Labeled Medieval Shops flanking Citadel walls
+            // Outer Castle Town District: Bustling medieval town ring with 3 Walk-In Labeled Shops, Cottages & Watchtowers
             placeEnterableShop({ id: poi.id + '_shop_arm', shopType: 'armory', stallKind: 'weapons', signTitle: 'CITADEL ARMORY', signSub: 'Weapons · Tools · Gear', x: poi.x - 28.5, z: poi.z + 2.0, rotY: Math.PI / 2, accent: '#dc2626' });
             placeEnterableShop({ id: poi.id + '_shop_gen', shopType: 'general', stallKind: 'peddler', signTitle: 'ROYAL GENERAL STORE', signSub: 'Supplies · Gems · Trade', x: poi.x + 28.5, z: poi.z - 2.0, rotY: -Math.PI / 2, accent: '#eab308' });
+            placeEnterableShop({ id: poi.id + '_shop_inn', shopType: 'tavern', stallKind: 'angler', signTitle: 'CROWN & ANCHOR INN', signSub: 'Fishing Poles · Meals', x: poi.x - 28.5, z: poi.z + 15.5, rotY: Math.PI * 0.42, accent: '#d97706' });
             var placeCastleOuter = function (mesh, bx, bz, hx, hz) {
               if (!mesh) return;
               mesh.position.y = getTerrainHeight(bx, bz, rIdx);
@@ -887,8 +889,18 @@
               addBoxCollider(bx, bz, hx, hz, key);
             };
             if (OM.buildOrganicCottage) {
-              placeCastleOuter(OM.buildOrganicCottage(poi.x - 15.5, poi.z + 29.5, 0.25), poi.x - 15.5, poi.z + 29.5, 3.1, 2.7);
-              placeCastleOuter(OM.buildOrganicCottage(poi.x + 15.5, poi.z + 29.5, -0.25), poi.x + 15.5, poi.z + 29.5, 3.1, 2.7);
+              [
+                [poi.x - 15.5, poi.z + 29.5, 0.25], [poi.x + 15.5, poi.z + 29.5, -0.25],
+                [poi.x - 26.5, poi.z + 28.0, 0.48], [poi.x + 26.5, poi.z + 28.0, -0.48],
+                [poi.x + 28.5, poi.z + 14.5, -1.45], [poi.x - 28.5, poi.z - 12.5, 1.55],
+                [poi.x + 28.5, poi.z - 14.5, -1.55]
+              ].forEach(function (cc) {
+                placeCastleOuter(OM.buildOrganicCottage(cc[0], cc[1], cc[2]), cc[0], cc[1], 3.1, 2.7);
+              });
+            }
+            if (OM.buildTownGuildHouse) {
+              placeCastleOuter(OM.buildTownGuildHouse(poi.x - 16.5, poi.z - 28.5, 0.08, 'chapel', '#2563eb'), poi.x - 16.5, poi.z - 28.5, 3.6, 4.4);
+              placeCastleOuter(OM.buildTownGuildHouse(poi.x + 16.5, poi.z - 28.5, -0.1, 'apothecary', '#15803d'), poi.x + 16.5, poi.z - 28.5, 3.4, 2.9);
             }
 
             // Courtyard Stalls, Shrine, Cooking Hearth & Soil Plots
@@ -930,45 +942,71 @@
               });
             };
             if (poi.kind === 'hamlet' || poi.kind === 'village') {
-              // Walk-In Labeled Shops + Medieval Houses
-              placeVillageShop({ id: poi.id + '_inn', shopType: 'tavern', stallKind: 'angler', signTitle: 'GOLDEN FLAGON INN', signSub: 'Food · Tackle · Rest', x: poi.x - 11.5, z: poi.z - 10.5, rotY: 0.35, accent: '#f59e0b' });
-              placeVillageShop({ id: poi.id + '_gen', shopType: 'general', stallKind: 'peddler', signTitle: 'GENERAL STORE', signSub: 'Tools · Supplies · Sell', x: poi.x + 12.5, z: poi.z + 2.5, rotY: -Math.PI * 0.55, accent: '#eab308' });
+              // Rich 11-Building Medieval Village: 3 Walk-In Labeled Shops + Blacksmith + Chapel + 5 Houses + Windmill/Tower!
+              placeVillageShop({ id: poi.id + '_inn', shopType: 'tavern', stallKind: 'angler', signTitle: 'GOLDEN FLAGON INN', signSub: 'Fishing Poles · Meals', x: poi.x - 13.5, z: poi.z - 11.5, rotY: 0.42, accent: '#f59e0b' });
+              placeVillageShop({ id: poi.id + '_gen', shopType: 'general', stallKind: 'peddler', signTitle: 'GENERAL STORE', signSub: 'Bars · Runes · Sell', x: poi.x + 14.5, z: poi.z + 1.5, rotY: -Math.PI * 0.52, accent: '#eab308' });
+              placeVillageShop({ id: poi.id + '_arm', shopType: 'armory', stallKind: 'weapons', signTitle: 'VILLAGE ARMORY', signSub: 'Blades · Pickaxes · Axes', x: poi.x - 15.0, z: poi.z + 7.5, rotY: Math.PI * 0.46, accent: '#dc2626' });
               if (OM.buildTownGuildHouse) {
-                var vStyle = (p % 2 === 0) ? 'chapel' : 'apothecary';
-                placeSettlementBldg(OM.buildTownGuildHouse(poi.x + 1.5, poi.z - 15.5, 0.08, vStyle, realm.accent), poi.x + 1.5, poi.z - 15.5, 3.6, 4.4);
-              }
-              if (OM.buildOrganicCottage) {
-                placeSettlementBldg(OM.buildOrganicCottage(poi.x - 15.0, poi.z + 2.5, 1.35), poi.x - 15.0, poi.z + 2.5, 3.1, 2.8);
-                placeSettlementBldg(OM.buildOrganicCottage(poi.x + 9.5, poi.z + 14.5, -2.55), poi.x + 9.5, poi.z + 14.5, 3.1, 2.8);
-              }
-              if (poi.kind === 'hamlet' && OM.buildWindmill) {
-                var mill = OM.buildWindmill(poi.x + 15.5, poi.z - 12.5, -0.5);
-                mill.position.y = getTerrainHeight(poi.x + 15.5, poi.z - 12.5, rIdx) - 0.1;
-                cg.add(mill);
-                activeColliders.push({ type: 'circle', x: poi.x + 15.5, z: poi.z - 12.5, r: 2.35, chunkKey: key });
-                if (deps && deps.landmarks) deps.landmarks.push({ mesh: mill, kind: 'windmill', chunkKey: key });
-              }
-            } else if (poi.kind === 'keep' || poi.kind === 'outpost') {
-              // Fortified Guardhouse Barracks, Stone Forge Hall, Watchtower & Supply Cottage
-              if (OM.buildTownGuildHouse) {
-                placeSettlementBldg(OM.buildTownGuildHouse(poi.x - 10.5, poi.z - 9.5, 0.35, 'barracks', realm.accent), poi.x - 10.5, poi.z - 9.5, 3.9, 3.0);
+                placeSettlementBldg(OM.buildTownGuildHouse(poi.x + 1.5, poi.z - 18.5, 0.05, 'chapel', realm.accent), poi.x + 1.5, poi.z - 18.5, 3.6, 4.4);
+                placeSettlementBldg(OM.buildTownGuildHouse(poi.x - 1.5, poi.z + 20.5, Math.PI, 'apothecary', '#15803d'), poi.x - 1.5, poi.z + 20.5, 3.4, 2.9);
               }
               if (OM.buildBlacksmithHall) {
-                placeSettlementBldg(OM.buildBlacksmithHall(poi.x + 9.5, poi.z - 10.5, -0.42), poi.x + 9.5, poi.z - 10.5, 4.1, 3.1);
+                placeSettlementBldg(OM.buildBlacksmithHall(poi.x + 13.5, poi.z - 13.5, -0.58), poi.x + 13.5, poi.z - 13.5, 4.0, 3.1);
               }
               if (OM.buildOrganicCottage) {
-                placeSettlementBldg(OM.buildOrganicCottage(poi.x - 12.5, poi.z + 8.5, 1.25), poi.x - 12.5, poi.z + 8.5, 3.1, 2.8);
+                [
+                  [poi.x - 21.5, poi.z - 2.5, 1.45],
+                  [poi.x + 11.5, poi.z + 15.5, -2.55],
+                  [poi.x - 11.5, poi.z + 18.5, 2.65],
+                  [poi.x + 22.5, poi.z - 6.5, -1.65],
+                  [poi.x - 22.0, poi.z - 15.5, 0.65]
+                ].forEach(function (vc) {
+                  placeSettlementBldg(OM.buildOrganicCottage(vc[0], vc[1], vc[2]), vc[0], vc[1], 3.1, 2.8);
+                });
               }
-              var wt = OM.buildStoneWatchtower(poi.x + 11.5, poi.z + 8.5, p * 0.7);
-              wt.position.y = getTerrainHeight(poi.x + 11.5, poi.z + 8.5, rIdx) - 0.2;
+              if (poi.kind === 'hamlet' && OM.buildWindmill) {
+                var mill = OM.buildWindmill(poi.x + 21.5, poi.z - 18.5, -0.5);
+                mill.position.y = getTerrainHeight(poi.x + 21.5, poi.z - 18.5, rIdx) - 0.1;
+                cg.add(mill);
+                activeColliders.push({ type: 'circle', x: poi.x + 21.5, z: poi.z - 18.5, r: 2.35, chunkKey: key });
+                if (deps && deps.landmarks) deps.landmarks.push({ mesh: mill, kind: 'windmill', chunkKey: key });
+              } else if (OM.buildStoneWatchtower) {
+                var vwt = OM.buildStoneWatchtower(poi.x + 20.5, poi.z + 12.5, 0.4);
+                vwt.position.y = getTerrainHeight(poi.x + 20.5, poi.z + 12.5, rIdx) - 0.15;
+                cg.add(vwt);
+                activeColliders.push({ type: 'circle', x: poi.x + 20.5, z: poi.z + 12.5, r: 2.6, chunkKey: key });
+              }
+            } else if (poi.kind === 'keep' || poi.kind === 'outpost') {
+              // Fortified Keep Town: Walk-in Armory, Guardhouse Barracks, Stone Forge Hall, Watchtowers & 4 Cottages
+              placeVillageShop({ id: poi.id + '_arm', shopType: 'armory', stallKind: 'weapons', signTitle: 'GARRISON ARMORY', signSub: 'Weapons · Tools · Gear', x: poi.x + 14.5, z: poi.z + 1.5, rotY: -Math.PI * 0.5, accent: '#dc2626' });
+              if (OM.buildTownGuildHouse) {
+                placeSettlementBldg(OM.buildTownGuildHouse(poi.x - 11.5, poi.z - 10.5, 0.35, 'barracks', realm.accent), poi.x - 11.5, poi.z - 10.5, 3.9, 3.0);
+              }
+              if (OM.buildBlacksmithHall) {
+                placeSettlementBldg(OM.buildBlacksmithHall(poi.x + 10.5, poi.z - 12.5, -0.42), poi.x + 10.5, poi.z - 12.5, 4.1, 3.1);
+              }
+              if (OM.buildOrganicCottage) {
+                [
+                  [poi.x - 14.5, poi.z + 8.5, 1.25],
+                  [poi.x - 14.5, poi.z - 1.5, 1.5],
+                  [poi.x + 10.5, poi.z + 14.5, -2.5],
+                  [poi.x - 6.5, poi.z + 16.5, 2.8]
+                ].forEach(function (kc) {
+                  placeSettlementBldg(OM.buildOrganicCottage(kc[0], kc[1], kc[2]), kc[0], kc[1], 3.1, 2.8);
+                });
+              }
+              var wt = OM.buildStoneWatchtower(poi.x + 15.5, poi.z + 10.5, p * 0.7);
+              wt.position.y = getTerrainHeight(poi.x + 15.5, poi.z + 10.5, rIdx) - 0.2;
               cg.add(wt);
-              activeColliders.push({ type: 'circle', x: poi.x + 11.5, z: poi.z + 8.5, r: 2.65, chunkKey: key });
+              activeColliders.push({ type: 'circle', x: poi.x + 15.5, z: poi.z + 10.5, r: 2.65, chunkKey: key });
             } else if (poi.kind === 'camp') {
+              placeVillageShop({ id: poi.id + '_gen', shopType: 'general', stallKind: 'peddler', signTitle: 'OUTPOST TRADING POST', signSub: 'Supplies · Sell Loot', x: poi.x + 12.5, z: poi.z + 2.5, rotY: -Math.PI * 0.5, accent: '#eab308' });
               if (OM.buildOrganicCottage) {
-                placeSettlementBldg(OM.buildOrganicCottage(poi.x - 8.5, poi.z - 7.5, 0.35), poi.x - 8.5, poi.z - 7.5, 3.1, 2.7);
+                placeSettlementBldg(OM.buildOrganicCottage(poi.x - 10.5, poi.z - 8.5, 0.35), poi.x - 10.5, poi.z - 8.5, 3.1, 2.7);
+                placeSettlementBldg(OM.buildOrganicCottage(poi.x - 11.5, poi.z + 7.5, 1.3), poi.x - 11.5, poi.z + 7.5, 3.1, 2.7);
               }
               if (OM.buildTownGuildHouse) {
-                placeSettlementBldg(OM.buildTownGuildHouse(poi.x + 8.5, poi.z - 7.5, -0.4, 'apothecary', realm.accent), poi.x + 8.5, poi.z - 7.5, 3.4, 2.8);
+                placeSettlementBldg(OM.buildTownGuildHouse(poi.x + 9.5, poi.z - 9.5, -0.4, 'apothecary', realm.accent), poi.x + 9.5, poi.z - 9.5, 3.4, 2.8);
               }
             }
             // Add village Stall, Shrine, Hearth & Farm Patch in every frontier hamlet/outpost
@@ -1075,17 +1113,22 @@
         activeChunkTrees.push(tObj);
       }
 
-      // 6. Ore Veins (Mining spots: Copper / Iron / Mithril / Astral)
+      // 6. Abundant Ore Veins scattered all over the map (Copper / Iron / Mithril / Astral)
       var oreEntries = [];
-      var oreQuota = 3;
-      for (var oi = 0; oi < oreQuota; oi++) {
-        var oh1 = hash2(cx * 47 + oi, cz * 53 + oi, rIdx + 33);
-        var oh2 = hash2(cz * 41 - oi, cx * 61 + oi, rIdx + 44);
-        var ox = x0 + (oh1 - 0.5) * (CHUNK_SIZE - 18);
-        var oz = z0 + (oh2 - 0.5) * (CHUNK_SIZE - 18);
+      var oreTarget = 10;
+      for (var oi = 0; oi < 24 && oreEntries.length < oreTarget; oi++) {
+        var oh1 = hash2(cx * 47 + oi * 13, cz * 53 + oi * 7, rIdx + 33);
+        var oh2 = hash2(cz * 41 - oi * 11, cx * 61 + oi * 17, rIdx + 44);
+        var ox = x0 + (oh1 - 0.5) * (CHUNK_SIZE - 12);
+        var oz = z0 + (oh2 - 0.5) * (CHUNK_SIZE - 12);
         if (!isClearTerrain(ox, oz)) continue;
+        var tooCloseOre = false;
+        for (var oe = 0; oe < oreEntries.length; oe++) {
+          if (Math.hypot(oreEntries[oe].x - ox, oreEntries[oe].z - oz) < 11.5) { tooCloseOre = true; break; }
+        }
+        if (tooCloseOre) continue;
         var oy = getTerrainHeight(ox, oz, rIdx);
-        var oreTier = Math.min(3, Math.floor((rIdx + (oh1 > 0.72 ? 1 : 0)) / 2.6));
+        var oreTier = Math.min(3, Math.floor((rIdx + (oh1 > 0.64 ? 1 : 0)) / 2.5));
         var oreBuilt = createOreVeinMesh(oreTier);
         oreBuilt.group.position.set(ox, oy, oz);
         oreBuilt.group.rotation.y = oh2 * Math.PI * 2;
@@ -1642,6 +1685,29 @@
         ctx.restore();
         drawMapLabel('🗺️ ' + (cd.label || 'Clue Dig X'), cdp[0], cdp[1] - 19, '#fde047');
       }
+    }
+
+    // 6d. Nearby Scattered Ore Veins (diamond ore markers)
+    if (viewOpts && viewOpts.ores && viewOpts.ores.length) {
+      ctx.save();
+      for (var oi = 0; oi < viewOpts.ores.length; oi++) {
+        var ore = viewOpts.ores[oi];
+        if (!ore || !ore.alive) continue;
+        var op = toMap(ore.x, ore.z);
+        if (op[0] < -10 || op[0] > w + 10 || op[1] < -10 || op[1] > h + 10) continue;
+        ctx.fillStyle = ore.color || '#38bdf8';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(op[0], op[1] - 4.5);
+        ctx.lineTo(op[0] + 4.2, op[1]);
+        ctx.lineTo(op[0], op[1] + 4.5);
+        ctx.lineTo(op[0] - 4.2, op[1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     // 7. Villages, Hamlets & Walled Castle Cities

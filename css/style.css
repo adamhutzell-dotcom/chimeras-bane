@@ -273,7 +273,7 @@
       position: fixed;
       top: calc(6px + var(--safe-top));
       left: calc(8px + var(--safe-left));
-      right: calc(72px + var(--safe-right));
+      right: calc(122px + var(--safe-right));
       display: flex;
       flex-wrap: wrap;
       align-items: flex-start;
@@ -388,10 +388,10 @@
       cursor: pointer;
     }
 
-    /* Target Bar */
+    /* Target Bar — positioned cleanly below top menu buttons & quest pill (also dynamically clamped in JS) */
     #target-bar {
       position: fixed;
-      top: calc(184px + var(--safe-top));
+      top: calc(218px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
       background: var(--panel);
@@ -403,6 +403,7 @@
       text-align: center;
       display: none;
       pointer-events: none;
+      z-index: 18;
       box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55);
     }
     #target-name {
@@ -679,8 +680,8 @@
       .slash-ico { width: 22px; height: 22px; }
       .stat-card { min-width: 146px; max-width: 215px; padding: 4px 6px; }
       .hud-btn { padding: 3px 5.5px; font-size: 9px; }
-      #top-hud { right: 62px; gap: 4px; }
-      #target-bar { top: calc(198px + var(--safe-top)); }
+      #top-hud { right: 112px; gap: 4px; }
+      #target-bar { top: calc(238px + var(--safe-top)); }
     }
 
     /* Modal Panels */
@@ -1324,9 +1325,9 @@
     #interact-tap-btn {
       position: fixed;
       left: 50%;
-      bottom: 222px;
+      bottom: calc(228px + var(--safe-bottom));
       transform: translateX(-50%);
-      z-index: 26;
+      z-index: 34;
       display: none;
       padding: 10px 18px;
       border-radius: 999px;
