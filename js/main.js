@@ -395,9 +395,16 @@
     var camShake = 0;
     var hitStopTimer = 0;
     var gfxQuality = 'ultra';
+    var minimapRotate = false;
+    var cameraFov = 65;
+    var settingsCoopOpen = false;
+    var lastMinimapDrawAt = 0;
     try {
       var savedGfx = localStorage.getItem('cb_gfx_quality');
       if (savedGfx === 'ultra' || savedGfx === 'high' || savedGfx === 'fast') gfxQuality = savedGfx;
+      minimapRotate = localStorage.getItem('cb_minimap_rot') === '1';
+      var savedFov = parseInt(localStorage.getItem('cb_cam_fov'), 10);
+      if (savedFov === 60 || savedFov === 65 || savedFov === 75) cameraFov = savedFov;
     } catch (_) {}
 
     /* Input & Fluid Motion states */
@@ -1855,6 +1862,7 @@
       m.telegraph = null;
       m.respawnTimer = m.raidGateId ? 999999 : (m.def.namedBoss ? 65 : (m.def.boss ? 30 : 16));
       if (m.group) m.group.visible = false;
+      if (m.hpBarEl) m.hpBarEl.style.display = 'none';
       if (targetMonster === m) targetMonster = null;
 
       var nightOn = isNightTime();
@@ -2071,8 +2079,9 @@
       renderer.setSize(w, h, false);
 
       if (!camera) {
-        camera = new THREE.PerspectiveCamera(65, w / h, 0.1, 1800);
+        camera = new THREE.PerspectiveCamera(cameraFov || 65, w / h, 0.1, 1800);
       } else {
+        camera.fov = cameraFov || 65;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
       }
@@ -2082,15 +2091,22 @@
       frameWeaponRig();
     }
 
-    function syncAudioQualityButtons() {
-      var gb = document.getElementById('btn-gfx');
-      if (gb) {
-        gb.textContent = gfxQuality === 'ultra' ? '4K Ultra' : (gfxQuality === 'high' ? '2K High' : 'Fast');
+    function applyCameraFov(fov) {
+      cameraFov = (fov === 60 || fov === 65 || fov === 75) ? fov : 65;
+      try { localStorage.setItem('cb_cam_fov', String(cameraFov)); } catch (_) {}
+      if (camera) {
+        camera.fov = cameraFov;
+        camera.updateProjectionMatrix();
+        frameWeaponRig();
       }
-      var sb = document.getElementById('btn-sfx');
+    }
+
+    function syncAudioQualityButtons() {
+      var sb = document.getElementById('btn-settings');
       if (sb) {
-        var isM = window.SoundEngine && window.SoundEngine.isMuted && window.SoundEngine.isMuted();
-        sb.textContent = isM ? '🔇 Muted' : '🔊 SFX';
+        var online = (window.CoopNet && window.CoopNet.isConnected && window.CoopNet.isConnected());
+        var cnt = (window.CoopNet && window.CoopNet.getPeerCount) ? window.CoopNet.getPeerCount() : 1;
+        sb.textContent = online ? ('⚙️ Settings (' + cnt + ')') : '⚙️ Settings';
       }
     }
 
@@ -2476,6 +2492,7 @@
       poolLights.flashTimer = 0;
       if (poolLights.flash) poolLights.flash.intensity = 0;
       var ll = document.getElementById('loot-labels'); if (ll) ll.textContent = '';
+      var mhl = document.getElementById('monster-hp-layer'); if (mhl) mhl.textContent = '';
     }
 
     function buildGrassTuftClusterGeo() {
@@ -3202,11 +3219,15 @@
             av.position.set(s.x, s.y - 1.75, s.z);
             av.rotation.y = s.yaw;
           },
+          onStatus: function () {
+            syncAudioQualityButtons();
+          },
           onPeers: function (list) {
             var alive = new Set(list.map(function (p) { return p.id; }));
             remoteAvatars.forEach(function (av, id) {
               if (!alive.has(id)) { scene.remove(av); remoteAvatars.delete(id); }
             });
+            syncAudioQualityButtons();
           },
           onEvent: function (id, name, kind) {
             if (kind === 'slash' || kind === 'spell') {
@@ -5488,6 +5509,8 @@
       }
 
       updateLootLabels();
+      updateMonsterHpBars();
+      renderLiveMinimap();
       updateHUD();
 
       // Sync co-op player state (~16Hz internal throttle)
@@ -5501,11 +5524,13 @@
       renderer.render(scene, camera);
     }
 
+    var _projVec = null;
     function updateLootLabels() {
       var wrap = document.getElementById('loot-labels');
       if (!wrap || !camera) return;
       var w = window.innerWidth, h = window.innerHeight;
-      var v = new THREE.Vector3();
+      if (!_projVec) _projVec = new THREE.Vector3();
+      var v = _projVec;
 
       for (var i = 0; i < groundDrops.length; i++) {
         var drop = groundDrops[i];
@@ -5541,6 +5566,274 @@
           drop.labelEl.style.display = 'none';
         }
       }
+    }
+
+    /* Compact Overhead Monster Health Bars — appear directly above monsters only */
+    function updateMonsterHpBars() {
+      var layer = document.getElementById('monster-hp-layer');
+      if (!layer || !camera || !state.running) {
+        if (layer && !state.running) layer.style.display = 'none';
+        return;
+      }
+      if (layer.style.display !== 'block') layer.style.display = 'block';
+      var w = window.innerWidth, h = window.innerHeight;
+      if (!_projVec) _projVec = new THREE.Vector3();
+      var v = _projVec;
+
+      for (var i = 0; i < monsters.length; i++) {
+        var m = monsters[i];
+        if (!m || !m.group) continue;
+        if (m.dead || !m.group.visible) {
+          if (m.hpBarEl) m.hpBarEl.style.display = 'none';
+          continue;
+        }
+        var mx = m.group.position.x, my = m.group.position.y, mz = m.group.position.z;
+        var dist = Math.hypot(mx - playerPos.x, mz - playerPos.z);
+        var isBoss = !!(m.def && (m.def.boss || m.def.namedBoss));
+        var maxVisDist = isBoss ? 48 : (m.hp < m.maxHp || m === targetMonster ? 38 : 28);
+        if (dist > maxVisDist) {
+          if (m.hpBarEl) m.hpBarEl.style.display = 'none';
+          continue;
+        }
+
+        var headH = (m.def && m.def.scale ? m.def.scale : 1) * (m.def && (m.def.isDragon || m.def.archetype === 'wyvern') ? 2.65 : (isBoss ? 2.45 : 2.15));
+        v.set(mx, my + headH, mz);
+        v.project(camera);
+
+        if (v.z >= 1 || v.z < -1 || v.x < -1.15 || v.x > 1.15 || v.y < -1.15 || v.y > 1.15) {
+          if (m.hpBarEl) m.hpBarEl.style.display = 'none';
+          continue;
+        }
+
+        if (!m.hpBarEl) {
+          var box = document.createElement('div');
+          box.className = 'mob-hp-bar' + (isBoss ? ' boss' : '');
+          var nmEl = document.createElement('div');
+          nmEl.className = 'mob-hp-name';
+          var trk = document.createElement('div');
+          trk.className = 'mob-hp-track';
+          var fl = document.createElement('div');
+          fl.className = 'mob-hp-fill';
+          trk.appendChild(fl);
+          box.appendChild(nmEl);
+          box.appendChild(trk);
+          layer.appendChild(box);
+          m.hpBarEl = box;
+          m.hpNameEl = nmEl;
+          m.hpFillEl = fl;
+        }
+
+        var sx = (v.x * 0.5 + 0.5) * w;
+        var sy = (-v.y * 0.5 + 0.5) * h;
+        m.hpBarEl.style.display = 'flex';
+        m.hpBarEl.style.left = sx.toFixed(1) + 'px';
+        m.hpBarEl.style.top = sy.toFixed(1) + 'px';
+        m.hpBarEl.style.opacity = dist > maxVisDist * 0.72
+          ? String(clamp(1 - (dist - maxVisDist * 0.72) / (maxVisDist * 0.28), 0.32, 1).toFixed(2))
+          : '1';
+
+        var lbl = (m.def.namedBoss ? '👑 ' : '') + m.def.name + ' · ' + m.def.level + (m.enraged ? ' 🔥' : '');
+        if (m.hpNameEl.textContent !== lbl) m.hpNameEl.textContent = lbl;
+        var pct = clamp((m.hp / Math.max(1, m.maxHp)) * 100, 0, 100);
+        m.hpFillEl.style.width = pct.toFixed(1) + '%';
+        m.hpFillEl.style.background = m.enraged
+          ? 'linear-gradient(90deg,#dc2626,#f59e0b)'
+          : (m.def.namedBoss ? 'linear-gradient(90deg,#b91c1c,#f59e0b)' : (m.def.temperament === 'hostile' ? '#ef4444' : (m.def.temperament === 'passive' ? '#4ade80' : '#f59e0b')));
+      }
+    }
+
+    /* Live Top-Right Mini-Map (terrain, water, bridges, towns, ores, NPCs, monsters, bosses, player heading) */
+    function renderLiveMinimap() {
+      var now = performance.now ? performance.now() : Date.now();
+      if (now - lastMinimapDrawAt < 75) return; // ~13 FPS crisp live radar
+      lastMinimapDrawAt = now;
+
+      var canvas = document.getElementById('minimap-canvas');
+      if (!canvas || !state.running) return;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      var W = canvas.width, H = canvas.height;
+      var half = W * 0.5;
+      var rangeM = 68; // +/- 68 meters visible around player
+      var scale = half / rangeM;
+
+      var realm = REALMS[state.realm] || REALMS[0];
+      var WE = window.WorldEngine;
+      var waterLv = WE && WE.getWaterLevel ? WE.getWaterLevel(state.realm) : -0.35;
+
+      // 1. Sampled Terrain & Water background
+      ctx.fillStyle = realm.groundAlt || '#2f4528';
+      ctx.fillRect(0, 0, W, H);
+
+      var cosR = minimapRotate ? Math.cos(camYaw) : 1;
+      var sinR = minimapRotate ? Math.sin(camYaw) : 0;
+      function worldToMini(wx, wz) {
+        var dx = wx - playerPos.x;
+        var dz = wz - playerPos.z;
+        if (minimapRotate) {
+          var rx = dx * cosR - dz * sinR;
+          var rz = dx * sinR + dz * cosR;
+          return [half + rx * scale, half + rz * scale];
+        }
+        return [half + dx * scale, half + dz * scale];
+      }
+
+      if (WE && WE.getTerrainHeight) {
+        var gridN = 18;
+        var cellPx = W / gridN;
+        var waterCol = state.realm === 4 ? '#c2410c' : (state.realm === 3 ? '#60a5fa' : '#1d5e7a');
+        var hiCol = realm.ground || '#4d7c3f';
+        for (var gy = 0; gy < gridN; gy++) {
+          for (var gx = 0; gx < gridN; gx++) {
+            var sx = (gx + 0.5) * cellPx - half;
+            var sy = (gy + 0.5) * cellPx - half;
+            var wx, wz;
+            if (minimapRotate) {
+              wx = playerPos.x + (sx * cosR + sy * sinR) / scale;
+              wz = playerPos.z + (-sx * sinR + sy * cosR) / scale;
+            } else {
+              wx = playerPos.x + sx / scale;
+              wz = playerPos.z + sy / scale;
+            }
+            var th = WE.getTerrainHeight(wx, wz, state.realm);
+            if (th < waterLv + 0.08) {
+              ctx.fillStyle = waterCol;
+              ctx.fillRect(gx * cellPx, gy * cellPx, cellPx + 0.8, cellPx + 0.8);
+            } else if (th > waterLv + 3.2) {
+              ctx.fillStyle = hiCol;
+              ctx.globalAlpha = 0.45;
+              ctx.fillRect(gx * cellPx, gy * cellPx, cellPx + 0.8, cellPx + 0.8);
+              ctx.globalAlpha = 1;
+            }
+          }
+        }
+      }
+
+      // Update N compass badge position when rotating
+      var nEl = document.getElementById('minimap-n');
+      if (nEl) {
+        if (minimapRotate) {
+          var nx = half + Math.sin(camYaw) * (half - 11);
+          var ny = half - Math.cos(camYaw) * (half - 11);
+          nEl.style.left = (nx / W * 100).toFixed(1) + '%';
+          nEl.style.top = (ny / H * 100).toFixed(1) + '%';
+          nEl.style.transform = 'translate(-50%,-50%)';
+        } else {
+          nEl.style.left = '50%';
+          nEl.style.top = '2px';
+          nEl.style.transform = 'translateX(-50%)';
+        }
+      }
+
+      // 2. Bridges
+      if (WE && WE.getBridgeSpecs) {
+        var brs = WE.getBridgeSpecs(state.realm) || [];
+        ctx.fillStyle = '#c89b63';
+        for (var bi = 0; bi < brs.length; bi++) {
+          var br = brs[bi];
+          if (Math.hypot(br.x - playerPos.x, br.z - playerPos.z) > rangeM + 22) continue;
+          var bp = worldToMini(br.x, br.z);
+          ctx.save();
+          ctx.translate(bp[0], bp[1]);
+          ctx.rotate((minimapRotate ? camYaw : 0) - (br.rotY || 0));
+          ctx.fillRect(-3.5, -(br.length * scale * 0.5), 7, br.length * scale);
+          ctx.restore();
+        }
+      }
+
+      // 3. Villages & Castles (POIs)
+      if (WE && WE.getPoiSpecs) {
+        var pois = WE.getPoiSpecs(state.realm) || [];
+        for (var pi = 0; pi < pois.length; pi++) {
+          var poi = pois[pi];
+          var pp = worldToMini(poi.x, poi.z);
+          if (pp[0] < -10 || pp[0] > W + 10 || pp[1] < -10 || pp[1] > H + 10) continue;
+          ctx.fillStyle = poi.kind === 'castle_city' ? '#38bdf8' : '#fbbf24';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.4;
+          ctx.fillRect(pp[0] - 4.5, pp[1] - 4.5, 9, 9);
+          ctx.strokeRect(pp[0] - 4.5, pp[1] - 4.5, 9, 9);
+        }
+      }
+
+      // 4. Nearby Ore Veins (cyan diamonds)
+      if (activeStreamedWorld && activeStreamedWorld.activeChunkOres) {
+        var ores = activeStreamedWorld.activeChunkOres;
+        ctx.fillStyle = '#38bdf8';
+        for (var oi = 0; oi < ores.length; oi++) {
+          var ore = ores[oi];
+          if (!ore || !ore.active) continue;
+          var op = worldToMini(ore.x, ore.z);
+          if (op[0] < 0 || op[0] > W || op[1] < 0 || op[1] > H) continue;
+          ctx.beginPath();
+          ctx.moveTo(op[0], op[1] - 3);
+          ctx.lineTo(op[0] + 2.8, op[1]);
+          ctx.lineTo(op[0], op[1] + 3);
+          ctx.lineTo(op[0] - 2.8, op[1]);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // 5. Villager NPCs & Guards (emerald dots)
+      ctx.fillStyle = '#4ade80';
+      for (var ni = 0; ni < villagerNpcs.length; ni++) {
+        var npc = villagerNpcs[ni];
+        if (!npc || !npc.ref || !npc.ref.group) continue;
+        var np = worldToMini(npc.ref.group.position.x, npc.ref.group.position.z);
+        if (np[0] < 0 || np[0] > W || np[1] < 0 || np[1] > H) continue;
+        ctx.beginPath(); ctx.arc(np[0], np[1], 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 6. Ground Loot Drops (bright yellow dots)
+      ctx.fillStyle = '#fef08a';
+      for (var di = 0; di < groundDrops.length; di++) {
+        var dr = groundDrops[di];
+        if (!dr || !dr.group) continue;
+        var dp = worldToMini(dr.group.position.x, dr.group.position.z);
+        if (dp[0] < 0 || dp[0] > W || dp[1] < 0 || dp[1] > H) continue;
+        ctx.beginPath(); ctx.arc(dp[0], dp[1], 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 7. Monsters & Named Bosses
+      for (var mi = 0; mi < monsters.length; mi++) {
+        var mon = monsters[mi];
+        if (!mon || mon.dead || !mon.group || !mon.group.visible) continue;
+        var mp = worldToMini(mon.group.position.x, mon.group.position.z);
+        if (mp[0] < 0 || mp[0] > W || mp[1] < 0 || mp[1] > H) continue;
+        var isB = !!(mon.def && (mon.def.namedBoss || mon.def.boss));
+        ctx.fillStyle = isB ? '#facc15' : (mon.def.temperament === 'hostile' ? '#ef4444' : '#fb923c');
+        ctx.beginPath();
+        ctx.arc(mp[0], mp[1], isB ? 4.2 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        if (isB) {
+          ctx.strokeStyle = '#991b1b';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
+
+      // 8. Center Player Chevron (always centered)
+      ctx.save();
+      ctx.translate(half, half);
+      ctx.rotate(minimapRotate ? 0 : -camYaw);
+      ctx.fillStyle = '#4ade80';
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(5.2, 5.2);
+      ctx.lineTo(0, 2.2);
+      ctx.lineTo(-5.2, 5.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 9. Subtle inner vignette frame
+      ctx.strokeStyle = 'rgba(232, 198, 128, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, W - 2, H - 2);
     }
 
     /* ==================== HUD & MODALS ==================== */
@@ -5779,38 +6072,16 @@
         }
       }
 
-      // Live Coordinates directly beneath the Co-op button
+      // Live Coordinates tucked inside the bottom edge of the top-right Mini-Map
       var coordsEl = document.getElementById('hud-coords');
       if (coordsEl && playerPos) {
-        var cTxt = '📍 X: ' + Math.round(playerPos.x) + ', Z: ' + Math.round(playerPos.z);
+        var cTxt = Math.round(playerPos.x) + ', ' + Math.round(playerPos.z);
         if (coordsEl.textContent !== cTxt) coordsEl.textContent = cTxt;
       }
 
+      // Old top-screen target bar permanently disabled (monster HP bars now appear above monsters only)
       var tb = document.getElementById('target-bar');
-      if (targetMonster && !targetMonster.dead) {
-        tb.style.display = 'block';
-        var topHudEl = document.getElementById('top-hud');
-        if (topHudEl) {
-          var hudRect = topHudEl.getBoundingClientRect();
-          if (hudRect && hudRect.bottom > 40) {
-            tb.style.top = Math.max(196, Math.ceil(hudRect.bottom + 10)) + 'px';
-          }
-        }
-        var tTag = targetMonster.def.namedBoss
-          ? '👑 '
-          : (targetMonster.def.temperament === 'hostile' ? '[Hostile] ' : targetMonster.def.temperament === 'passive' ? '[Docile] ' : '');
-        var titleStr = targetMonster.def.title ? (' — ' + targetMonster.def.title) : '';
-        var sTag = targetMonster.def.fightStyle ? (' · ' + targetMonster.def.fightStyle) : '';
-        var flags = (targetMonster.enraged ? ' [🔥 ENRAGED]' : '') + (isNightTime() ? ' [🌙 Night]' : '');
-        document.getElementById('target-name').textContent = tTag + targetMonster.def.name + titleStr + ' (Lv ' + targetMonster.def.level + sTag + ')' + flags;
-        var tf = document.getElementById('target-hp-fill');
-        tf.style.width = clamp((targetMonster.hp / targetMonster.maxHp) * 100, 0, 100) + '%';
-        tf.style.background = targetMonster.enraged
-          ? 'linear-gradient(90deg,#dc2626,#f59e0b)'
-          : (targetMonster.def.namedBoss ? 'linear-gradient(90deg,#b91c1c,#f59e0b)' : (targetMonster.def.temperament === 'hostile' ? '#ef4444' : targetMonster.def.temperament === 'passive' ? '#4ade80' : '#f59e0b'));
-      } else {
-        tb.style.display = 'none';
-      }
+      if (tb && tb.style.display !== 'none') tb.style.display = 'none';
     }
 
     var selectedSkillTreeId = 'st_awakened';
@@ -8330,6 +8601,178 @@
         return;
       }
 
+      if (kind === 'settings') {
+        title.textContent = '⚙️ Settings';
+
+        function makeSectionHeader(txt) {
+          var h = document.createElement('div');
+          h.style.cssText = 'font-weight:800;font-size:12.5px;color:#fde68a;margin:10px 0 6px;letter-spacing:0.02em;';
+          h.textContent = txt;
+          return h;
+        }
+
+        // 1. Co-op Multiplayer (Co-op Button + Host / Join Room controls)
+        body.appendChild(makeSectionHeader('🤝 Co-op Multiplayer'));
+        var coopCard = document.createElement('div');
+        coopCard.className = 'card' + (window.CoopNet && window.CoopNet.isConnected() ? ' equipped' : '');
+        coopCard.style.marginBottom = '8px';
+        var coopCount = (window.CoopNet && window.CoopNet.getPeerCount) ? window.CoopNet.getPeerCount() : 1;
+        var coopStatusTxt = (window.CoopNet && window.CoopNet.getStatusText) ? window.CoopNet.getStatusText() : 'Offline (solo mode)';
+        var coopBtn = document.createElement('button');
+        coopBtn.type = 'button';
+        coopBtn.id = 'btn-coop';
+        coopBtn.style.cssText = 'width:100%;padding:8px 10px;font-weight:800;';
+        coopBtn.textContent = (settingsCoopOpen ? '▼ ' : '▶ ') + 'Co-op (' + coopCount + ') — ' + coopStatusTxt;
+        var coopHostWrap = document.createElement('div');
+        coopHostWrap.style.cssText = 'margin-top:8px;display:' + (settingsCoopOpen ? 'block' : 'none') + ';';
+        if (settingsCoopOpen && window.CoopNet && window.CoopNet.mountControlsInto) {
+          window.CoopNet.mountControlsInto(coopHostWrap);
+        }
+        coopBtn.onclick = function () {
+          settingsCoopOpen = !settingsCoopOpen;
+          coopHostWrap.style.display = settingsCoopOpen ? 'block' : 'none';
+          coopBtn.textContent = (settingsCoopOpen ? '▼ ' : '▶ ') + 'Co-op (' + ((window.CoopNet && window.CoopNet.getPeerCount) ? window.CoopNet.getPeerCount() : 1) + ') — ' + ((window.CoopNet && window.CoopNet.getStatusText) ? window.CoopNet.getStatusText() : 'Offline');
+          if (settingsCoopOpen && window.CoopNet && window.CoopNet.mountControlsInto) {
+            window.CoopNet.mountControlsInto(coopHostWrap);
+          }
+        };
+        coopCard.appendChild(coopBtn);
+        coopCard.appendChild(coopHostWrap);
+        body.appendChild(coopCard);
+
+        // 2. Graphics Settings
+        body.appendChild(makeSectionHeader('🎨 Graphics Settings'));
+        var gGrid = document.createElement('div'); gGrid.className = 'grid-cards';
+        [
+          { id: 'ultra', name: '4K Ultra', desc: '2048px soft shadows · 16× texture clarity · 4K PBR' },
+          { id: 'high',  name: '2K High',  desc: '1024px shadows · 8× clarity · Balanced performance' },
+          { id: 'fast',  name: 'Fast Mode', desc: 'Shadows off · Lightweight DPR · Max mobile FPS' }
+        ].forEach(function (opt) {
+          var c = document.createElement('div');
+          c.className = 'card' + (gfxQuality === opt.id ? ' equipped' : '');
+          var st = document.createElement('strong'); st.textContent = (gfxQuality === opt.id ? '✅ ' : '') + opt.name;
+          var ds = document.createElement('span'); ds.style.cssText = 'font-size:10.5px;color:#cbd5e1;'; ds.textContent = opt.desc;
+          var bt = document.createElement('button'); bt.type = 'button';
+          bt.textContent = gfxQuality === opt.id ? 'Active' : ('Use ' + opt.name);
+          bt.disabled = gfxQuality === opt.id;
+          bt.onclick = function () { applyGraphicsQuality(opt.id, false); openModal('settings'); };
+          c.appendChild(st); c.appendChild(ds); c.appendChild(bt);
+          gGrid.appendChild(c);
+        });
+        body.appendChild(gGrid);
+
+        // 3. View Settings (Camera Mode, Mini-Map Orientation, Field of View)
+        body.appendChild(makeSectionHeader('👁️ View Settings'));
+        var vGrid = document.createElement('div'); vGrid.className = 'grid-cards';
+
+        var camCard = document.createElement('div'); camCard.className = 'card';
+        var camT = document.createElement('strong'); camT.textContent = 'Camera Perspective';
+        var camD = document.createElement('span'); camD.style.cssText = 'font-size:10.5px;color:#cbd5e1;';
+        camD.textContent = state.cameraMode === 'first' ? 'Currently: 1st-Person Classic (Sword & Shield view)' : 'Currently: 3rd-Person Shoulder Action-RPG';
+        var camRow = document.createElement('div'); camRow.style.cssText = 'display:flex;gap:6px;margin-top:4px;';
+        [['third', '3rd Person'], ['first', '1st Person']].forEach(function (pair) {
+          var b = document.createElement('button'); b.type = 'button'; b.style.flex = '1';
+          var isCur = (state.cameraMode || 'third') === pair[0];
+          b.textContent = (isCur ? '✅ ' : '') + pair[1];
+          b.disabled = isCur;
+          b.onclick = function () {
+            state.cameraMode = pair[0];
+            saveGame();
+            if (heroCtrl && heroCtrl.group) heroCtrl.group.visible = (state.cameraMode !== 'first');
+            if (weaponRig) weaponRig.visible = (state.cameraMode === 'first');
+            showToast('View: ' + pair[1], 1600);
+            openModal('settings');
+          };
+          camRow.appendChild(b);
+        });
+        camCard.appendChild(camT); camCard.appendChild(camD); camCard.appendChild(camRow);
+        vGrid.appendChild(camCard);
+
+        var mmCard = document.createElement('div'); mmCard.className = 'card';
+        var mmT = document.createElement('strong'); mmT.textContent = 'Mini-Map Mode';
+        var mmD = document.createElement('span'); mmD.style.cssText = 'font-size:10.5px;color:#cbd5e1;';
+        mmD.textContent = minimapRotate ? 'Currently: Rotates with your camera heading' : 'Currently: Fixed North-Up compass';
+        var mmRow = document.createElement('div'); mmRow.style.cssText = 'display:flex;gap:6px;margin-top:4px;';
+        [[false, 'North-Up'], [true, 'Rotate']].forEach(function (pair) {
+          var b = document.createElement('button'); b.type = 'button'; b.style.flex = '1';
+          var isCur = minimapRotate === pair[0];
+          b.textContent = (isCur ? '✅ ' : '') + pair[1];
+          b.disabled = isCur;
+          b.onclick = function () {
+            minimapRotate = pair[0];
+            try { localStorage.setItem('cb_minimap_rot', minimapRotate ? '1' : '0'); } catch (_) {}
+            lastMinimapDrawAt = 0;
+            renderLiveMinimap();
+            openModal('settings');
+          };
+          mmRow.appendChild(b);
+        });
+        mmCard.appendChild(mmT); mmCard.appendChild(mmD); mmCard.appendChild(mmRow);
+        vGrid.appendChild(mmCard);
+
+        var fovCard = document.createElement('div'); fovCard.className = 'card';
+        var fovT = document.createElement('strong'); fovT.textContent = 'Field of View (' + cameraFov + '°)';
+        var fovRow = document.createElement('div'); fovRow.style.cssText = 'display:flex;gap:6px;margin-top:4px;';
+        [[60, '60° Tight'], [65, '65° Std'], [75, '75° Wide']].forEach(function (pair) {
+          var b = document.createElement('button'); b.type = 'button'; b.style.flex = '1';
+          var isCur = cameraFov === pair[0];
+          b.textContent = (isCur ? '✅ ' : '') + pair[1];
+          b.disabled = isCur;
+          b.onclick = function () { applyCameraFov(pair[0]); openModal('settings'); };
+          fovRow.appendChild(b);
+        });
+        fovCard.appendChild(fovT); fovCard.appendChild(fovRow);
+        vGrid.appendChild(fovCard);
+        body.appendChild(vGrid);
+
+        // 4. Sound Effects & Ambience
+        body.appendChild(makeSectionHeader('🔊 Sound Effects & Ambience'));
+        var sCard = document.createElement('div');
+        var isMutedNow = !!(window.SoundEngine && window.SoundEngine.isMuted && window.SoundEngine.isMuted());
+        var curVol = (window.SoundEngine && window.SoundEngine.getVolume) ? window.SoundEngine.getVolume() : 0.85;
+        sCard.className = 'card' + (!isMutedNow ? ' equipped' : '');
+        var sTop = document.createElement('div'); sTop.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+        var sToggle = document.createElement('button'); sToggle.type = 'button'; sToggle.style.flex = '1';
+        sToggle.textContent = isMutedNow ? '🔇 Sound Muted (Tap to Enable)' : '🔊 Sound & Biome Ambience ON';
+        sToggle.onclick = function () {
+          if (window.SoundEngine) {
+            window.SoundEngine.toggleMute();
+            syncAudioQualityButtons();
+          }
+          openModal('settings');
+        };
+        var sTest = document.createElement('button'); sTest.type = 'button';
+        sTest.textContent = '⚔️ Test SFX';
+        sTest.onclick = function () {
+          if (window.SoundEngine) {
+            window.SoundEngine.unlock();
+            if (window.SoundEngine.isMuted()) window.SoundEngine.setMuted(false);
+            window.SoundEngine.swordHit(true, true);
+          }
+          openModal('settings');
+        };
+        sTop.appendChild(sToggle); sTop.appendChild(sTest);
+        var volRow = document.createElement('div'); volRow.style.cssText = 'display:flex;gap:6px;margin-top:6px;';
+        [[0.35, 'Low 35%'], [0.70, 'Med 70%'], [1.0, 'Full 100%']].forEach(function (pair) {
+          var vb = document.createElement('button'); vb.type = 'button'; vb.style.flex = '1';
+          var isCur = !isMutedNow && Math.abs(curVol - pair[0]) < 0.16;
+          vb.textContent = (isCur ? '✅ ' : '') + pair[1];
+          vb.onclick = function () {
+            if (window.SoundEngine) {
+              window.SoundEngine.unlock();
+              window.SoundEngine.setMuted(false);
+              window.SoundEngine.setVolume(pair[0]);
+              window.SoundEngine.uiClick();
+            }
+            openModal('settings');
+          };
+          volRow.appendChild(vb);
+        });
+        sCard.appendChild(sTop); sCard.appendChild(volRow);
+        body.appendChild(sCard);
+        return;
+      }
+
       if (kind === 'realms') {
         title.textContent = 'Realm Portal (10 Realms)';
         var rGrid = document.createElement('div'); rGrid.className = 'grid-cards';
@@ -9358,15 +9801,8 @@
       bindSingleTap(document.getElementById('btn-bestiary'), function () { openModal('bestiary'); });
       bindSingleTap(document.getElementById('btn-wiki'), function () { openModal('wiki'); });
       bindSingleTap(document.getElementById('btn-realms'), function () { openModal('realms'); });
-      bindSingleTap(document.getElementById('btn-cam'), toggleCameraMode);
-      bindSingleTap(document.getElementById('btn-gfx'), cycleGraphicsQuality);
-      bindSingleTap(document.getElementById('btn-sfx'), function () {
-        if (window.SoundEngine) {
-          var mutedNow = window.SoundEngine.toggleMute();
-          syncAudioQualityButtons();
-          showToast(mutedNow ? '🔇 3D Sound & Ambience Muted' : '🔊 3D Sound & Biome Ambience Enabled', 1800);
-        }
-      });
+      bindSingleTap(document.getElementById('btn-settings'), function () { openModal('settings'); });
+      bindSingleTap(document.getElementById('minimap-wrap'), function () { openModal('map'); });
       syncAudioQualityButtons();
       var unlockAudioOnce = function () {
         if (window.SoundEngine && window.SoundEngine.unlock) window.SoundEngine.unlock();

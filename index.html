@@ -34,10 +34,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=21" defer></script>
+  <script src="js/GLTFLoader.js?v=22" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -56,6 +56,7 @@
       <path d="M12 2.5C12.5 5.6 12.5 7 12 8.5C11.5 7 11.5 5.6 12 2.5ZM12 21.5C11.5 18.4 11.5 17 12 15.5C12.5 17 12.5 18.4 12 21.5ZM2.5 12C5.6 11.5 7 11.5 8.5 12C7 12.5 5.6 12.5 2.5 12ZM21.5 12C18.4 12.5 17 12.5 15.5 12C17 11.5 18.4 11.5 21.5 12Z" fill="#fff4d2" stroke="#181214" stroke-width="0.7"/>
     </svg>
   </div>
+  <div id="monster-hp-layer"></div>
   <div id="loot-labels"></div>
   <div id="floating-text"></div>
   <div id="toast"></div>
@@ -118,14 +119,20 @@
         <button class="hud-btn" type="button" id="btn-bestiary">Bestiary</button>
         <button class="hud-btn" type="button" id="btn-wiki">Wiki</button>
         <button class="hud-btn" type="button" id="btn-realms">Realms</button>
-        <button class="hud-btn" type="button" id="btn-cam" title="Toggle 3rd / 1st Person (V)">3P Cam</button>
-        <button class="hud-btn" type="button" id="btn-gfx" title="Cycle Graphics Quality (4K Ultra / 2K High / Fast)">4K Ultra</button>
-        <button class="hud-btn" type="button" id="btn-sfx" title="Toggle 3D Sound & Ambience">🔊 SFX</button>
       </div>
       <div id="quest-pill" title="Open Quest Journal">📜 Awakening I: 0/4 Beasts · 0/2 Ore</div>
     </div>
 
-    <div id="target-bar">
+    <div id="top-right-hud">
+      <div id="minimap-wrap" title="Tap to open Full World Map">
+        <canvas id="minimap-canvas" width="144" height="144"></canvas>
+        <div id="minimap-n">N</div>
+        <div id="hud-coords" title="World Coordinates (X, Z)">0, 8</div>
+      </div>
+      <button class="hud-btn" type="button" id="btn-settings" title="Settings: Co-op, Graphics, View & Sound">⚙️ Settings</button>
+    </div>
+
+    <div id="target-bar" aria-hidden="true">
       <div id="target-name"></div>
       <div id="target-hp-wrap"><div id="target-hp-fill"></div></div>
     </div>
@@ -507,68 +514,66 @@
         emitPeers();
       }
 
-      function mountPanel() {
-        if (net.panelEl || !document.body) return;
-        var wrap = document.createElement('div');
-        wrap.id = 'coop-wrap';
-        wrap.style.cssText = 'position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:calc(46px + env(safe-area-inset-right,0px));z-index:80;font-family:system-ui,sans-serif;font-size:12px;color:#fff;display:flex;flex-direction:column;align-items:flex-end;gap:4px;';
-        var toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.id = 'btn-coop';
-        toggle.style.cssText = 'background:rgba(16,20,34,.92);border:2px solid rgba(255,240,210,.36);color:#fff;border-radius:9px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;';
-        toggle.textContent = 'Co-op ';
-        var badge = document.createElement('span');
-        badge.setAttribute('data-coop-count', '');
-        badge.textContent = '1';
-        toggle.appendChild(badge);
+      var lastStatusMsg = 'Offline (solo mode)';
+      var _origEmitStatus = emitStatus;
+      emitStatus = function (msg, level) {
+        lastStatusMsg = msg || lastStatusMsg;
+        _origEmitStatus(msg, level);
+      };
 
-        var coordsPill = document.createElement('div');
-        coordsPill.id = 'hud-coords';
-        coordsPill.title = 'Current World Coordinates (X, Z)';
-        coordsPill.style.cssText = 'background:rgba(14,18,30,.86);border:1.5px solid rgba(232,198,128,.38);color:#fde68a;border-radius:8px;padding:2px 7px;font-size:10px;font-weight:800;letter-spacing:0.02em;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);';
-        coordsPill.textContent = '📍 X: 0, Z: 8';
-
+      function buildCoopBox() {
         var box = document.createElement('div');
-        box.style.cssText = 'display:none;margin-top:2px;width:210px;background:rgba(14,18,30,.96);border:2px solid rgba(255,224,107,.45);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);';
+        box.className = 'coop-settings-box';
+        box.style.cssText = 'width:100%;box-sizing:border-box;background:rgba(14,18,30,.72);border:1.5px solid rgba(255,224,107,.38);border-radius:10px;padding:10px;';
 
         var nameIn = document.createElement('input');
         nameIn.placeholder = 'Your name'; nameIn.value = net.playerName; nameIn.maxLength = 20;
-        nameIn.style.cssText = 'width:100%;box-sizing:border-box;padding:5px 7px;margin-bottom:6px;border-radius:6px;border:1px solid #556;background:#101522;color:#fff;user-select:text;-webkit-user-select:text;';
+        nameIn.style.cssText = 'width:100%;box-sizing:border-box;padding:7px 9px;margin-bottom:8px;border-radius:7px;border:1px solid #556;background:#101522;color:#fff;font-size:12px;user-select:text;-webkit-user-select:text;';
 
         var hostBtn = document.createElement('button');
-        hostBtn.type = 'button'; hostBtn.textContent = 'Host Room';
-        hostBtn.style.cssText = 'width:100%;padding:6px;margin-bottom:6px;border:none;border-radius:6px;background:#2f8f5b;color:#fff;font-weight:700;cursor:pointer;';
+        hostBtn.type = 'button'; hostBtn.textContent = '🌐 Host Co-op Room';
+        hostBtn.style.cssText = 'width:100%;padding:8px;margin-bottom:8px;border:none;border-radius:7px;background:#2f8f5b;color:#fff;font-weight:800;font-size:12px;cursor:pointer;';
         hostBtn.onclick = function () { host(nameIn.value); };
 
         var joinRow = document.createElement('div');
-        joinRow.style.cssText = 'display:flex;gap:4px;margin-bottom:6px;';
+        joinRow.style.cssText = 'display:flex;gap:6px;margin-bottom:8px;';
         var codeIn = document.createElement('input');
-        codeIn.placeholder = 'CODE'; codeIn.maxLength = 8;
-        codeIn.style.cssText = 'flex:1;min-width:0;padding:5px 7px;border-radius:6px;border:1px solid #556;background:#101522;color:#fff;text-transform:uppercase;user-select:text;-webkit-user-select:text;';
+        codeIn.placeholder = 'ROOM CODE'; codeIn.maxLength = 8;
+        codeIn.style.cssText = 'flex:1;min-width:0;padding:7px 9px;border-radius:7px;border:1px solid #556;background:#101522;color:#fff;font-size:12px;text-transform:uppercase;user-select:text;-webkit-user-select:text;';
         var joinBtn = document.createElement('button');
-        joinBtn.type = 'button'; joinBtn.textContent = 'Join';
-        joinBtn.style.cssText = 'padding:5px 10px;border:none;border-radius:6px;background:#3a6dd8;color:#fff;font-weight:700;cursor:pointer;';
+        joinBtn.type = 'button'; joinBtn.textContent = 'Join Room';
+        joinBtn.style.cssText = 'padding:7px 14px;border:none;border-radius:7px;background:#3a6dd8;color:#fff;font-weight:800;font-size:12px;cursor:pointer;';
         joinBtn.onclick = function () { join(codeIn.value, nameIn.value); };
         joinRow.appendChild(codeIn); joinRow.appendChild(joinBtn);
 
         var leaveBtn = document.createElement('button');
-        leaveBtn.type = 'button'; leaveBtn.textContent = 'Leave Room';
-        leaveBtn.style.cssText = 'width:100%;padding:5px;margin-bottom:6px;border:1px solid #667;border-radius:6px;background:transparent;color:#ddd;cursor:pointer;';
+        leaveBtn.type = 'button'; leaveBtn.textContent = 'Leave Co-op Room';
+        leaveBtn.style.cssText = 'width:100%;padding:6px;margin-bottom:8px;border:1px solid #667;border-radius:7px;background:rgba(30,36,52,.7);color:#ddd;font-size:11px;font-weight:700;cursor:pointer;';
         leaveBtn.onclick = function () { leave(false); };
 
         var status = document.createElement('div');
         status.setAttribute('data-coop-status', '');
-        status.textContent = 'Offline (solo mode)';
-        status.style.cssText = 'font-size:11px;color:#cfe2ff;margin-bottom:4px;word-break:break-word;';
+        status.textContent = lastStatusMsg;
+        status.style.cssText = 'font-size:11.5px;color:#cfe2ff;margin-bottom:4px;word-break:break-word;font-weight:700;';
 
         var ul = document.createElement('ul');
         ul.setAttribute('data-coop-list', '');
         ul.style.cssText = 'margin:4px 0 0;padding-left:16px;font-size:11px;color:#d6def2;';
 
-        toggle.onclick = function () { box.style.display = box.style.display === 'none' ? 'block' : 'none'; };
         box.appendChild(nameIn); box.appendChild(hostBtn); box.appendChild(joinRow); box.appendChild(leaveBtn); box.appendChild(status); box.appendChild(ul);
-        wrap.appendChild(toggle); wrap.appendChild(coordsPill); wrap.appendChild(box); document.body.appendChild(wrap);
-        net.panelEl = wrap;
+        net.panelEl = box;
+        emitPeers();
+        return box;
+      }
+
+      function mountPanel() {
+        // Co-op now lives inside the Settings modal (under the top-right Mini-Map) instead of crowding the viewport!
+      }
+
+      function mountControlsInto(containerEl) {
+        if (!containerEl) return;
+        containerEl.textContent = '';
+        containerEl.appendChild(buildCoopBox());
       }
 
       global.CoopNet = {
@@ -578,10 +583,12 @@
           ['onStatus', 'onPeers', 'onRemoteState', 'onEvent'].forEach(function (k) {
             if (typeof opts[k] === 'function') net.callbacks[k] = opts[k];
           });
-          if (opts.autoMountPanel) mountPanel();
         },
         host: host, join: join, leave: leave, sendState: sendState, sendEvent: sendEvent,
         mountPanel: mountPanel,
+        mountControlsInto: mountControlsInto,
+        getStatusText: function () { return lastStatusMsg; },
+        getPeerCount: function () { return 1 + net.remotePeers.size; },
         getRoomCode: function () { return net.roomCode; },
         isConnected: function () { return !!net.role; }
       };
@@ -589,11 +596,11 @@
   </script>
 
   <!-- World Streaming, RPG Progression, Sound Engine, Painterly PBR & 3D Models + Main Game Script -->
-  <script src="js/sound-engine.js?v=21" defer></script>
-  <script src="js/painterly-textures.js?v=21" defer></script>
-  <script src="js/organic-models.js?v=21" defer></script>
-  <script src="js/world-engine.js?v=21" defer></script>
-  <script src="js/rpg-systems.js?v=21" defer></script>
-  <script src="js/main.js?v=21" defer></script>
+  <script src="js/sound-engine.js?v=22" defer></script>
+  <script src="js/painterly-textures.js?v=22" defer></script>
+  <script src="js/organic-models.js?v=22" defer></script>
+  <script src="js/world-engine.js?v=22" defer></script>
+  <script src="js/rpg-systems.js?v=22" defer></script>
+  <script src="js/main.js?v=22" defer></script>
 </body>
 </html>

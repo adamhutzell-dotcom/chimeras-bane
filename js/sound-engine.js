@@ -10,9 +10,12 @@
   var noiseBuf = null;
   var muted = false;
   var unlocked = false;
+  var masterVol = 0.85;
 
   try {
     muted = localStorage.getItem('cb_sound_muted') === '1';
+    var sv = parseFloat(localStorage.getItem('cb_sound_vol'));
+    if (isFinite(sv) && sv >= 0.1 && sv <= 1.0) masterVol = sv;
   } catch (_) {}
 
   // Ambient loop nodes
@@ -30,7 +33,7 @@
       if (!AC) return null;
       ctx = new AC();
       masterGain = ctx.createGain();
-      masterGain.gain.value = muted ? 0.0 : 0.85;
+      masterGain.gain.value = muted ? 0.0 : masterVol;
       masterGain.connect(ctx.destination);
 
       sfxGain = ctx.createGain();
@@ -79,11 +82,22 @@
 
   function isMuted() { return muted; }
 
+  function getVolume() { return masterVol; }
+
+  function setVolume(v) {
+    masterVol = Math.max(0.1, Math.min(1.0, Number(v) || 0.85));
+    try { localStorage.setItem('cb_sound_vol', String(masterVol)); } catch (_) {}
+    if (masterGain && ctx && !muted) {
+      masterGain.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.04);
+    }
+    return masterVol;
+  }
+
   function setMuted(val) {
     muted = !!val;
     try { localStorage.setItem('cb_sound_muted', muted ? '1' : '0'); } catch (_) {}
     if (masterGain && ctx) {
-      masterGain.gain.setTargetAtTime(muted ? 0.0 : 0.85, ctx.currentTime, 0.04);
+      masterGain.gain.setTargetAtTime(muted ? 0.0 : masterVol, ctx.currentTime, 0.04);
     }
     return muted;
   }
@@ -400,6 +414,8 @@
     isMuted: isMuted,
     setMuted: setMuted,
     toggleMute: toggleMute,
+    getVolume: getVolume,
+    setVolume: setVolume,
     swordSwing: swordSwing,
     swordHit: swordHit,
     shieldBlock: shieldBlock,

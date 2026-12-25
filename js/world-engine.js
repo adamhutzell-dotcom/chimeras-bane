@@ -1719,7 +1719,7 @@
       ctx.save();
       for (var oi = 0; oi < viewOpts.ores.length; oi++) {
         var ore = viewOpts.ores[oi];
-        if (!ore || !ore.alive) continue;
+        if (!ore || ore.active === false) continue;
         var op = toMap(ore.x, ore.z);
         if (op[0] < -10 || op[0] > w + 10 || op[1] < -10 || op[1] > h + 10) continue;
         ctx.fillStyle = ore.color || '#38bdf8';

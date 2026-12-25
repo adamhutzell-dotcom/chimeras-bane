@@ -271,36 +271,36 @@
 
     #top-hud {
       position: fixed;
-      top: calc(6px + var(--safe-top));
-      left: calc(8px + var(--safe-left));
-      right: calc(122px + var(--safe-right));
+      top: calc(5px + var(--safe-top));
+      left: calc(6px + var(--safe-left));
+      right: calc(126px + var(--safe-right));
       display: flex;
       flex-wrap: wrap;
       align-items: flex-start;
-      gap: 6px;
+      gap: 4px;
       pointer-events: none;
     }
 
     .stat-card {
       pointer-events: auto;
       background: var(--panel);
-      border: 2px solid var(--border);
-      border-radius: 12px 5px 12px 5px;
-      padding: 6px 9px;
-      min-width: 158px;
-      max-width: 235px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px 4px 10px 4px;
+      padding: 4.5px 7px;
+      min-width: 140px;
+      max-width: 206px;
       box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5);
     }
     .bar-row {
       position: relative;
-      height: 12px;
-      border-radius: 6px;
+      height: 10px;
+      border-radius: 5px;
       background: rgba(8, 7, 10, 0.72);
       border: 1px solid rgba(232, 198, 128, 0.24);
-      margin-bottom: 3px;
+      margin-bottom: 2.5px;
       overflow: hidden;
     }
-    .bar-row:last-child { margin-bottom: 0; height: 12px; }
+    .bar-row:last-child { margin-bottom: 0; height: 10px; }
     .bar-fill {
       height: 100%;
       width: 100%;
@@ -315,7 +315,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 8.5px;
+      font-size: 7.8px;
       font-weight: 800;
       line-height: 1;
       text-shadow: 0 1px 2px #000;
@@ -323,11 +323,11 @@
     .mini-stats {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4.5px;
       flex-wrap: wrap;
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 800;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       color: #f6e7c4;
     }
     .mini-stat-pill {
@@ -336,24 +336,24 @@
       gap: 2px;
     }
     .hud-ico {
-      width: 13px;
-      height: 13px;
+      width: 11px;
+      height: 11px;
       flex-shrink: 0;
     }
 
     .menu-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 4px;
       pointer-events: auto;
     }
     .hud-btn {
       background: var(--panel);
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border);
       color: var(--text);
-      border-radius: 10px 4px 10px 4px;
-      padding: 4px 8px;
-      font-size: 10.5px;
+      border-radius: 9px 4px 9px 4px;
+      padding: 3.5px 6.5px;
+      font-size: 9.5px;
       font-weight: 800;
       letter-spacing: 0.02em;
       cursor: pointer;
@@ -364,68 +364,157 @@
     .hud-btn.has-tp { border-color: var(--gold); color: #fde07a; }
 
     #hud-rank {
-      padding: 1px 5px;
-      border-radius: 6px;
+      padding: 1px 4px;
+      border-radius: 5px;
       background: rgba(20, 24, 38, 0.9);
       border: 1px solid rgba(148, 163, 184, 0.6);
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 900;
       letter-spacing: 0.03em;
     }
     #quest-pill {
       pointer-events: auto;
-      background: rgba(16, 15, 24, 0.88);
-      border: 1.5px solid rgba(232, 198, 128, 0.42);
-      border-radius: 9px;
-      padding: 3px 8px;
-      font-size: 10px;
+      background: rgba(16, 15, 24, 0.86);
+      border: 1.5px solid rgba(232, 198, 128, 0.40);
+      border-radius: 8px;
+      padding: 2.5px 7px;
+      font-size: 9px;
       font-weight: 800;
       color: #fde68a;
-      max-width: 280px;
+      max-width: 245px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       cursor: pointer;
     }
 
-    /* Target Bar — positioned cleanly below top menu buttons & quest pill (also dynamically clamped in JS) */
-    #target-bar {
+    /* Top-Right Mini-Map & Settings Stack */
+    #top-right-hud {
       position: fixed;
-      top: calc(218px + var(--safe-top));
+      top: calc(5px + var(--safe-top));
+      right: calc(6px + var(--safe-right));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      z-index: 26;
+      pointer-events: none;
+    }
+    #minimap-wrap {
+      position: relative;
+      width: 110px;
+      height: 110px;
+      border-radius: 14px;
+      border: 2px solid rgba(232, 198, 128, 0.72);
+      background: rgba(10, 14, 24, 0.92);
+      overflow: hidden;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.6), inset 0 0 10px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #minimap-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #minimap-n {
+      position: absolute;
+      top: 2px;
       left: 50%;
       transform: translateX(-50%);
-      background: var(--panel);
-      border: 2px solid var(--border);
-      border-radius: 12px 5px 12px 5px;
-      padding: 4px 12px;
-      min-width: 184px;
-      max-width: 72vw;
-      text-align: center;
-      display: none;
+      font-size: 8.5px;
+      font-weight: 900;
+      color: #fde68a;
+      text-shadow: 0 1px 3px #000;
       pointer-events: none;
-      z-index: 18;
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55);
+      letter-spacing: 0.04em;
     }
-    #target-name {
-      font-size: 11.5px;
+    #hud-coords {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(8, 11, 18, 0.78);
+      border: 1px solid rgba(232, 198, 128, 0.35);
+      border-radius: 6px;
+      padding: 0.5px 5px;
+      font-size: 8.5px;
       font-weight: 800;
-      margin-bottom: 3px;
+      color: #fde68a;
       white-space: nowrap;
+      pointer-events: none;
+    }
+    #btn-settings {
+      width: 110px;
+      padding: 4.5px 6px;
+      font-size: 10px;
+      text-align: center;
+      pointer-events: auto;
+      background: rgba(18, 17, 28, 0.92);
+      border: 1.5px solid rgba(232, 198, 128, 0.62);
+    }
+
+    /* Old Top Target Bar hidden — health bars now float compactly above monsters only */
+    #target-bar {
+      display: none !important;
+    }
+
+    /* Floating Compact Overhead Monster Health Bars */
+    #monster-hp-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 14;
+      overflow: hidden;
+    }
+    .mob-hp-bar {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      width: 66px;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5px;
+      will-change: left, top;
+    }
+    .mob-hp-bar.boss {
+      width: 92px;
+    }
+    .mob-hp-name {
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: #f8fafc;
+      text-shadow: 0 1px 2px #000, 0 0 4px #000;
+      white-space: nowrap;
+      max-width: 120px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    #target-hp-wrap {
-      height: 8px;
-      border-radius: 5px;
-      background: rgba(8, 7, 10, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      overflow: hidden;
+    .mob-hp-bar.boss .mob-hp-name {
+      font-size: 9.5px;
+      color: #fde047;
     }
-    #target-hp-fill {
+    .mob-hp-track {
+      width: 100%;
+      height: 4.5px;
+      border-radius: 3px;
+      background: rgba(8, 7, 12, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+    .mob-hp-bar.boss .mob-hp-track {
+      height: 5.5px;
+      border-color: rgba(250, 204, 21, 0.7);
+    }
+    .mob-hp-fill {
       height: 100%;
       width: 100%;
-      background: #dc3545;
-      transition: width 0.1s linear;
+      background: #ef4444;
+      transition: width 0.08s linear;
     }
 
     /* Bottom Touch HUD — Horizontal Semi-Transparent Grid + Roomy Joystick, Combat Prayers & Slash */
@@ -678,10 +767,17 @@
       .qp-btn small { font-size: 6px; }
       #slash-btn { width: 78px; height: 78px; font-size: 10.5px; margin-bottom: 4px; }
       .slash-ico { width: 22px; height: 22px; }
-      .stat-card { min-width: 146px; max-width: 215px; padding: 4px 6px; }
-      .hud-btn { padding: 3px 5.5px; font-size: 9px; }
-      #top-hud { right: 112px; gap: 4px; }
-      #target-bar { top: calc(238px + var(--safe-top)); }
+      .stat-card { min-width: 128px; max-width: 188px; padding: 3.5px 5.5px; }
+      .bar-row { height: 9px; margin-bottom: 2px; }
+      .bar-row:last-child { height: 9px; }
+      .bar-text { font-size: 7.2px; }
+      .mini-stats { font-size: 8.5px; gap: 3.5px; margin-bottom: 2.5px; }
+      .hud-ico { width: 10px; height: 10px; }
+      .hud-btn { padding: 2.5px 5px; font-size: 8.5px; }
+      #quest-pill { font-size: 8.2px; padding: 2px 5.5px; max-width: 200px; }
+      #top-hud { right: calc(104px + var(--safe-right)); gap: 3.5px; }
+      #minimap-wrap { width: 92px; height: 92px; border-radius: 12px; }
+      #btn-settings { width: 92px; padding: 3.5px 4px; font-size: 9px; }
     }
 
     /* Modal Panels */
