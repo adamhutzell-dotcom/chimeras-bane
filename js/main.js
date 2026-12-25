@@ -356,6 +356,7 @@
       activeClue: null,
       cluesCompleted: 0,
       deathVault: [],
+      storeReceipts: [],
       inventory: makeStarterItems(),
       equipped: { weapon: 'start_sword', shield: 'start_shield', helmet: 'start_helm', armor: 'start_armor', gloves: null, boots: 'start_boots', ring: null, amulet: null, pickaxe: 'start_pick', axe: 'start_hatchet', fishingRod: 'start_rod' },
       talents: {},
@@ -1118,6 +1119,7 @@
           worldTime: state.worldTime, daily: state.daily, namedBossKills: state.namedBossKills,
           clueScrolls: state.clueScrolls, activeClue: state.activeClue, cluesCompleted: state.cluesCompleted,
           deathVault: state.deathVault || [],
+          storeReceipts: state.storeReceipts || [],
           inventory: state.inventory, equipped: state.equipped,
           talents: state.talents, bestiaryKills: state.bestiaryKills,
           uidCounter: state.uidCounter
@@ -1169,6 +1171,7 @@
         if (typeof d.activePetId === 'string') state.activePetId = d.activePetId;
         if (d.discoveredWaystones && typeof d.discoveredWaystones === 'object') state.discoveredWaystones = d.discoveredWaystones;
         if (Array.isArray(d.deathVault)) state.deathVault = d.deathVault;
+        if (Array.isArray(d.storeReceipts)) state.storeReceipts = d.storeReceipts;
         if (Array.isArray(d.inventory) && d.inventory.length) state.inventory = d.inventory;
         if (d.equipped && typeof d.equipped === 'object') state.equipped = Object.assign({}, state.equipped, d.equipped);
         if (d.bestiaryKills && typeof d.bestiaryKills === 'object') state.bestiaryKills = d.bestiaryKills;
@@ -7204,6 +7207,7 @@
     }
 
     function openModal(kind, subTab) {
+      if (window.GoldStore && window.GoldStore.unmount) window.GoldStore.unmount();
       var prevModal = activeModal;
       var prevTab = activeModalTab;
       activeModal = kind;
@@ -7220,6 +7224,43 @@
       body.style.overflowX = 'hidden';
       body.scrollLeft = 0;
       bd.style.display = 'flex';
+
+      if (kind === 'store') {
+        title.textContent = '🪙 Gold Store · Royal Treasury';
+        if (window.GoldStore && typeof window.GoldStore.mount === 'function') {
+          window.GoldStore.mount(body, {
+            getGold: function () { return state.gold || 0; },
+            getReceipts: function () { return Array.isArray(state.storeReceipts) ? state.storeReceipts : []; },
+            hasReceipt: function (orderId) {
+              if (!orderId || !Array.isArray(state.storeReceipts)) return false;
+              for (var ri = 0; ri < state.storeReceipts.length; ri++) {
+                if (state.storeReceipts[ri] && state.storeReceipts[ri].orderId === orderId) return true;
+              }
+              return false;
+            },
+            creditGold: function (pack, receipt) {
+              var amt = Math.max(0, Math.round((pack && pack.gold) || 0));
+              state.gold = (state.gold || 0) + amt;
+              if (!Array.isArray(state.storeReceipts)) state.storeReceipts = [];
+              if (receipt) {
+                state.storeReceipts.push(receipt);
+                if (state.storeReceipts.length > 50) state.storeReceipts = state.storeReceipts.slice(-50);
+              }
+              playTone(580, 0.14, 'triangle', 0.085);
+              setTimeout(function () { playTone(880, 0.24, 'sine', 0.085); }, 120);
+              if (playerPos) spawnPainterlyBurst(playerPos.x, playerPos.y, playerPos.z, '#fde047', 22, 3.2);
+              spawnFloatText('+' + amt.toLocaleString() + ' GOLD!', '#fde047');
+              showToast('💰 Purchased ' + (pack && pack.name ? pack.name : 'Gold Pack') + ': +' + amt.toLocaleString() + ' Gold!', 4400);
+              saveGame();
+              updateHUD();
+            },
+            onToast: function (msg, ms) { showToast(msg, ms || 2600); }
+          });
+        } else {
+          body.innerHTML = '<div style="padding:14px;font-size:12.5px;color:#fca5a5;">Gold Store module failed to load. Please refresh the page.</div>';
+        }
+        return;
+      }
 
       if (kind === 'system_gate' && pendingSystemGate) {
         var ch = pendingSystemGate;
@@ -10210,6 +10251,7 @@
 
     function closeModal(force) {
       if (activeModal === 'system_gate' && !force) return;
+      if (window.GoldStore && window.GoldStore.unmount) window.GoldStore.unmount();
       activeModal = null;
       modalClosedAt = performance.now();
       var mcBtn = document.getElementById('modal-close');
@@ -10520,6 +10562,8 @@
       bindSingleTap(document.getElementById('btn-bestiary'), function () { openModal('bestiary'); });
       bindSingleTap(document.getElementById('btn-wiki'), function () { openModal('wiki'); });
       bindSingleTap(document.getElementById('btn-realms'), function () { openModal('realms'); });
+      bindSingleTap(document.getElementById('btn-store'), function () { openModal('store'); });
+      bindSingleTap(document.getElementById('hud-gold-pill'), function () { openModal('store'); });
       bindSingleTap(document.getElementById('btn-settings'), function () { openModal('settings'); });
       bindSingleTap(document.getElementById('minimap-wrap'), function () {
         if (activeModal || performance.now() - modalClosedAt < 580) return;

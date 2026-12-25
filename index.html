@@ -34,10 +34,10 @@
 
   <!-- Deferred HTTPS CDNs & Local Loaders -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-  <script src="js/GLTFLoader.js?v=25" defer></script>
+  <script src="js/GLTFLoader.js?v=26" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
 
-  <link rel="stylesheet" href="css/style.css?v=25">
+  <link rel="stylesheet" href="css/style.css?v=26">
 </head>
 <body>
   <div id="canvas-wrap">
@@ -83,7 +83,7 @@
           <span id="hud-rank">E-Rank</span>
           <span id="hud-realm">Meadows</span>
           <span id="hud-daynight" class="mini-stat-pill" title="Day / Night Cycle (Night makes foes harder & boosts drops)" style="cursor:pointer;">☀️ Day</span>
-          <span class="mini-stat-pill" title="Gold">
+          <span id="hud-gold-pill" class="mini-stat-pill" title="Gold — Tap to open Gold Store" style="cursor:pointer;">
             <svg class="hud-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#eab308" stroke="#422006" stroke-width="1.6"/><circle cx="10" cy="10" r="4.2" fill="none" stroke="#fef08a" stroke-width="1.2"/></svg>
             <span id="hud-gold">0</span>
           </span>
@@ -120,6 +120,7 @@
         <button class="hud-btn" type="button" id="btn-bestiary">Bestiary</button>
         <button class="hud-btn" type="button" id="btn-wiki">Wiki</button>
         <button class="hud-btn" type="button" id="btn-realms">Realms</button>
+        <button class="hud-btn store-menu-btn" type="button" id="btn-store" title="Gold Store (PayPal Checkout)">🪙 Store</button>
       </div>
       <div id="quest-pill" title="Open Quest Journal">📜 Awakening I: 0/4 Beasts · 0/2 Ore</div>
     </div>
@@ -597,12 +598,14 @@
     })(window);
   </script>
 
-  <!-- World Streaming, RPG Progression, Sound Engine, Painterly PBR & 3D Models + Main Game Script -->
-  <script src="js/sound-engine.js?v=25" defer></script>
-  <script src="js/painterly-textures.js?v=25" defer></script>
-  <script src="js/organic-models.js?v=25" defer></script>
-  <script src="js/world-engine.js?v=25" defer></script>
-  <script src="js/rpg-systems.js?v=25" defer></script>
-  <script src="js/main.js?v=25" defer></script>
+  <!-- World Streaming, RPG Progression, Sound Engine, Painterly PBR, 3D Models, Gold Store & Main Game Script -->
+  <script src="js/sound-engine.js?v=26" defer></script>
+  <script src="js/painterly-textures.js?v=26" defer></script>
+  <script src="js/organic-models.js?v=26" defer></script>
+  <script src="js/world-engine.js?v=26" defer></script>
+  <script src="js/rpg-systems.js?v=26" defer></script>
+  <script src="js/store-config.js?v=26" defer></script>
+  <script src="js/gold-store.js?v=26" defer></script>
+  <script src="js/main.js?v=26" defer></script>
 </body>
 </html>
